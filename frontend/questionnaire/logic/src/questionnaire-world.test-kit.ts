@@ -1,24 +1,27 @@
 import { type CourseView, GetCourseUcDef } from '@o-scl/domain/course/contract';
-import type { RespondentView } from '@o-scl/domain/questionnaire/contract';
 import {
-  GetRespondentViewUcDef,
-  QuestionnaireErrors,
-} from '@o-scl/domain/questionnaire/contract';
+  AnswerErrors,
+  GetMyAnswerUcDef,
+  RoundErrors,
+  SaveAnswerUcDef,
+} from '@o-scl/domain/questionnaires/contract';
+import { COURSE_ROUND_PART, WishErrors } from '@o-scl/domain/wish/contract';
 import { movedTo } from '@o-scl/fe-app/testing';
 import { QuestionnaireScreenDef } from '@o-scl/ui';
-import { type DomainError, ErrorDef, err, ok } from 'dmg-core';
+import { type DomainError, ErrorDef, err, type InputOf, ok } from 'dmg-core';
 import { ReadStub } from 'dmg-ui/testing';
 import { RuntimeKit } from 'dmg-ui/testing/fixtures';
 import { QuestionnaireTestSet } from './questionnaire-test-set.test-kit';
+import type { MyAnswer, Said } from './shared/questionnaire-steps.types';
 
-// Мир тестов кода анкеты: единственное чтение экрана и уведомлений —
-// `getRespondentView`; что он отвечает, задаёт вид мира, а действия теста
-// меняют его (перечитывание видит новое). Тексты и имена вымышленные.
+// Мир тестов кода анкеты: лист из пяти вопросов с одной веткой и подставной
+// polis, который помнит сказанное и отдаёт шаги пути. Правила пути настоящего
+// polis — в e2e `wish-questionnaire`. Тексты и имена вымышленные.
 
-/** Анкета, респондент и курс мира. */
 export const QUESTIONNAIRE_ID = '00000000-0000-4000-8000-000000000042';
 export const RESPONDENT_ID = '00000000-0000-4000-8000-000000000007';
-export const COURSE_ID = '7c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f';
+/** Курс-песочница: у него есть слова до первого вопроса и после «Готово». */
+export const COURSE_ID = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
 export const COURSE_TITLE = 'JavaScript с нуля';
 
 /** Курс мира в полном виде, как его отдаёт `getCourse`: опубликован, без программы. */
@@ -38,276 +41,178 @@ export const courseViewOf = (
   version: 1,
 });
 
-/** Варианты ответа: опыт (одиночный) и интересы (множественный). */
 export const EXPERIENCE = [
   { code: 'novice', label: 'Новичок' },
-  { code: 'mid', label: 'Средний' },
   { code: 'pro', label: 'Опытный' },
-] as const;
+];
 export const TOPICS = [
   { code: 'fe', label: 'Фронтенд' },
   { code: 'be', label: 'Бэкенд' },
   { code: 'ops', label: 'DevOps' },
-] as const;
-
-/** Вариант «Другое»: после выбора просит уточнение текстом. */
-const OTHER = { code: 'other', label: 'Другое', withText: true } as const;
-/** Источники знакомства со школой и «Другое» — вопрос возврата и уточнения (одиночный). */
-export const HEARD_OTHER = [
+];
+const OTHER = { code: 'other', label: 'Другое' };
+export const HEARD = [
   { code: 'friends', label: 'Через знакомых' },
   { code: 'instagram', label: 'Инстаграм' },
-  OTHER,
-] as const;
-export const TOPICS_OTHER = [...TOPICS, OTHER] as const;
+  { ...OTHER, withText: true },
+];
 
-/** Шкала Лайкерта 1–5: подписи как в домене. */
-export const SCALE = [
-  { code: '1', label: 'Полностью не согласен' },
-  { code: '2', label: 'Скорее не согласен' },
-  { code: '3', label: 'Нейтрально / затрудняюсь ответить' },
-  { code: '4', label: 'Скорее согласен' },
-  { code: '5', label: 'Полностью согласен' },
-] as const;
+type Sheet = MyAnswer['sheet'];
+type Asks = Sheet['parts'][number]['questions'][number];
 
-const base = {
-  questionnaireId: QUESTIONNAIRE_ID,
-  kind: 'standard',
-  status: 'in_progress',
-} as const;
+const optionsOf = (options: readonly { code: string; label: string }[]) =>
+  options.map(({ code, label }) => ({
+    ...{ code, label },
+    ...(code === OTHER.code && { clarify: true as const }),
+  }));
 
-/** Виды анкеты глазами респондента — ответ `getRespondentView` по состояниям. */
-export class RespondentViews {
-  private constructor() {}
+/** Опыт (один) → у опытного «давно ли» → темы (несколько) → откуда узнал (один) → о себе. */
+const QUESTIONS: Asks[] = [
+  {
+    ...{ code: 'experience', text: 'Какой у тебя опыт?', kind: 'choice' },
+    options: optionsOf(EXPERIENCE),
+  },
+  {
+    ...{ code: 'since', text: 'Давно ли пишешь код?', kind: 'words' },
+    showIf: [{ question: 'experience', options: ['pro'] }],
+  },
+  {
+    ...{ code: 'topics', text: 'Что интересно?', kind: 'choice', max: 4 },
+    options: optionsOf([...TOPICS, OTHER]),
+  },
+  {
+    ...{ code: 'heard', text: 'Как ты узнал о школе?', kind: 'choice' },
+    options: optionsOf(HEARD),
+  },
+  { ...{ code: 'about', text: 'Расскажи о себе', kind: 'words' } },
+];
 
-  /** Первый вопрос 1 из 3, один выбор, без прежнего ответа и без предыдущего; пул дал приглашение, которое экран «Вопроса» не берёт. */
-  static single(extra: Partial<RespondentView> = {}): RespondentView {
-    return {
-      ...base,
-      inviteText: 'Приглашаем пройти короткий опрос',
-      question: {
-        code: 'q1',
-        kind: 'single',
-        text: 'Какой у тебя опыт?',
-        options: [...EXPERIENCE],
-        index: 1,
-        total: 3,
-      },
-      ...extra,
-    };
-  }
+type Told = Readonly<Record<string, Said>>;
 
-  /** Вопрос 2 из 3, несколько вариантов, без прежнего ответа; предыдущий вопрос есть. */
-  static multiple(): RespondentView {
-    return {
-      ...base,
-      question: {
-        code: 'q2',
-        kind: 'multiple',
-        text: 'Что интересно?',
-        options: [...TOPICS],
-        index: 2,
-        total: 3,
-        hasPrevious: true,
-      },
-    };
-  }
-
-  /** Вопрос 3 из 3, свободный текст, без прежнего ответа; предыдущий вопрос есть. */
-  static text(): RespondentView {
-    return {
-      ...base,
-      question: {
-        code: 'q3',
-        kind: 'text',
-        text: 'Расскажи о себе',
-        options: [],
-        index: 3,
-        total: 3,
-        hasPrevious: true,
-      },
-    };
-  }
-
-  /** Возврат к одиночному вопросу 2 из 3: прежний ответ «Другое: «Telegram-канал»», предыдущий вопрос есть. */
-  static returned(): RespondentView {
-    return {
-      ...base,
-      question: {
-        code: 'q2',
-        kind: 'single',
-        text: 'Как ты узнал о школе?',
-        options: [...HEARD_OTHER],
-        index: 2,
-        total: 3,
-        answer: { codes: ['other'], text: 'Telegram-канал' },
-        hasPrevious: true,
-      },
-    };
-  }
-
-  /** Возврат к множественному вопросу 2 из 3: прежний ответ «Фронтенд» и «Другое: «Rust»». */
-  static returnedMultiple(): RespondentView {
-    return {
-      ...base,
-      question: {
-        code: 'q2',
-        kind: 'multiple',
-        text: 'Что интересно?',
-        options: [...TOPICS_OTHER],
-        index: 2,
-        total: 3,
-        answer: { codes: ['fe', 'other'], text: 'Rust' },
-        hasPrevious: true,
-      },
-    };
-  }
-
-  /** Возврат к текстовому вопросу 3 из 3: прежний ответ-текст. */
-  static returnedText(): RespondentView {
-    return {
-      ...base,
-      question: {
-        code: 'q3',
-        kind: 'text',
-        text: 'Расскажи о себе',
-        options: [],
-        index: 3,
-        total: 3,
-        answer: { codes: [], text: 'Люблю JavaScript' },
-        hasPrevious: true,
-      },
-    };
-  }
-
-  /** Шаг уточнения: выбор «Другое» записан, ждётся текст; предыдущий вопрос есть. */
-  static clarify(kind: 'single' | 'multiple' = 'single'): RespondentView {
-    const multiple = kind === 'multiple';
-    return {
-      ...base,
-      question: {
-        code: 'q2',
-        kind,
-        text: multiple ? 'Что интересно?' : 'Как ты узнал о школе?',
-        options: [...(multiple ? TOPICS_OTHER : HEARD_OTHER)],
-        index: 2,
-        total: 3,
-        answer: { codes: multiple ? ['fe', 'other'] : ['other'] },
-        clarifying: true,
-        hasPrevious: true,
-      },
-    };
-  }
-
-  /** Приглашение Лайкерта: статус `invited`, вопроса ещё нет. */
-  static invited(): RespondentView {
-    return {
-      questionnaireId: QUESTIONNAIRE_ID,
-      kind: 'likert',
-      status: 'invited',
-      inviteText: 'Оцени работу коллеги, пожалуйста',
-      whyText: 'Это помогает ему расти',
-    };
-  }
-
-  /** Вопрос 1 из 4 анкеты Лайкерта: пять вариантов шкалы. */
-  static scale(): RespondentView {
-    return {
-      questionnaireId: QUESTIONNAIRE_ID,
-      kind: 'likert',
-      status: 'in_progress',
-      question: {
-        code: 'm1',
-        kind: 'single',
-        text: 'Пишет код чисто',
-        options: [...SCALE],
-        index: 1,
-        total: 4,
-      },
-    };
-  }
-
-  /** Анкета завершена: есть текст завершения. */
-  static completed(): RespondentView {
-    return {
-      questionnaireId: QUESTIONNAIRE_ID,
-      kind: 'standard',
-      status: 'completed',
-      completionText: 'Спасибо за ответы!',
-    };
-  }
-
-  /** Анкета прервана. */
-  static abandoned(): RespondentView {
-    return {
-      questionnaireId: QUESTIONNAIRE_ID,
-      kind: 'standard',
-      status: 'abandoned',
-    };
-  }
-}
-
-/** Отказ UC на проводе. */
-export const refuse = (error: DomainError) => err(ErrorDef.serialize(error));
-
-/** Отказы домена анкеты, которые экран перехватывает. */
-export const REFUSALS = {
-  notCurrent: () => refuse(QuestionnaireErrors.QUESTION_NOT_CURRENT.make()),
-  notInProgress: () => refuse(QuestionnaireErrors.NOT_IN_PROGRESS.make()),
-  notActive: () => refuse(QuestionnaireErrors.NOT_ACTIVE.make()),
-  notInvited: () => refuse(QuestionnaireErrors.NOT_INVITED.make()),
-  invalidAnswer: () => refuse(QuestionnaireErrors.INVALID_ANSWER.make()),
-  noPrevious: () => refuse(QuestionnaireErrors.NO_PREVIOUS_QUESTION.make()),
-  notPending: () =>
-    refuse(QuestionnaireErrors.CLARIFICATION_NOT_PENDING.make()),
-  noAnswer: () => refuse(QuestionnaireErrors.NO_ANSWER_TO_KEEP.make()),
+/** Ответы на все вопросы новичка. */
+export const ALL: Told = {
+  experience: { options: ['novice'] },
+  topics: { options: ['fe', 'other'], clarify: { other: 'Rust' } },
+  heard: { options: ['other'], clarify: { other: 'Подкаст' } },
+  about: { words: 'Люблю JavaScript' },
 };
 
-/** Мир анкеты: что сейчас видит респондент; действия теста подменяют вид. */
-export class QuestionnaireWorld {
-  constructor(private view: RespondentView) {}
+/** Ответы на первые `count` вопросов новичка. */
+export const told = (count: number): Told =>
+  Object.fromEntries(Object.entries(ALL).slice(0, count));
 
-  /** Респондент теперь видит `view` (анкета ушла вперёд или закрылась). */
-  show(view: RespondentView): this {
-    this.view = view;
+const refuse = (error: DomainError) => err(ErrorDef.serialize(error));
+
+export const REFUSALS = {
+  offPath: () => refuse(AnswerErrors.OFF_PATH.make()),
+  finished: () => refuse(AnswerErrors.FINISHED.make()),
+  tooLong: () => refuse(AnswerErrors.TOO_LONG.make()),
+  closed: () =>
+    refuse(RoundErrors.CLOSED.make({ by: 'app', closedAt: CLOSED.at })),
+  notWhole: () =>
+    refuse(AnswerErrors.NOT_WHOLE.make({ part: COURSE_ROUND_PART })),
+  notAbandonable: () => refuse(WishErrors.NOT_ABANDONABLE.make()),
+  notAsked: () => refuse(AnswerErrors.NOT_ASKED.make()),
+};
+
+const CLOSED = { by: 'app', at: Date.UTC(2026, 11, 20) } as const;
+
+/** Подставной polis: что сказано и чем анкета кончилась. */
+export class QuestionnaireWorld {
+  private end: 'finished' | 'closed' | undefined;
+
+  constructor(private said: Told = {}) {}
+
+  finish(): this {
+    this.end = 'finished';
     return this;
   }
 
-  /** Исполнитель на заглушках: `getRespondentView` отвечает текущим видом. */
+  close(): this {
+    this.end = 'closed';
+    return this;
+  }
+
+  /** `getMyAnswer` и `saveAnswer` отвечают по сказанному. */
   kit(): RuntimeKit {
     const kit = new RuntimeKit(QuestionnaireTestSet.codes());
-    kit.ucs.answer(GetRespondentViewUcDef, () => ok(this.view));
+    kit.ucs.answer(GetMyAnswerUcDef, () => ok(this.mine()));
+    kit.ucs.answer(SaveAnswerUcDef, ({ input }) => {
+      const { question, said } = input as InputOf<typeof SaveAnswerUcDef>;
+      if (said) this.said = { ...this.said, [question]: said };
+      return ok(this.mine().answer);
+    });
     return kit;
+  }
+
+  mine(): MyAnswer {
+    const steps = QUESTIONS.filter(
+      ({ showIf }) => !showIf || showIf.some((on) => this.isChosen(on)),
+    ).map(({ code: question }) => {
+      const said = this.said[question];
+      return {
+        ...{ part: COURSE_ROUND_PART, question },
+        ...(said
+          ? { state: 'answered' as const, said }
+          : { state: 'empty' as const }),
+      };
+    });
+    return {
+      askedId: QUESTIONNAIRE_ID,
+      round: {
+        ...{ roundId: '00000000-0000-4000-8000-000000000043' },
+        ...{ app: 'open-school', refs: { courseId: COURSE_ID } },
+        polisId: '00000000-0000-4000-8000-000000000044',
+        occasion: {
+          kind: 'course-wish',
+          key: COURSE_ID,
+          label: 'Анкета курса',
+        },
+        openedAt: Date.UTC(2026, 11, 10),
+        ...(this.end && { closed: CLOSED }),
+      },
+      sheet: {
+        code: 'course',
+        parts: [
+          {
+            ...{ code: COURSE_ROUND_PART, about: 'self' },
+            questions: QUESTIONS,
+          },
+        ],
+      },
+      answer: {
+        state: this.end === 'finished' ? 'finished' : 'started',
+        ...{ picked: {}, steps },
+        left: steps.filter(({ state }) => state === 'empty').length,
+      },
+    };
+  }
+
+  private isChosen(on: { question: string; options: string[] }): boolean {
+    const said = this.said[on.question];
+    return (
+      !!said &&
+      'options' in said &&
+      said.options.some((code) => on.options.includes(code))
+    );
   }
 }
 
-/** Адрес экрана анкеты по параметрам; без параметров — «Вопрос» по ссылке. */
-export const addressOf = (
-  params: { intro?: boolean; picked?: string[] } = {},
-) =>
-  QuestionnaireScreenDef.at({ questionnaireId: QUESTIONNAIRE_ID, ...params });
+export type AddressExtra = Omit<
+  Parameters<typeof QuestionnaireScreenDef.at>[0],
+  'questionnaireId'
+>;
+
+/** Адрес экрана анкеты; без параметров — первый вопрос без ответа. */
+export const addressOf = (extra: AddressExtra = {}) =>
+  QuestionnaireScreenDef.at({ questionnaireId: QUESTIONNAIRE_ID, ...extra });
 
 /** Ожидаемый исход «перешёл на экран анкеты с этими параметрами». */
-export const movedWithin = (params: Record<string, unknown>) =>
-  movedTo('questionnaire', { questionnaireId: QUESTIONNAIRE_ID, ...params });
+export const movedWithin = (extra: AddressExtra) =>
+  movedTo('questionnaire', { questionnaireId: QUESTIONNAIRE_ID, ...extra });
 
-/** Payload событий анкеты (`continueInvite`, `invited`): респондент и курс владельца. */
-export const payloadOf = (
-  ownerInfo: Record<string, unknown> = { courseId: COURSE_ID },
-) => ({
-  questionnaireId: QUESTIONNAIRE_ID,
-  respondentId: RESPONDENT_ID,
-  kind: 'standard' as const,
-  ownerInfo,
-});
-
-/** Payload `abandoned`: то же и причина прерывания. */
-export const abandonedPayloadOf = (
-  reason: 'timeout' | 'by_user' | 'declined',
-  ownerInfo: Record<string, unknown> = { courseId: COURSE_ID },
-) => ({ ...payloadOf(ownerInfo), reason });
-
-/** Чтение уведомления: анкета и курс отвечают, названия — из мира. */
-export const readsOf = (view: RespondentView = RespondentViews.multiple()) =>
+/** Чтения уведомления: анкета мира и курс. */
+export const readsOf = (world: QuestionnaireWorld) =>
   new ReadStub()
-    .answer(GetRespondentViewUcDef, ok(view))
+    .answer(GetMyAnswerUcDef, ok(world.mine()))
     .answer(GetCourseUcDef, ok(courseViewOf()));

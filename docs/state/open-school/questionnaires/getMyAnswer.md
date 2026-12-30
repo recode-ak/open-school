@@ -11,6 +11,7 @@
 - → Отказывает ошибкой: [Об этом не спрашивали](errors.md#answer/ANSWER_NOT_ASKED) (внешний модуль)
 - → Работает с агрегатом: [Ответ](answer.md) (внешний модуль)
 - ← Вызывает UC: [Прервать анкету курса](../wish/abandonCourseQuestionnaire.md), [Закончить анкету курса](../wish/finishCourseQuestionnaire.md)
+- ← Читает UC: [Начатая анкета](../../openSchoolUi/questionnaire/index.md#courseQuestionnaireTask), [Анкета](../../openSchoolUi/questionnaire/questionnaire.md), [Продолжим анкету](../../openSchoolUi/questionnaire/questionnaireContinue.md), [Начатая анкета, перенесённая](../../openSchoolUi/questionnaire/index.md#questionnaireTask)
 
 ## Свойства
 

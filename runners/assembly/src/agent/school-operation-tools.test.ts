@@ -14,7 +14,7 @@ const tools = new SchoolOperationTools({
 
 describe('SchoolOperationTools', () => {
   test('описания всех чтений — не больше 25 тысяч знаков: они едут в каждом обращении', () => {
-    expect(tools.tools()).toHaveLength(55);
+    expect(tools.tools()).toHaveLength(52);
     expect(JSON.stringify(tools.tools()).length).toBeLessThanOrEqual(25_000);
   });
 

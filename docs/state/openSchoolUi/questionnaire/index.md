@@ -6,7 +6,7 @@
 
 Вид: UI-модуль (`uiModule`) · id: `openSchoolUi/questionnaire`
 
-Анкета респондента: приглашение, вопросы, итог, напоминания.
+Анкета желающего на курс: приглашение, вопросы, итог, напоминание.
 
 Код: `platform/ui/src/questionnaire/questionnaire.ui-module.ts`
 
@@ -16,39 +16,41 @@
 |---|---|
 | Сторис | 1 |
 | Экран | 1 |
-| Уведомление | 2 |
-| Действие экрана | 14 |
-| Вклад | 1 |
-| Вариант вклада | 2 |
+| Уведомление | 1 |
+| Действие экрана | 13 |
+| Вклад | 2 |
+| Вариант вклада | 4 |
 
 ## Сторис
 
 | Узел | Описание | Свойства |
 |---|---|---|
-| [Заполнение анкеты](fillQuestionnaire.md) `fillQuestionnaire` | Респондент принимает приглашение, отвечает на вопросы по одному и получает итог. | hint: Ответь на вопросы анкеты, чтобы желание пройти курс закрепилось; callers: user; goal: чтобы записать желание пройти курс; start: openSchoolUi/questionnaire/questionnaire |
+| [Заполнение анкеты](fillQuestionnaire.md) `fillQuestionnaire` | Желающий на курс отвечает на вопросы по одному, нажимает «Готово» и получает итог. | hint: Ответь на вопросы анкеты, чтобы желание пройти курс закрепилось; callers: user; goal: чтобы записать желание пройти курс; start: openSchoolUi/questionnaire/questionnaire |
 
 ## Экран
 
 | Узел | Описание | Свойства |
 |---|---|---|
-| [Анкета](questionnaire.md) `questionnaire` | Анкета респондента: приглашение, вопросы по одному, итог и закрытая анкета. | hint: Отвечай на вопросы по одному — когда анкета закончится, желание будет записано; primary: write; examples: intro, single, multiple, multipleMarked, other, otherMultiple, clarify, returned, returnedMultiple, text, scale, likertInvite, completed, abandoned, longQuestion |
+| [Анкета](questionnaire.md) `questionnaire` | Анкета желающего на курс: кто прочтёт ответы, вопросы по одному, «Готово», итог. | hint: Отвечай на вопросы по одному — в конце нажми «Готово», и желание будет записано; primary: write; examples: intro, single, multiple, multipleMarked, other, otherMultiple, clarify, returned, returnedMultiple, text, ready, completed, abandoned, longQuestion |
 
 ## Уведомление
 
 | Узел | Описание | Свойства |
 |---|---|---|
-| [Продолжим анкету](questionnaireContinue.md) `questionnaireContinue` | Респондент начал анкету и перестал отвечать: напоминание через сутки и через неделю простоя — ответы сохранены, приглашение на набор только после анкеты. | examples: course, noCourse |
-| [Приглашение на анкету](questionnaireInvited.md) `questionnaireInvited` | Респонденту пришло приглашение пройти короткую анкету: принять или пропустить. | examples: sample |
+| [Продолжим анкету](questionnaireContinue.md) `questionnaireContinue` | Желающий начал анкету и перестал отвечать: напоминание через сутки и через неделю молчания — ответы сохранены, приглашение на набор только после анкеты. | examples: course, ready, noCourse |
 
 ## Вклад
 
 | Узел | Описание | Свойства | Связи |
 |---|---|---|---|
-| <a id="questionnaireTask"></a>Начатая анкета `openSchoolUi/questionnaire/questionnaireTask` | Задача «На мне»: начатая анкета ждёт, когда респондент её завершит, — продолжить или прервать. | key: questionnaire.complete; data: { questionnaireId: string (uuid), courseTitle: string, remaining: integer, total: integer } | → Вкладывает в место: [Вид задачи](../tasks/index.md#taskKind)<br>→ Читает UC: [Курс](../../open-school/course/getCourse.md), [Получить анкету для респондента](../../open-school/questionnaire/getRespondentView.md) |
+| <a id="courseQuestionnaireTask"></a>Начатая анкета `openSchoolUi/questionnaire/courseQuestionnaireTask` | Задача «На мне»: начатая анкета ждёт, когда человек её завершит, — продолжить или прервать. | key: wish.questionnaire; data: { questionnaireId: string (uuid), courseTitle: string, remaining: integer, total: integer } | → Вкладывает в место: [Вид задачи](../tasks/index.md#taskKind)<br>→ Читает UC: [Курс](../../open-school/course/getCourse.md), [Мой ответ в круге](../../open-school/questionnaires/getMyAnswer.md) (внешний модуль) |
+| <a id="questionnaireTask"></a>Начатая анкета, перенесённая `openSchoolUi/questionnaire/questionnaireTask` | Задача «На мне» об анкете, начатой до переноса в polis: продолжить или прервать. | key: questionnaire.complete; data: { questionnaireId: string (uuid), courseTitle: string, remaining: integer, total: integer } | → Вкладывает в место: [Вид задачи](../tasks/index.md#taskKind)<br>→ Читает UC: [Курс](../../open-school/course/getCourse.md), [Мой ответ в круге](../../open-school/questionnaires/getMyAnswer.md) (внешний модуль) |
 
 ## Вариант вклада
 
 | Узел | Описание | Свойства | Связи |
 |---|---|---|---|
-| <a id="questionnaireTask/abandon"></a>⏹ Прервать анкету `openSchoolUi/questionnaire/questionnaireTask/abandon` | Прерывает анкету: желание пройти курс не будет записано; подтверждение — как в самой анкете; на месте карточки — следующая задача, заметки итога нет. | hint: Прервать анкету: желание не будет записано; confirm: Прервать анкету?; confirmDescription: Желание пройти курс не будет записано. «Нет» — ответы останутся, продолжишь с того же места.; kind: press; effect: желание не запишется; начать заново можно с карточки курса | → Перехватывает ошибку: [Анкета не активна](../../open-school/questionnaire/errors.md#questionnaire/QUESTIONNAIRE_NOT_ACTIVE)<br>→ Вызывает UC: [Прервать анкету](../../open-school/questionnaire/abandon.md) |
+| <a id="courseQuestionnaireTask/abandon"></a>⏹ Прервать анкету `openSchoolUi/questionnaire/courseQuestionnaireTask/abandon` | Прерывает анкету: желание пройти курс не будет записано; подтверждение — как в самой анкете; на месте карточки — следующая задача, заметки итога нет. | hint: Прервать анкету: желание не будет записано; confirm: Прервать анкету?; confirmDescription: Желание пройти курс не будет записано. «Нет» — ответы останутся, продолжишь с того же места.; kind: press; effect: желание не запишется; начать заново можно с карточки курса | → Перехватывает ошибку: [Бросить можно только ожидающее анкету желание](../../open-school/wish/errors.md#wish/WISH_NOT_ABANDONABLE)<br>→ Вызывает UC: [Прервать анкету курса](../../open-school/wish/abandonCourseQuestionnaire.md) |
+| <a id="courseQuestionnaireTask/continue"></a>▶️ Продолжить анкету `openSchoolUi/questionnaire/courseQuestionnaireTask/continue` | Открывает анкету на текущем вопросе с прежними ответами. | hint: Заверши анкету — и желание будет записано; kind: go; effect: откроется следующий вопрос, ответы сохранены | → Ведёт на экран: [Анкета](questionnaire.md) |
+| <a id="questionnaireTask/abandon"></a>⏹ Прервать анкету `openSchoolUi/questionnaire/questionnaireTask/abandon` | Прерывает анкету: желание пройти курс не будет записано; подтверждение — как в самой анкете; на месте карточки — следующая задача, заметки итога нет. | hint: Прервать анкету: желание не будет записано; confirm: Прервать анкету?; confirmDescription: Желание пройти курс не будет записано. «Нет» — ответы останутся, продолжишь с того же места.; kind: press; effect: желание не запишется; начать заново можно с карточки курса | → Перехватывает ошибку: [Бросить можно только ожидающее анкету желание](../../open-school/wish/errors.md#wish/WISH_NOT_ABANDONABLE)<br>→ Вызывает UC: [Прервать анкету курса](../../open-school/wish/abandonCourseQuestionnaire.md) |
 | <a id="questionnaireTask/continue"></a>▶️ Продолжить анкету `openSchoolUi/questionnaire/questionnaireTask/continue` | Открывает анкету на текущем вопросе с прежними ответами. | hint: Заверши анкету — и желание будет записано; kind: go; effect: откроется следующий вопрос, ответы сохранены | → Ведёт на экран: [Анкета](questionnaire.md) |

@@ -297,6 +297,19 @@ describe('«На мне»: начатая анкета (мир бота)', () =>
 
     expect(guest().last().text).toContain(NOTHING);
   });
+
+  test('анкета ждёт третий день: в утренней сводке её нет, хотя в «На мне» она есть', async () => {
+    await openCard(POOL_CARD);
+    await guest().press('🎓 Хочу пройти курс');
+    await world.settled();
+
+    world.core.setNow(world.core.now() + 3 * 24 * 60 * 60 * 1000);
+    expectOk(await world.core.app.runJob(TaskModuleDef, RemindTasksJobDef));
+    await world.settled();
+
+    expect(await openTasksOf(world, GUEST_TG)).toBe(1);
+    expect(linesWith(guest(), REMINDER_ONE)).toEqual([]);
+  });
 });
 
 describe('«На мне»: «↩️ Главное меню» вместо «Назад» (пометка back) (мир бота)', () => {
@@ -731,7 +744,7 @@ async function startPoolQuestionnaire(guest: SchoolPerson): Promise<void> {
 /**
  * Гость заполняет анкету «Тест. Курс» (курс включает модуль «JS Core — Поток
  * 2»): начало — {@link startPoolQuestionnaire}, затем цель текстом, формат
- * «Вечером» и «Выходные» → итог анкеты.
+ * «Вечером» и «Выходные» → «✅ Готово» → итог анкеты.
  */
 async function fillPoolQuestionnaire(guest: SchoolPerson): Promise<void> {
   await startPoolQuestionnaire(guest);
@@ -739,6 +752,7 @@ async function fillPoolQuestionnaire(guest: SchoolPerson): Promise<void> {
   await guest.press('1');
   await guest.press('2');
   await guest.press('След. ▶️');
+  await guest.press('✅ Готово');
   // Итог анкеты: выход «🎓 К курсу» есть только на нём.
   expect(labelsOf(guest.last())).toContain('🎓 К курсу');
 }

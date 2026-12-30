@@ -3,19 +3,31 @@
  * Ar, Policy и DQS — по нужде зависимых (D-45, D-69).
  */
 
+/** Кто: экран анкеты в заявке. Зачем: ответ подписями. */
+export { AnsweredQuestionVo } from './round/course-answers.types';
+/** Кто: карточки «На мне», сборка модуля задач. Зачем: виды дел анкеты и их `refs`. */
+export {
+  COURSE_QUESTIONNAIRE_QUIET_TASK_KINDS,
+  COURSE_QUESTIONNAIRE_SELF_TOUCHED_TASK_KINDS,
+  COURSE_QUESTIONNAIRE_TASK_KINDS,
+  CourseQuestionnaireTaskRefs,
+} from './round/course-questionnaire-tasks.const';
 /** Кто: `scripts/rounds-move.ts`. Зачем: перенесённая анкета — тем же кругом, что и новая. */
 export { CourseRound } from './round/course-round';
+/** Кто: экран анкеты курса, скрипт переноса. Зачем: в какую часть листа ответ. */
 export { COURSE_ROUND_PART } from './round/course-round.const';
 /** Кто: процесс «Путь студента». Зачем: реакции желаний на его этапах (ARC-04). */
-export { AbandonWishErDef } from './wish/er/abandon-wish.er';
-export { ConfirmWishErDef } from './wish/er/confirm-wish.er';
 export { FulfillWishErDef } from './wish/er/fulfill-wish.er';
 export { InviteWishersErDef } from './wish/er/invite-wishers.er';
+export { SettleCourseWishErDef } from './wish/er/settle-course-wish.er';
 export { WishFromNextChoiceErDef } from './wish/er/wish-from-next-choice.er';
-/** Кто: тесты сборки (`runners/assembly`). Зачем: прогнать задания анкеты курса. */
+/** Кто: процесс «Анкета курса», тесты сборки. Зачем: задания анкеты курса. */
 export { RemindCourseQuestionnairesJobDef } from './wish/job/remind-course-questionnaires.job';
 export { SyncCourseRoundsJobDef } from './wish/job/sync-course-rounds.job';
-/** Кто: тесты `scripts/rounds-move`. Зачем: вопросы курсов — в образец файла переноса. */
+/**
+ * Кто: экран анкеты курса; тесты `scripts/rounds-move`. Зачем: слова до первого
+ * вопроса и после «Готово»; вопросы курсов — в образец файла переноса.
+ */
 export { findCoursePool } from './wish/pools/course-pool';
 /** Кто: экран анкеты курса, `dmg-core call`. Зачем: «Прервать». */
 export { AbandonCourseQuestionnaireUcDef } from './wish/uc/abandon-course-questionnaire.uc';

@@ -1,9 +1,8 @@
 import type { TaskTurns } from '@o-scl/domain/projects/contract';
-import { WishModuleDef } from '@o-scl/domain/wish';
-import type { Identified, Timestamp } from 'dmg-core';
+import { type IsMovedRound, WishModuleDef } from '@o-scl/domain/wish';
+import type { Identified } from 'dmg-core';
 import { type ModuleDeps, ModuleFromDef, type ModuleMap } from 'dmg-core/app';
-import { AbandonWishEr } from './wish/er/abandon-wish.er';
-import { ConfirmWishEr } from './wish/er/confirm-wish.er';
+import type { CourseRoundIdsOf } from './wish/course-round-opening';
 import { FulfillWishEr } from './wish/er/fulfill-wish.er';
 import { InviteWishersEr } from './wish/er/invite-wishers.er';
 import { SettleCourseWishEr } from './wish/er/settle-course-wish.er';
@@ -22,16 +21,20 @@ import type { WishRepo } from './wish/wish.repo';
 // gen:defs:imports
 
 /**
- * Резолвер модуля: платформа, фасады зависимостей (`facades` — курсы и
- * анкеты из `dependsOn`; вызываемые UC — в `calls` операций, D-43) и
+ * Резолвер модуля: платформа, фасады зависимостей (`facades` — курсы, потоки и
+ * анкеты polis из `dependsOn`; вызываемые UC — в `calls` операций, D-43) и
  * репозиторий желаний.
  */
 export type WishDeps = ModuleDeps & {
   readonly wishes: WishRepo;
   /** Очередь концов анкеты — `COURSE_ROUND_TURN`. */
   readonly taskTurns: TaskTurns;
-  /** Когда прежние анкеты перенесли в polis; не переносили — `undefined`. */
-  readonly roundsMovedAt: () => Timestamp | undefined;
+  /** id круга анкеты и его строки: у одной попытки всегда те же. */
+  readonly roundIdsOf: CourseRoundIdsOf;
+  /** В полисе школы лежат круги анкет. */
+  readonly schoolPolisId: string;
+  /** О перенесённых анкетах задания молчат. */
+  readonly isMovedRound: IsMovedRound;
   // gen:deps
 };
 
@@ -50,8 +53,6 @@ export const wishMap = {
   },
   reactions: {
     fulfillWish: FulfillWishEr,
-    confirmWish: ConfirmWishEr,
-    abandonWish: AbandonWishEr,
     inviteWishers: InviteWishersEr,
     wishFromNextChoice: WishFromNextChoiceEr,
     settleCourseWish: SettleCourseWishEr,

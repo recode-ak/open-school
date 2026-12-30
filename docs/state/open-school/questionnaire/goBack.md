@@ -2,7 +2,7 @@
 
 # Вернуться к предыдущему вопросу анкеты
 
-Вид: UC (`useCase`) · id: `open-school/questionnaire/goBack` · открыт человеку
+Вид: UC (`useCase`) · id: `open-school/questionnaire/goBack`
 
 Делает текущим предыдущий вопрос маршрута; ответы не меняются, ожидаемое уточнение сбрасывается. Чужую анкету трогать нельзя, модератору тоже.
 
@@ -12,8 +12,6 @@
 
 - → Отказывает ошибкой: [Анкета не найдена](errors.md#questionnaire/QUESTIONNAIRE_NOT_FOUND), [Анкета уже завершена](errors.md#questionnaire/QUESTIONNAIRE_NOT_IN_PROGRESS), [Предыдущего вопроса нет](errors.md#questionnaire/QUESTIONNAIRE_NO_PREVIOUS_QUESTION), [Вопрос не текущий](errors.md#questionnaire/QUESTIONNAIRE_QUESTION_NOT_CURRENT)
 - → Работает с агрегатом: [Анкета](questionnaire.md)
-- ← Вызывает UC: [◀️ Пред.](../../openSchoolUi/questionnaire/questionnaire.md#prev)
-- ← Выполняет: [Отвечает на вопросы](../survey/index.md#answering)
 
 ## Свойства
 

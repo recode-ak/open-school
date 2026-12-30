@@ -68,15 +68,20 @@ describe('OpenCourseRoundsDqs', () => {
     expect(rounds.has(testUuid('отзывы'))).toBe(false);
   });
 
-  it('открытые до переноса среди своих не числятся, а человеку находятся', () => {
-    const items = [progress('до', { openedAt: T0 - 1 }), progress('после')];
-    const moved = new OpenCourseRoundsDqs(items, T0);
+  it('перенесённые среди своих не числятся, а человеку находятся', () => {
+    const rounds = new OpenCourseRoundsDqs([
+      progress('прежняя'),
+      progress('новая'),
+    ]);
+    const isMoved = (round: { readonly askedId: string }) =>
+      round.askedId === testUuid('прежняя:asked');
 
-    expect(roundIds(moved.own())).toEqual([testUuid('после')]);
-    expect(moved.of(PERSON, COURSE)?.roundId).toBe(testUuid('до'));
-    expect(moved.has(testUuid('до'))).toBe(true);
-    // Переноса не было — свои все
-    expect(new OpenCourseRoundsDqs(items).own()).toHaveLength(2);
+    expect(roundIds(rounds.own(isMoved))).toEqual([testUuid('новая')]);
+    expect(roundIds(rounds.olderThanHour(T0 + HOUR, isMoved))).toEqual([
+      testUuid('новая'),
+    ]);
+    expect(rounds.of(PERSON, COURSE)?.roundId).toBe(testUuid('прежняя'));
+    expect(rounds.has(testUuid('прежняя'))).toBe(true);
   });
 
   it('старше часа — от открытия, а не от ответа; ровно час — уже да', () => {
@@ -85,7 +90,7 @@ describe('OpenCourseRoundsDqs', () => {
       progress('новая', { openedAt: T0 + 1 }),
     ]);
 
-    expect(roundIds(rounds.olderThanHour(T0 + HOUR))).toEqual([
+    expect(roundIds(rounds.olderThanHour(T0 + HOUR, () => false))).toEqual([
       testUuid('старая'),
     ]);
   });

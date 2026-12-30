@@ -28,6 +28,13 @@ describe('CourseRoundIds', () => {
     });
   });
 
+  test('перенесённую узнают по паре id: ни даты, ни отметки о переносе не нужно', () => {
+    expect(CourseRoundIds.isMoved(CourseRoundIds.moved(OLD))).toBe(true);
+    expect(CourseRoundIds.isMoved(attempt(1))).toBe(false);
+    // Чужой круг с тем же id строки — не перенос
+    expect(CourseRoundIds.isMoved({ ...attempt(1), askedId: OLD })).toBe(false);
+  });
+
   test('id перенесённой не достаётся новой попытке, даже из той же строки', () => {
     const { roundId } = attempt(1);
     const seeds = [PERSON, COURSE, `${PERSON}:${COURSE}:1`, roundId];

@@ -121,12 +121,15 @@ export { ProfileScreenDef } from './profile/view-profile/profile.screen';
 export { ViewProfileStoryDef } from './profile/view-profile/view-profile.story';
 export { ViewReviewsStoryDef } from './profile/view-reviews/view-reviews.story';
 export { FillQuestionnaireStoryDef } from './questionnaire/fill-questionnaire/fill-questionnaire.story';
+export { MovedQuestionnaireTaskPlugDef } from './questionnaire/fill-questionnaire/moved-questionnaire-task.plug';
 export { QuestionnaireScreenDef } from './questionnaire/fill-questionnaire/questionnaire.screen';
 export { QuestionnaireContinueNotificationDef } from './questionnaire/fill-questionnaire/questionnaire-continue.notification';
-export { QuestionnaireInvitedNotificationDef } from './questionnaire/fill-questionnaire/questionnaire-invited.notification';
 export { QuestionnaireTaskPlugDef } from './questionnaire/fill-questionnaire/questionnaire-task.plug';
 export { QuestionnaireUiModuleDef } from './questionnaire/questionnaire.ui-module';
-export { QUESTIONNAIRE_WORDS } from './questionnaire/shared/questionnaire-data';
+export {
+  QUESTIONNAIRE_WORDS,
+  type QuestionnaireQuestion,
+} from './questionnaire/shared/questionnaire-data';
 export { ExploreSchoolStoryDef } from './school/explore-school/explore-school.story';
 export { SchoolCommunityScreenDef } from './school/explore-school/school-community.screen';
 export { SchoolHubScreenDef } from './school/explore-school/school-hub.screen';

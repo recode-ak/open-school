@@ -2,11 +2,20 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { U7_SCHOOL_ID } from '@o-scl/assembly';
 import { GroupParticipantId } from '@o-scl/assembly/testing';
 import { OpenSchoolAgentManifest } from '@o-scl/domain';
-import type { QuestionnaireState } from '@o-scl/domain/questionnaire/testing';
+import {
+  QuestionnairesModuleDef,
+  SaveAnswerUcDef,
+} from '@o-scl/domain/questionnaires/contract';
 import {
   StreamModuleDef,
   SyncOrganizerTasksJobDef,
 } from '@o-scl/domain/stream/contract';
+import {
+  COURSE_ROUND_PART,
+  CreateCourseWishUcDef,
+  FinishCourseQuestionnaireUcDef,
+  WishModuleDef,
+} from '@o-scl/domain/wish/contract';
 import { testUuid } from 'dmg-core/testing';
 import { AgentProbe } from '../helpers/agent-probe';
 import type { AgentRead, AgentSeen } from '../helpers/agent-probe.types';
@@ -37,54 +46,15 @@ const ANDREY_LIVE = 'f0f0f0f0-f0f0-f0f0-f0f0-f0f0f0f0f0f0';
 const MARINA_LIVE = 'f1f1f1f1-f1f1-f1f1-f1f1-f1f1f1f1f1f1';
 const REQUEST = testUuid('agent-reads:request');
 const CAMPAIGN = 'c1a11111-1111-4111-8111-111111111111';
-const PRIVATE = testUuid('agent-reads:private');
-const COURSE_ANSWERS = testUuid('agent-reads:course-answers');
-const UNFINISHED = testUuid('agent-reads:unfinished');
 
-const SECRET = 'Боюсь потерять работу';
-const OWNER_MARK = 'метка-владельца-анкеты';
+/** Курс с анкетой; модуль набираемого потока в него входит. */
+const POOL_COURSE = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
+/** Слово в анкете, которую не закончили: его видит только автор. */
+const DRAFT = 'Боюсь потерять работу';
+const GOAL = 'Хочу стать разработчиком';
 /** Поток в наборе с кодовым словом. */
 const KEYED = 'e4e4e4e4-e4e4-e4e4-e4e4-e4e4e4e4e4e4';
 const KEY = 'secret123';
-
-/** Анкета из двух вопросов; `asked` — курс и личный ли первый вопрос. */
-const questionnaire = (
-  uuid: string,
-  respondentId: string,
-  asked: { courseId: string; secret: boolean; done: boolean },
-): QuestionnaireState => ({
-  kind: 'standard',
-  uuid,
-  respondentId,
-  status: asked.done ? 'completed' : 'in_progress',
-  currentQuestionCode: asked.done ? null : 'q2',
-  answers: [
-    {
-      questionCode: 'q1',
-      answerCode: 'text',
-      answeredAt: AT - HOUR,
-      ...(asked.secret
-        ? { answerText: SECRET, sensitive: true }
-        : { answerText: 'Хочу стать разработчиком' }),
-    },
-  ],
-  questionPool: {
-    questions: [
-      {
-        question: 'Что привело?',
-        questionCode: 'q1',
-        type: 'text',
-        ...(asked.secret && { sensitive: true }),
-      },
-      { question: 'Чего ждёшь?', questionCode: 'q2', type: 'text' },
-    ],
-  },
-  ownerInfo: { courseId: asked.courseId, note: OWNER_MARK },
-  completedAt: asked.done ? AT - HOUR : null,
-  createdAt: AT - 2 * HOUR,
-  updatedAt: AT - HOUR,
-  version: 0,
-});
 
 /** Запись участника группы — под ключом человека. */
 const participant = (key: string) =>
@@ -131,34 +101,6 @@ const WORLD: WorldDefinition = {
       status: 'requested',
     },
   ],
-  questionnaires: [
-    questionnaire(PRIVATE, CANDIDATE, {
-      courseId: testUuid('agent-reads:other-course'),
-      secret: true,
-      done: true,
-    }),
-    questionnaire(COURSE_ANSWERS, CANDIDATE, {
-      courseId: COURSE,
-      secret: false,
-      done: true,
-    }),
-    questionnaire(UNFINISHED, ANDREY, {
-      courseId: COURSE,
-      secret: true,
-      done: false,
-    }),
-  ],
-  wishes: [
-    {
-      uuid: testUuid('agent-reads:wish'),
-      userId: CANDIDATE,
-      target: { kind: 'course', courseId: COURSE },
-      status: 'confirmed',
-      createdAt: AT - HOUR,
-      updatedAt: AT - HOUR,
-      version: 0,
-    },
-  ],
 };
 
 const read = (tool: string, input: object = {}): AgentRead => ({ tool, input });
@@ -170,8 +112,6 @@ const READS: Readonly<Record<string, readonly AgentRead[]>> = {
     read('user__getUsersByIds', {
       userIds: persons.map(({ uuid }) => uuid),
     }),
-    read('questionnaire__getQuestionnaire', { questionnaireId: PRIVATE }),
-    read('questionnaire__getQuestionnairesByUser', { userId: CANDIDATE }),
     read('peer-review__listScopeReviews', { scopeIds: [LIVE, DONE] }),
     read('peer-review__listScopeFacts', { scopeId: LIVE }),
   ],
@@ -230,8 +170,6 @@ const READS: Readonly<Record<string, readonly AgentRead[]>> = {
     read('stream__getGroupInvite'),
     read('stream__getGroupRequestLink'),
     read('wish__listUserWishes'),
-    read('questionnaire__getRespondentView', { questionnaireId: UNFINISHED }),
-    read('questionnaire__getQuestionnairesByUser', { userId: ANDREY }),
   ],
   oleg: [
     read('peer-review__getMyCampaigns'),
@@ -266,10 +204,41 @@ describe('E2E: чтения агента — что уходит модели', 
     return found;
   };
 
+  /** «Хочу» на курс с анкетой. */
+  const start = async (person: string): Promise<string> => {
+    const command = CreateCourseWishUcDef.command({ courseId: POOL_COURSE });
+    const { questionnaireId } = await probe.act(person, WishModuleDef, command);
+    if (questionnaireId === undefined) throw new Error('анкеты нет');
+    return questionnaireId;
+  };
+
+  /** Ответ на вопрос: цель — словами, прочие — код варианта. */
+  const say = (
+    person: string,
+    askedId: string,
+    question: string,
+    answer: string,
+  ) => {
+    const said =
+      question === 'goal_text' ? { words: answer } : { options: [answer] };
+    const place = { part: COURSE_ROUND_PART, question };
+    const command = SaveAnswerUcDef.command({ askedId, ...place, said });
+    return probe.act(person, QuestionnairesModuleDef, command);
+  };
+
   beforeAll(async () => {
     probe = await AgentProbe.create('agent-reads', WORLD);
     // Задачи организатора заводит сверка: без неё в «На мне» пусто.
     await probe.runJob(StreamModuleDef, SyncOrganizerTasksJobDef);
+    const questionnaireId = await start('candidate');
+    await say('candidate', questionnaireId, 'experience_level', 'novice');
+    await say('candidate', questionnaireId, 'goal_text', GOAL);
+    await say('candidate', questionnaireId, 'study_format', 'evening');
+    const finish = FinishCourseQuestionnaireUcDef.command({ questionnaireId });
+    await probe.act('candidate', WishModuleDef, finish);
+    const draft = await start('andrey');
+    await say('andrey', draft, 'experience_level', 'novice');
+    await say('andrey', draft, 'goal_text', DRAFT);
     seen = [];
     for (const [person, reads] of Object.entries(READS)) {
       seen.push(...(await probe.ask(person, reads)));
@@ -283,12 +252,14 @@ describe('E2E: чтения агента — что уходит модели', 
       OpenSchoolAgentManifest.operations.map(({ name }) => name).sort(),
     );
     expect(answer(seenBy('listMyTasks')).total).toBe(2);
-    expect(answer(seenBy('getRequestQuestionnaire'))).toHaveProperty(
-      'questionnaire.answers.0.text',
-    );
+    expect(answer(seenBy('getRequestQuestionnaire'))).toMatchObject({
+      questionnaire: {
+        answers: [{ choices: ['Новичок'] }, { text: GOAL }, {}],
+      },
+    });
   });
 
-  test('номеров Telegram, слов личного ответа, данных владельца анкеты нет ни в одном теле', () => {
+  test('номеров Telegram и слов незаконченной анкеты нет ни в одном теле', () => {
     const outside = probe.bodies.join('\n');
     const people = answer(seenBy('getUsersByIds')).users;
     expect(people).toHaveLength(persons.length);
@@ -296,15 +267,7 @@ describe('E2E: чтения агента — что уходит модели', 
     for (const { telegramId } of persons) {
       expect(outside).not.toContain(String(telegramId));
     }
-    const [secret] = answer(seenBy('getQuestionnaire')).answers;
-    expect(secret).toMatchObject({
-      questionCode: 'q1',
-      answerCode: '[redacted]',
-      answerText: '[redacted]',
-    });
-    for (const hidden of [SECRET, OWNER_MARK]) {
-      expect(outside).not.toContain(hidden);
-    }
+    expect(outside).not.toContain(DRAFT);
   });
 
   test('моментов в миллисекундах нет ни в одном ответе', () => {
@@ -334,19 +297,6 @@ describe('E2E: чтения агента — что уходит модели', 
       issuedAt: 'вт, 8 сентября 2026 г. в 09:00',
       completedAt: 'ср, 9 сентября 2026 г. в 09:00',
     });
-  });
-
-  test('чужая анкета — модель получает слова отказа, данных нет', async () => {
-    const before = probe.bodies.length;
-    const answers = await probe.ask('guest', [
-      read('questionnaire__getQuestionnaire', { questionnaireId: PRIVATE }),
-      read('questionnaire__getQuestionnairesByUser', { userId: CANDIDATE }),
-    ]);
-    expect(answers.map(({ text }) => text)).toEqual([
-      'Нет доступа к анкете',
-      'Нет доступа к списку анкет пользователя',
-    ]);
-    expect(probe.bodies.slice(before).join('\n')).not.toContain('q1');
   });
 
   test('кодовое слово — ментору потока; студент и чужой ментор получают слова отказа', async () => {

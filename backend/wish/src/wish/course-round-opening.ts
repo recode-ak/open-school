@@ -11,11 +11,11 @@ import {
 } from '@o-scl/domain/wish';
 import {
   CoreErrors,
-  type DomainError,
   type InputOf,
   type OutputOf,
   ok,
   type Result,
+  type UseCaseErrorOf,
 } from 'dmg-core';
 
 /** Кто начинает анкету, на какой курс и о чём спросить. */
@@ -30,22 +30,27 @@ type Start = {
 /** Анкета в polis: круг и строка спрошенного. */
 type CourseAnketa = { readonly roundId: string; readonly askedId: string };
 
+/** id попытки `n` этого человека на этом курсе. */
+export type CourseRoundIdsOf = (attempt: {
+  readonly personId: string;
+  readonly courseId: string;
+  readonly n: number;
+}) => CourseAnketa;
+
+type Refusal = UseCaseErrorOf<
+  typeof ListRoundProgressUcDef | typeof OpenRoundUcDef | typeof GetRoundUcDef
+>;
+
 /** Чем открывает тот, кто зовёт: его вызовы polis, id из ключей, полис школы. */
 type Port = {
-  progress(): Promise<
-    Result<OutputOf<typeof ListRoundProgressUcDef>, DomainError>
-  >;
+  progress(): Promise<Result<OutputOf<typeof ListRoundProgressUcDef>, Refusal>>;
   openRound(
     input: InputOf<typeof OpenRoundUcDef>,
-  ): Promise<Result<OutputOf<typeof OpenRoundUcDef>, DomainError>>;
+  ): Promise<Result<OutputOf<typeof OpenRoundUcDef>, Refusal>>;
   getRound(
     roundId: string,
-  ): Promise<Result<OutputOf<typeof GetRoundUcDef>, DomainError>>;
-  idsOf(attempt: {
-    readonly personId: string;
-    readonly courseId: string;
-    readonly n: number;
-  }): CourseAnketa;
+  ): Promise<Result<OutputOf<typeof GetRoundUcDef>, Refusal>>;
+  readonly idsOf: CourseRoundIdsOf;
   readonly polisId: string;
 };
 
@@ -56,14 +61,14 @@ const MAX_ATTEMPTS = 10;
  * Анкета желающего в polis: своя открытая есть — она, нет — новый круг. id
  * выведены из человека, курса и номера попытки, поэтому после потерянного ответа
  * повтор попадает в тот же круг. Круг попытки уже закрыт (желание тогда не
- * записалось) — следующий номер. К «Хочу» ещё не подключён.
+ * записалось) — следующий номер.
  *
  * @see ./course-round-opening.test.ts
  */
 export class CourseRoundOpening {
   constructor(private readonly port: Port) {}
 
-  async open(start: Start): Promise<Result<CourseAnketa, DomainError>> {
+  async open(start: Start): Promise<Result<CourseAnketa, Refusal>> {
     const { personId, courseId, questions, pastWishes } = start;
     const progress = await this.port.progress();
     if (!progress.ok) return progress;

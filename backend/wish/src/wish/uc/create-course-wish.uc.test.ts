@@ -4,11 +4,14 @@ import {
   CourseModuleDef,
   GetCourseEnrollmentUcDef,
 } from '@o-scl/domain/course/contract';
+import { TaskTurnsFake } from '@o-scl/domain/projects/testing';
 import {
-  QuestionnaireModuleDef,
-  StartQuestionnaireUcDef,
-} from '@o-scl/domain/questionnaire/contract';
+  ListRoundProgressUcDef,
+  OpenRoundUcDef,
+  QuestionnairesModuleDef,
+} from '@o-scl/domain/questionnaires/contract';
 import {
+  COURSE_ROUND_TURN,
   CreateCourseWishUcDef,
   findCoursePool,
   WishModuleDef,
@@ -25,14 +28,17 @@ import {
   StubFacade,
   TEST_TRACE,
   testAppContext,
+  testUuid,
 } from 'dmg-core/testing';
-import { wishDeps } from '../../wish.fixture';
+import { SCHOOL, wishDeps } from '../../wish.fixture';
+import { progress, SILENT } from '../course-anketa.fixture';
 import { WishRepoFake } from '../wish.repo.fake';
 import { CreateCourseWishUc } from './create-course-wish.uc';
 
-// Фасады курсов и анкет — `StubFacade` по Def из домена (ARC-06: пакеты
+// Фасады курсов и polis — `StubFacade` по Def из домена (ARC-06: пакеты
 // модулей друг друга не импортируют); случаи «не опубликован» и «без
-// стартового модуля» сводятся к `enrollable: false` в `backend/course`.
+// стартового модуля» сводятся к `enrollable: false` в `backend/course`. Какой
+// круг выбран — в `course-round-opening.test.ts`, настоящий polis — в сборке.
 
 const START_MODULE = '11111111-1111-4111-8111-111111111111';
 const ACTOR_ID = crypto.randomUUID();
@@ -41,11 +47,11 @@ const asActor = new UserCaller<Identified>(ACTOR);
 
 const plainCourseId = crypto.randomUUID();
 const pooledCourseId = Object.keys(coursePools)[0]!;
-const QUESTIONNAIRE_ID = crypto.randomUUID();
 
 let wishes: WishRepoFake;
 let course: StubFacade<typeof CourseModuleDef>;
-let questionnaire: StubFacade<typeof QuestionnaireModuleDef>;
+let polis: StubFacade<typeof QuestionnairesModuleDef>;
+let taskTurns: TaskTurnsFake;
 
 /** Ответ модуля курсов на запрос о записи. */
 const enrollment = (answer: CourseEnrollment) =>
@@ -56,10 +62,10 @@ beforeEach(() => {
   wishes.findAllByUserAndTarget = async () => [];
   course = new StubFacade(CourseModuleDef);
   enrollment({ enrollable: true, startModuleId: START_MODULE });
-  questionnaire = new StubFacade(QuestionnaireModuleDef).answer(
-    StartQuestionnaireUcDef,
-    () => ok({ questionnaireId: QUESTIONNAIRE_ID }),
-  );
+  polis = new StubFacade(QuestionnairesModuleDef)
+    .answer(ListRoundProgressUcDef, () => ok({ items: [] }))
+    .answer(OpenRoundUcDef, () => ok({ opened: true }));
+  taskTurns = new TaskTurnsFake();
 });
 
 /** Что получил фасад: от какой операции, от чьего имени и с каким входом. */
@@ -72,9 +78,9 @@ const received = (facade: { readonly received: readonly StubCall[] }) =>
 
 function makeUc() {
   const { app } = testAppContext();
-  const facades = new ModuleFacades([course, questionnaire]);
+  const facades = new ModuleFacades([course, polis]);
   return new CreateCourseWishUc(
-    wishDeps({ app, facades, wishes }),
+    wishDeps({ app, facades, wishes, taskTurns }),
     WishModuleDef,
   );
 }
@@ -127,50 +133,70 @@ describe('CreateCourseWishUc', () => {
         target: { kind: 'course', courseId: plainCourseId },
         status: 'expressed',
       });
-      expect(questionnaire.received).toEqual([]);
+      expect(polis.received).toEqual([]);
     });
   });
 
   describe('курс с пулом — анкетная ветка', () => {
-    it('создаёт pending-желание, запускает анкету с { courseId }, отдаёт outcome questionnaire и id анкеты из ответа фасада', async () => {
-      const res = await makeUc().handle(
-        { courseId: pooledCourseId },
-        asActor,
-        TEST_TRACE,
-      );
+    const wishCourse = () =>
+      makeUc().handle({ courseId: pooledCourseId }, asActor, TEST_TRACE);
 
-      expect(expectOk(res)).toStrictEqual({
-        outcome: 'questionnaire',
-        questionnaireId: QUESTIONNAIRE_ID,
+    it('открывает круг в полисе школы и пишет желание, которое его ждёт', async () => {
+      expect(expectOk(await wishCourse())).toStrictEqual({
+        ...{ outcome: 'questionnaire', questionnaireId: testUuid('asked:1') },
       });
-      const stored = await storedFor(pooledCourseId);
-      expect(stored).toHaveLength(1);
-      expect(stored[0]?.status).toBe('pending');
-      expect(received(questionnaire)).toEqual([
-        {
-          from: CreateCourseWishUcDef.name,
-          person: asActor,
-          input: {
-            pool: findCoursePool(pooledCourseId),
-            ownerInfo: { courseId: pooledCourseId },
-          },
-        },
+      expect(await storedFor(pooledCourseId)).toMatchObject([
+        { status: 'pending', roundId: testUuid('round:1') },
       ]);
+      const [, open] = received(polis);
+      expect(open).toMatchObject({
+        ...{ from: CreateCourseWishUcDef.name, person: asActor },
+        input: {
+          ...{ roundId: testUuid('round:1'), polisId: SCHOOL },
+          occasion: { key: pooledCourseId },
+          asked: [{ askedId: testUuid('asked:1'), personId: ACTOR_ID }],
+        },
+      });
+      expect(JSON.stringify(open?.input)).toContain(
+        findCoursePool(pooledCourseId)?.questions[0]?.question as string,
+      );
     });
 
-    it('сбой анкеты — ошибка фасада как ответ UC, желание не записано', async () => {
-      questionnaire.answer(StartQuestionnaireUcDef, () =>
-        CoreErrors.SERVER_INTERNAL.err(),
-      );
+    it('прежнее желание снято — следующая попытка', async () => {
+      seed(pooledCourseId, 'cancelled');
 
-      const res = await makeUc().handle(
-        { courseId: pooledCourseId },
-        asActor,
-        TEST_TRACE,
+      expect(expectOk(await wishCourse()).questionnaireId).toBe(
+        testUuid('asked:2'),
       );
+    });
 
-      expectErr(res, 'SERVER_INTERNAL');
+    it('анкета этого курса уже открыта (в том числе перенесённая) — она же', async () => {
+      const open = progress(
+        { occasion: { kind: 'course-wish', key: pooledCourseId, label: '' } },
+        { personId: ACTOR_ID },
+      );
+      polis.answer(ListRoundProgressUcDef, () => ok({ items: [open] }));
+
+      expect(expectOk(await wishCourse()).questionnaireId).toBe(
+        open.asked[0]?.askedId,
+      );
+      expect(await storedFor(pooledCourseId)).toMatchObject([
+        { roundId: open.roundId },
+      ]);
+      expect(polis.received).toHaveLength(1);
+    });
+
+    it('круг не открылся — отказ polis как ответ, желание не записано', async () => {
+      polis.answer(OpenRoundUcDef, SILENT);
+
+      expectErr(await wishCourse(), 'SERVICE_UNAVAILABLE');
       expect(await storedFor(pooledCourseId)).toEqual([]);
+    });
+
+    it('от чтения до записи — в очереди кругов: сверка не примет круг за сироту', async () => {
+      await wishCourse();
+
+      expect(taskTurns.taken).toEqual([COURSE_ROUND_TURN]);
     });
   });
 
@@ -208,7 +234,7 @@ describe('CreateCourseWishUc', () => {
       const error = expectErr(res, 'WISH_COURSE_NOT_FOUND');
       expect(error.payload).toEqual({ courseId: plainCourseId });
       expect(await storedFor(plainCourseId)).toEqual([]);
-      expect(questionnaire.received).toEqual([]);
+      expect(polis.received).toEqual([]);
     });
 
     it('сначала курс, затем дубль: при недоступном курсе — WISH_COURSE_NOT_FOUND', async () => {

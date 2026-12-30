@@ -2,12 +2,17 @@ import {
   type CourseEnrollment,
   GetCourseEnrollmentUcDef,
 } from '@o-scl/domain/course/contract';
-import { StartQuestionnaireUcDef } from '@o-scl/domain/questionnaire/contract';
 import {
+  GetRoundUcDef,
+  ListRoundProgressUcDef,
+  OpenRoundUcDef,
+} from '@o-scl/domain/questionnaires/contract';
+import {
+  COURSE_ROUND_TURN,
   CreateCourseWishUcDef,
+  findCoursePool,
   WishAr,
   type WishModuleDef,
-  type WishTargetVo,
 } from '@o-scl/domain/wish';
 import { type Caller, type Identified, ok } from 'dmg-core';
 import {
@@ -17,25 +22,27 @@ import {
   UseCaseFromDef,
 } from 'dmg-core/app';
 import type { WishDeps } from '../../wish.module';
+import { CourseRoundOpening } from '../course-round-opening';
 
-type CourseTarget = Extract<WishTargetVo, { kind: 'course' }>;
-
-/**
- * Загруженное — свои данные, контекст правила `unique`: желания пользователя
- * на этот курс.
- */
+/** Контекст правила `unique` — желания человека на этот курс. */
 type Loaded = {
   readonly courseId: string;
   readonly userId: string;
-  readonly target: CourseTarget;
+  readonly target: { readonly kind: 'course'; readonly courseId: string };
   readonly wishes: readonly WishAr[];
 };
 
-/** Контекст правила `courseEnrollable` — ответ модуля курсов (D-58, `fetch`). */
+/** Контекст правила `courseEnrollable` — ответ модуля курсов. */
 type Fetched = { readonly enrollment: CourseEnrollment };
 
 type Input = ParsedInputOf<typeof CreateCourseWishUcDef>;
 
+/**
+ * «Хочу»: сначала круг анкеты в polis, потом желание. Не записалось желание —
+ * повтор возьмёт тот же круг, а без повтора его через час закроет сверка.
+ *
+ * @see ./create-course-wish.uc.test.ts
+ */
 export class CreateCourseWishUc extends UseCaseFromDef<
   typeof CreateCourseWishUcDef,
   WishDeps,
@@ -47,22 +54,25 @@ export class CreateCourseWishUc extends UseCaseFromDef<
     super(CreateCourseWishUcDef, deps, module);
   }
 
-  /** Свои данные: субъект, цель и желания пользователя на неё. */
+  /** Круг уже есть, желания ещё нет: сверка и второе нажатие ждут конца. */
+  override handle(input: unknown, caller: Caller<Identified>, trace: Trace) {
+    return this.resolve.taskTurns.run(COURSE_ROUND_TURN, () =>
+      super.handle(input, caller, trace),
+    );
+  }
+
   protected async load({ courseId }: Input, caller: Caller<Identified>) {
     const userId = this.subject(caller).uuid;
-    const target: CourseTarget = { kind: 'course', courseId };
+    const target = { kind: 'course', courseId } as const;
     return ok({
-      courseId,
-      userId,
-      target,
+      ...{ courseId, userId, target },
       wishes: await this.resolve.wishes.findAllByUserAndTarget(userId, target),
     });
   }
 
-  /** Ответ модуля курсов — `this.call` (фасад, D-43) после Policy (D-58). */
   protected override async fetch(
     { courseId }: Input,
-    _loaded: Loaded,
+    _: Loaded,
     caller: Caller<Identified>,
     trace: Trace,
   ) {
@@ -72,45 +82,52 @@ export class CreateCourseWishUc extends UseCaseFromDef<
       caller,
       trace,
     );
-    if (!enrollment.ok) return enrollment;
-    return ok({ enrollment: enrollment.value });
+    return enrollment.ok ? ok({ enrollment: enrollment.value }) : enrollment;
   }
 
-  /**
-   * Анкета запускается после `uow.register`, до фиксации (D-41, вариант 1):
-   * её отказ — ответ UC, и желание не записывается.
-   */
   protected async execute(
     { courseId }: Input,
-    { userId }: Loaded,
+    { userId, wishes }: Loaded,
     uow: UnitOfWork,
     caller: Caller<Identified>,
     trace: Trace,
   ) {
-    const created = WishAr.createForCourse(
-      { uuid: crypto.randomUUID(), userId, courseId },
+    const pool = findCoursePool(courseId);
+    const opened = pool
+      ? await this.opening(caller, trace).open({
+          ...{ personId: userId, courseId, questions: pool.questions },
+          pastWishes: wishes.length,
+        })
+      : ok(undefined);
+    if (!opened.ok) return opened;
+    const round = opened.value;
+    const wish = WishAr.createForCourse(
+      {
+        ...{ uuid: crypto.randomUUID(), userId, courseId },
+        roundId: round?.roundId,
+      },
       this.now(),
     );
-    if (!created.ok) return created;
-    const wish = created.value;
-    uow.register(wish, this.resolve.wishes);
-    const questionnaire = wish.questionnaire();
-
-    let questionnaireId: string | undefined;
-    if (questionnaire) {
-      const started = await this.call(
-        StartQuestionnaireUcDef,
-        { pool: questionnaire.pool, ownerInfo: questionnaire.owner },
-        caller,
-        trace,
-      );
-      if (!started.ok) return started;
-      questionnaireId = started.value.questionnaireId;
-    }
+    if (!wish.ok) return wish;
+    uow.register(wish.value, this.resolve.wishes);
     return ok(
-      questionnaireId === undefined
-        ? { outcome: wish.outcome() }
-        : { outcome: wish.outcome(), questionnaireId },
+      round
+        ? ({
+            outcome: 'questionnaire',
+            questionnaireId: round.askedId,
+          } as const)
+        : ({ outcome: 'instant' } as const),
     );
+  }
+
+  private opening(caller: Caller<Identified>, trace: Trace) {
+    const { roundIdsOf, schoolPolisId } = this.resolve;
+    return new CourseRoundOpening({
+      progress: () => this.call(ListRoundProgressUcDef, {}, caller, trace),
+      openRound: (input) => this.call(OpenRoundUcDef, input, caller, trace),
+      getRound: (roundId) =>
+        this.call(GetRoundUcDef, { roundId }, caller, trace),
+      ...{ idsOf: roundIdsOf, polisId: schoolPolisId },
+    });
   }
 }

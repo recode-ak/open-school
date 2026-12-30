@@ -1,4 +1,4 @@
-import type { RespondentQuestion } from '@o-scl/domain/questionnaire/contract';
+import type { QuestionnaireQuestion } from './questionnaire-data';
 
 /** Идентификаторы и тексты примеров экрана и уведомлений анкеты (вымышленные). */
 export const QUESTIONNAIRE_EXAMPLE_ID = '00000000-0000-4000-8000-0000000e0001';
@@ -38,15 +38,6 @@ export const HEARD_OTHER_OPTIONS = [
 /** Варианты множественного вопроса с «Другое». */
 export const TOPIC_OTHER_OPTIONS = [...TOPIC_OPTIONS, OTHER_OPTION];
 
-/** Шкала Лайкерта от 1 до 5 — подписи как в домене. */
-export const SCALE_OPTIONS = [
-  { code: '1', label: 'Полностью не согласен' },
-  { code: '2', label: 'Скорее не согласен' },
-  { code: '3', label: 'Нейтрально / затрудняюсь ответить' },
-  { code: '4', label: 'Скорее согласен' },
-  { code: '5', label: 'Полностью согласен' },
-];
-
 /** Восемь длинных вариантов: подпись у самого лимита кнопки Telegram (64 знака). */
 export const LONG_OPTIONS = Array.from({ length: 8 }, (_, index) => ({
   code: `v${index + 1}`,
@@ -57,9 +48,9 @@ export const LONG_OPTIONS = Array.from({ length: 8 }, (_, index) => ({
 export const LONG_QUESTION_TEXT =
   'Расскажи подробно, какие темы тебе больше всего интересны в программировании и почему именно они, какой у тебя опыт работы с ними и чему ты хотел бы научиться за время обучения на курсе, если выбирать из всего, что мы предлагаем';
 
-type ExampleOption = RespondentQuestion['options'][number];
+type ExampleOption = QuestionnaireQuestion['options'][number];
 type ExampleQuestionExtra = Partial<
-  Pick<RespondentQuestion, 'answer' | 'clarifying' | 'hasPrevious'>
+  Pick<QuestionnaireQuestion, 'answer' | 'clarifying'>
 >;
 
 /** Сборщики примеров экрана «Анкета»: адрес, вопрос, строки отметок. */
@@ -67,7 +58,14 @@ export class QuestionnaireExamples {
   private constructor() {}
 
   /** Параметры адреса примера. */
-  static params(extra: { intro?: boolean; picked?: string[] } = {}) {
+  static params(
+    extra: {
+      at?: string;
+      clarify?: boolean;
+      intro?: boolean;
+      picked?: string[];
+    } = {},
+  ) {
     return { questionnaireId: QUESTIONNAIRE_EXAMPLE_ID, ...extra };
   }
 

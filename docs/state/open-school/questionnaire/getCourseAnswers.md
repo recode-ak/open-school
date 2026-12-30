@@ -11,7 +11,6 @@
 ## Связи
 
 - → Работает с агрегатом: [Анкета](questionnaire.md)
-- ← Вызывает UC: [Анкета подавшего заявку](../wish/getRequestQuestionnaire.md)
 
 ## Свойства
 

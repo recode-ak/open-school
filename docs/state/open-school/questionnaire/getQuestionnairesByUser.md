@@ -2,7 +2,7 @@
 
 # Получить анкеты пользователя
 
-Вид: UC (`useCase`) · id: `open-school/questionnaire/getQuestionnairesByUser` · открыт человеку
+Вид: UC (`useCase`) · id: `open-school/questionnaire/getQuestionnairesByUser`
 
 Возвращает анкеты респондента. Свой список читает сам пользователь, чужой — модератор. Необязательные фильтры: статус, вид, курс.
 
@@ -11,8 +11,6 @@
 ## Связи
 
 - → Работает с агрегатом: [Анкета](questionnaire.md)
-- ← Читает для агента: [Спросить агента](../agent/ask.md)
-- ← Читает UC: [Желание пройти курс](../../openSchoolUi/courses/courseWish.md)
 
 ## Свойства
 

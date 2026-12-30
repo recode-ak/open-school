@@ -13,8 +13,7 @@ export const GetOpenCourseQuestionnaireUcDef = UseCaseDef.define({
   type: 'query',
   aggregate: WishArDef,
   callers: ['user'],
-  // Пока `false`: экраны ещё ходят в `questionnaire`, а видимой операции нужен экран
-  visible: false,
+  visible: true,
   policy: allowAll,
   calls: [ListRoundProgressUcDef],
   input: v.object({ courseId: WishCourseTargetVo.entries.courseId }),

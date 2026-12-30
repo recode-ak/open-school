@@ -99,7 +99,6 @@
 ### C-DEBT-112: комментарии и описания Def говорят то, чего в коде нет
 - **Место:**
   - `platform/domain/src/questionnaire/questionnaire/likert/likert-question.ts` — «полная валидация словаря — в модуле peer-review»: схемы словаря навыков — в `dossier`, проверки ответа по словарю нет нигде
-  - `platform/domain/src/wish/wish/er/confirm-wish.er.ts` — JSDoc называет метод `questionnaireTarget`, его нет: цель анкеты — `WishQuestionnaireOwner.parse(…).target()`
   - `platform/ui/src/learning/view-program/view-program.story.ts` — JSDoc, описание и `goal`: из программы студент входит в занятие; переходов в `studyStep` нет с ручной проверки 0.10.0 (P2)
   - `platform/ui/src/peer-review/read-scope-reviews/scope-reviews.screen.ts` — JSDoc: выход «К потоку» принимает мост старого механизма — моста нет (D-OS-14), «К потоку» — действие `toStream`; и код экрана S07
   - `platform/ui/src/streams/new-stream/stream-module-pick.screen.ts` — JSDoc: выход «Мои потоки» принимает мост старого механизма — моста нет, выход — действие `myStreams` на хаб ментора
@@ -108,19 +107,11 @@
   - `frontend/peer-review/logic/src/read-scope-reviews/scope-reviews.scode.test.ts` — код экрана несуществующей ui-spec (S02–S07)
   - `backend/peer-review/src/review-campaign/uc/get-campaign-recipients.uc.ts` — то же
   - `backend/peer-review/src/review/uc/get-my-review.uc.test.ts` — то же
-- **Признак:** `Полная валидация словаря|questionnaireTarget|войти в занятие с нужного шага|мост старого механизма|мост ведёт её|GetStreamLessonStepsUcDef.+остальные — только заголовки|\bS0[2-7]\b`
+- **Признак:** `Полная валидация словаря|войти в занятие с нужного шага|мост старого механизма|мост ведёт её|GetStreamLessonStepsUcDef.+остальные — только заголовки|\bS0[2-7]\b`
 - **Корень:** `{platform,backend,frontend}/**`
 - **Причина:** найдено сверкой концепций модулей с кодом (работа `module-concepts`, 2026-12-15; листы `platform/domain/docs/dossier.md` § 3, `platform/ui/docs/learning.md` § 3, `platform/ui/docs/peer-review.md`, `platform/ui/docs/streams.md`). Источники: словарь — `backend/dossier/README.md`; вход карточки студента — `frontend/streams/logic/src/view-stream-students/student-card.scode.ts:173`; программа без занятия — коммит `e6508f414` и JSDoc `platform/ui/src/learning/shared/program-step.screen.ts`; закрытие долга — коммит `363c90069`; ui-spec в репо нет (`git ls-files | grep -i ui-spec` пусто). Правка кода, описаний и снимков состояния — вне рамки работы документов.
 - **Триггер:** правка файла из Места — его комментарий или описание чинится тем же коммитом, glob снимается
 - **Критерий снятия:** комментарии и описания говорят то, что делает код; страницы состояния пересобраны (`bun run docs:gen`); признака в Месте нет
-
-### C-DEBT-113: анкету желания узнают по форме `ownerInfo`, а не по метке владельца
-- **Место:** `platform/domain/src/wish/wish/wish-questionnaire-owner.ts` — `WishQuestionnaireOwner.parse`: своей считается любая анкета, чей `ownerInfo` проходит схему `{ courseId }`
-- **Признак:** `courseId: v\.pipe\(v\.string\(\), v\.minLength\(1\)\)`
-- **Корень:** `platform/domain/src/wish/**`
-- **Причина:** владелец анкет сейчас один — желание: `startQuestionnaire` зовёт только `createCourseWish` (`git grep -n StartQuestionnaireUcDef -- backend platform`), метки владельца в `ownerInfo` нет, а `courseId` модуль анкет считает известным ключом (`platform/domain/src/questionnaire/questionnaire/questionnaire.state.ts:66`). Второй владелец, положивший в `ownerInfo` `courseId` (анкеты в кампании отзывов — `docs/roadmap/metrics/peer-review-system.md`), получит реакции `confirmWish` и `abandonWish` на свои анкеты: желание человека на курс подтвердится или бросится чужой анкетой. Найдено концепцией `platform/domain/docs/wish.md` § 3 (работа `module-concepts`, 2026-12-15).
-- **Триггер:** второй модуль запускает анкеты (`startQuestionnaire`) с `courseId` в `ownerInfo`
-- **Критерий снятия:** `ownerInfo` анкеты желания несёт метку владельца, `parse` её сверяет; анкета другого владельца с тем же `courseId` желание не трогает — тест реакции; признака в Месте нет
 
 ### C-DEBT-114: уведомления `streams` в папках без сторис
 - **Место:**

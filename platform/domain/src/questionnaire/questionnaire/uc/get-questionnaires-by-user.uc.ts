@@ -17,7 +17,7 @@ export const GetQuestionnairesByUserUcDef = UseCaseDef.define({
   type: 'query',
   aggregate: QuestionnaireArDef,
   callers: ['user'],
-  visible: true,
+  visible: false,
   policy: QuestionnairePolicy.rules.canListFor,
   input: v.object({
     userId: v.pipe(F.uuid('пользователя'), v.description('Респондент')),

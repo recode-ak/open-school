@@ -24,6 +24,11 @@ export type TaskDeps = ModuleDeps & {
    * умолчанию в сводке.
    */
   readonly selfTouchedKinds: readonly string[];
+  /**
+   * Виды, о которых человек знает, потому что начал дело сам: «Новой задачи» о
+   * них нет. Тоже от сборки; новый вид по умолчанию объявляется.
+   */
+  readonly quietKinds: readonly string[];
   /** Очередь `tasks`: приём вести, сводка и сверка идут по одному. */
   readonly taskTurns: TaskTurns;
   // gen:deps

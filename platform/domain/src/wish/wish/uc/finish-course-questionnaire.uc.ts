@@ -22,8 +22,7 @@ export const FinishCourseQuestionnaireUcDef = UseCaseDef.define({
   type: 'command',
   aggregate: WishArDef,
   callers: ['user'],
-  // Пока `false`: экраны ещё ходят в `questionnaire`, а видимой операции нужен экран
-  visible: false,
+  visible: true,
   policy: allowAll,
   calls: [GetMyAnswerUcDef, FinishAnswerUcDef],
   input: v.object({ questionnaireId: F.uuid('анкеты') }),

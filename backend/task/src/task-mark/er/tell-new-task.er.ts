@@ -41,9 +41,10 @@ export class TellNewTaskEr extends ReactionFromDef<Def, TaskDeps> {
     caller: SystemCaller,
     trace: Trace,
   ) {
-    const { marks, kinds } = this.resolve;
+    const { marks, kinds, quietKinds } = this.resolve;
     const { taskId, personId, kind } = payload;
     if (kind === undefined || !kinds.includes(kind)) return ok();
+    if (quietKinds.includes(kind)) return ok();
     const found = await this.call(GetTaskUcDef, { taskId }, caller, trace);
     if (!found.ok) {
       return found.error.code === TaskErrors.NOT_FOUND.code ? ok() : found;

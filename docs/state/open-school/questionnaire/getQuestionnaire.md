@@ -12,7 +12,6 @@
 
 - → Отказывает ошибкой: [Анкета не найдена](errors.md#questionnaire/QUESTIONNAIRE_NOT_FOUND)
 - → Работает с агрегатом: [Анкета](questionnaire.md)
-- ← Читает для агента: [Спросить агента](../agent/ask.md)
 
 ## Свойства
 

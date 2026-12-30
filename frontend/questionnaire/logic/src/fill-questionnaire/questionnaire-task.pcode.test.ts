@@ -1,90 +1,67 @@
 import { describe, expect, test } from 'bun:test';
 import { GetCourseUcDef } from '@o-scl/domain/course/contract';
+import { GetMyAnswerUcDef } from '@o-scl/domain/questionnaires/contract';
 import {
-  AbandonUcDef,
-  GetRespondentViewUcDef,
-  QUESTIONNAIRE_TASK_KINDS,
-  QuestionnaireErrors,
-} from '@o-scl/domain/questionnaire/contract';
+  AbandonCourseQuestionnaireUcDef,
+  COURSE_QUESTIONNAIRE_TASK_KINDS,
+} from '@o-scl/domain/wish/contract';
 import { movedTo, TaskCaseHost } from '@o-scl/fe-app/testing';
 import { CoursesUiModuleDef, MyTasksScreenDef } from '@o-scl/ui';
 import { CoreErrors, type DomainError, ErrorDef, err, ok } from 'dmg-core';
 import { RuntimeKit, requestTrace } from 'dmg-ui/testing/fixtures';
 import { questionnaireCodes } from '../questionnaire-codes';
-import { courseViewOf } from '../questionnaire-world.test-kit';
+import {
+  COURSE_ID,
+  COURSE_TITLE,
+  courseViewOf,
+  QUESTIONNAIRE_ID,
+  QuestionnaireWorld,
+  REFUSALS,
+  RESPONDENT_ID,
+  told,
+} from '../questionnaire-world.test-kit';
 
-// Начатая анкета в «На мне» (вклад анкет в место «вид задачи»): показ —
-// анкета в работе (`getRespondentView`: сколько вопросов осталось) и курс
-// (`getCourse`; курса нет или отказ — без курса). Задача о себе: `take` пуст —
-// «о ком» и «Ждёт» у сервиса нет. Задачи нет — анкета не в работе или без
-// вопроса, её нет или она не этому респонденту, `refs` не по схеме; прочий
-// отказ чтения — дефект. «Продолжить» — переход на анкету без UC,
-// «Прервать» — подтверждение и `abandon` без заметки; отказ «уже не в
-// работе» — заметка. Хозяин места — подставной (`TaskCaseHost`); тексты
-// карточки и строку «Новой задачи» держит снимок карточек бота — здесь показ
-// без текстов.
+// Начатая анкета в «На мне» (вклад анкет в место «вид задачи»). Видов два —
+// новый и перенесённый с прежней анкеты, показ у них один. Задача о себе:
+// `take` пуст. Тексты карточки держит снимок карточек бота.
 
-const RESPONDENT = '00000000-0000-4000-8000-0000000a0201';
-const QUESTIONNAIRE = '00000000-0000-4000-8000-0000000e0001';
-const COURSE = {
-  courseId: '00000000-0000-4000-8000-0000000d0001',
-  title: 'JavaScript с нуля',
-} as const;
-const REFS = {
-  questionnaireId: QUESTIONNAIRE,
-  courseId: COURSE.courseId,
-} as const;
+const { questionnaire, moved } = COURSE_QUESTIONNAIRE_TASK_KINDS;
+const CURRENT = {
+  ...{ kind: questionnaire, plug: 'courseQuestionnaireTask' },
+  refs: {
+    ...{ askedId: QUESTIONNAIRE_ID, courseId: COURSE_ID },
+    roundId: '00000000-0000-4000-8000-000000000043',
+  },
+};
+const MOVED = {
+  ...{ kind: moved, plug: 'questionnaireTask' },
+  refs: { questionnaireId: QUESTIONNAIRE_ID, courseId: COURSE_ID },
+};
+const KINDS = [CURRENT, MOVED];
 
 const trace = requestTrace('r-act');
 
-type Status = 'in_progress' | 'completed' | 'abandoned';
-
 const refuse = (error: DomainError) => err(ErrorDef.serialize(error));
 
-/**
- * Анкета мира: статус и текущий вопрос 8 из 10 (у анкеты в работе), курс —
- * `getCourse`; `abandon` — как домен: в работе — прервана, завершённая —
- * `NOT_ACTIVE`.
- */
-const kitOf = ({
-  status = 'in_progress' as Status,
-  refs = REFS as Readonly<Record<string, string>>,
-} = {}) => {
+type Case = {
+  readonly kind: string;
+  readonly refs: Readonly<Record<string, string>>;
+};
+
+/** Мир анкеты (отвечен первый вопрос из четырёх) с задачей и курсом. */
+const kitOf = (
+  { kind, refs }: Case = CURRENT,
+  world = new QuestionnaireWorld(told(1)),
+) => {
   const kit = new RuntimeKit(
-    TaskCaseHost.codes(
-      { kind: QUESTIONNAIRE_TASK_KINDS.complete, refs },
-      questionnaireCodes(),
-      [CoursesUiModuleDef],
-    ),
+    TaskCaseHost.codes({ kind, refs }, questionnaireCodes(), [
+      CoursesUiModuleDef,
+    ]),
   );
-  let current = status;
-  kit.ucs.answer(GetRespondentViewUcDef, () =>
-    ok({
-      questionnaireId: QUESTIONNAIRE,
-      kind: 'standard',
-      status: current,
-      ...(current === 'in_progress'
-        ? {
-            question: {
-              code: 'q',
-              kind: 'single',
-              text: 'Какой у тебя опыт?',
-              options: [],
-              index: 8,
-              total: 10,
-            },
-          }
-        : {}),
-    }),
-  );
-  kit.ucs.answer(GetCourseUcDef, () =>
-    ok(courseViewOf(COURSE.courseId, COURSE.title)),
-  );
-  kit.ucs.answer(AbandonUcDef, () => {
-    if (current === 'completed') {
-      return refuse(QuestionnaireErrors.NOT_ACTIVE.make());
-    }
-    current = 'abandoned';
+  kit.ucs.answer(GetMyAnswerUcDef, () => ok(world.mine()));
+  kit.ucs.answer(GetCourseUcDef, () => ok(courseViewOf()));
+  kit.ucs.answer(AbandonCourseQuestionnaireUcDef, () => {
+    world.close();
     return ok({});
   });
   return kit;
@@ -93,70 +70,62 @@ const kitOf = ({
 const open = (kit: RuntimeKit) =>
   kit.runtime.open(
     MyTasksScreenDef.at({}),
-    RuntimeKit.options({ subject: { uuid: RESPONDENT, hasRole: () => false } }),
+    RuntimeKit.options({
+      subject: { uuid: RESPONDENT_ID, hasRole: () => false },
+    }),
   );
 
 type Opened = Awaited<ReturnType<typeof open>>;
 
 const caseOf = (screen: Opened) => TaskCaseHost.caseOf(screen.view());
 
-/** Сообщения сырых бросков кода экрана: отказ экрана — бросок вклада, не любой. */
-const faultsOf = (kit: RuntimeKit) =>
-  kit.faults.map(({ error }) => (error as Error).message);
-
 const callsOf = (kit: RuntimeKit, uc: string) =>
   kit.ucs.calls.filter((call) => call.uc === uc).map((call) => call.input);
 
-const act = (
-  screen: Opened,
-  variant: 'continue' | 'abandon',
-  confirmed?: true,
-) =>
+const act = (screen: Opened, action: string, confirmed?: true) =>
   screen.act({
-    action: `questionnaireTask.${variant}`,
-    revision: 1,
-    trace,
-    ...(confirmed === undefined ? {} : { confirmed }),
+    ...{ action, revision: 1, trace },
+    ...(confirmed && { confirmed }),
   });
+
+const ABANDON = `${CURRENT.plug}.abandon`;
 
 describe('начатая анкета в «На мне» — показ', () => {
-  test('анкета в работе: данные — название курса, сколько осталось; варианты «Продолжить» и «Прервать»; задача о себе — take пуст', async () => {
-    const kit = kitOf();
+  test.each(KINDS)(
+    'дело вида $kind: курс, сколько осталось, «Продолжить» и «Прервать»',
+    async ({ kind, plug, refs }) => {
+      const kit = kitOf({ kind, refs });
+
+      const screen = await open(kit);
+
+      expect(caseOf(screen)).toEqual({
+        ...{ plug, key: kind, given: { refs }, take: {} },
+        variants: [
+          { action: `${plug}.continue` },
+          { action: `${plug}.abandon` },
+        ],
+        data: {
+          questionnaireId: QUESTIONNAIRE_ID,
+          ...{ courseTitle: COURSE_TITLE, remaining: 3, total: 4 },
+        },
+      });
+      expect(callsOf(kit, 'getMyAnswer')).toEqual([
+        { askedId: QUESTIONNAIRE_ID },
+      ]);
+    },
+  );
+
+  const UNTITLED = {
+    ...{ questionnaireId: QUESTIONNAIRE_ID, remaining: 3, total: 4 },
+  };
+
+  test('курса в прежнем деле нет — без курса, курс не читается', async () => {
+    const refs = { questionnaireId: QUESTIONNAIRE_ID };
+    const kit = kitOf({ kind: MOVED.kind, refs });
 
     const screen = await open(kit);
 
-    expect(caseOf(screen)).toEqual({
-      plug: 'questionnaireTask',
-      key: QUESTIONNAIRE_TASK_KINDS.complete,
-      variants: [
-        { action: 'questionnaireTask.continue' },
-        { action: 'questionnaireTask.abandon' },
-      ],
-      given: { refs: REFS },
-      take: {},
-      data: {
-        questionnaireId: QUESTIONNAIRE,
-        courseTitle: COURSE.title,
-        remaining: 3,
-        total: 10,
-      },
-    });
-    expect(callsOf(kit, 'getRespondentView')).toEqual([
-      { questionnaireId: QUESTIONNAIRE },
-    ]);
-    expect(callsOf(kit, 'getCourse')).toEqual([{ courseId: COURSE.courseId }]);
-  });
-
-  test('курса в refs нет — без курса, курс не читается', async () => {
-    const kit = kitOf({ refs: { questionnaireId: QUESTIONNAIRE } });
-
-    const screen = await open(kit);
-
-    expect(caseOf(screen)?.data).toEqual({
-      questionnaireId: QUESTIONNAIRE,
-      remaining: 3,
-      total: 10,
-    });
+    expect(caseOf(screen)?.data).toEqual(UNTITLED);
     expect(callsOf(kit, 'getCourse')).toEqual([]);
   });
 
@@ -164,130 +133,98 @@ describe('начатая анкета в «На мне» — показ', () => 
     const kit = kitOf();
     kit.ucs.answer(GetCourseUcDef, refuse(CoreErrors.SERVER_INTERNAL.make()));
 
-    const screen = await open(kit);
-
-    expect(caseOf(screen)?.data).toEqual({
-      questionnaireId: QUESTIONNAIRE,
-      remaining: 3,
-      total: 10,
-    });
+    expect(caseOf(await open(kit))?.data).toEqual(UNTITLED);
   });
 
-  test.each(['completed', 'abandoned'] as const)(
-    'анкета %s — задачи нет: карточки нет, экран открыт',
-    async (status) => {
-      const screen = await open(kitOf({ status }));
+  test('отвечены все, но «Готово» не нажато — задача на месте', async () => {
+    const kit = kitOf(CURRENT, new QuestionnaireWorld(told(4)));
 
-      expect(screen.view().status).toBe('ready');
-      expect(caseOf(screen)).toBeUndefined();
-    },
-  );
+    expect(caseOf(await open(kit))?.data).toMatchObject({ remaining: 0 });
+  });
 
-  test('анкета в работе без текущего вопроса — задачи нет', async () => {
-    const kit = kitOf();
-    kit.ucs.answer(GetRespondentViewUcDef, () =>
-      ok({
-        questionnaireId: QUESTIONNAIRE,
-        kind: 'standard',
-        status: 'in_progress',
-      }),
-    );
+  test.each([
+    ['закончена', new QuestionnaireWorld().finish()],
+    ['закрыта', new QuestionnaireWorld().close()],
+  ])('анкета %s — задачи нет, экран открыт', async (_, world) => {
+    const screen = await open(kitOf(CURRENT, world));
 
-    const screen = await open(kit);
-
+    expect(screen.view().status).toBe('ready');
     expect(caseOf(screen)).toBeUndefined();
   });
 
-  test.each<{ error: DomainError }>([
-    {
-      error: QuestionnaireErrors.NOT_FOUND.make({
-        questionnaireId: QUESTIONNAIRE,
-      }),
-    },
-    {
-      error: CoreErrors.ACCESS_DENIED.make({
-        rule: 'isRespondent',
-        denyMessage: 'Анкета не твоя',
-      }),
-    },
-    { error: CoreErrors.UNAUTHORIZED.make({ callerKind: 'guest' }) },
-  ])(
-    'отказ чтения анкеты $error.code — задачи нет: карточки нет, экран открыт',
-    async ({ error }) => {
-      const kit = kitOf();
-      kit.ucs.answer(GetRespondentViewUcDef, refuse(error));
-
-      const screen = await open(kit);
-
-      expect(screen.view().status).toBe('ready');
-      expect(caseOf(screen)).toBeUndefined();
-    },
-  );
-
-  test('прочий отказ чтения анкеты — дефект: экран задач отказывает целиком', async () => {
+  test.each([
+    ['анкету не спрашивали', REFUSALS.notAsked()],
+    [
+      'анкета не твоя',
+      refuse(
+        CoreErrors.ACCESS_DENIED.make({
+          ...{ rule: 'isAsked', denyMessage: 'Анкета не твоя' },
+        }),
+      ),
+    ],
+    ['гость', refuse(CoreErrors.UNAUTHORIZED.make({ callerKind: 'guest' }))],
+  ])('%s — задачи нет, экран открыт', async (_, refusal) => {
     const kit = kitOf();
-    kit.ucs.answer(
-      GetRespondentViewUcDef,
-      refuse(CoreErrors.SERVER_INTERNAL.make()),
-    );
+    kit.ucs.answer(GetMyAnswerUcDef, refusal);
+
+    const screen = await open(kit);
+
+    expect(screen.view().status).toBe('ready');
+    expect(caseOf(screen)).toBeUndefined();
+  });
+
+  test('прочий отказ чтения — экран задач отвечает этим отказом', async () => {
+    const kit = kitOf();
+    kit.ucs.answer(GetMyAnswerUcDef, refuse(CoreErrors.SERVER_INTERNAL.make()));
 
     const screen = await open(kit);
 
     expect(screen.view().status).toBe('refused');
-    expect(faultsOf(kit)).toEqual([
-      'questionnaireTask: отказ чтения анкеты SERVER_INTERNAL',
-    ]);
   });
 
   test('refs не по схеме вида — задачи нет, анкету не читают', async () => {
-    const kit = kitOf({ refs: { courseId: COURSE.courseId } });
+    const kit = kitOf({ kind: CURRENT.kind, refs: { courseId: COURSE_ID } });
 
-    const screen = await open(kit);
-
-    expect(caseOf(screen)).toBeUndefined();
-    expect(callsOf(kit, 'getRespondentView')).toEqual([]);
+    expect(caseOf(await open(kit))).toBeUndefined();
+    expect(callsOf(kit, 'getMyAnswer')).toEqual([]);
   });
 });
 
 describe('начатая анкета в «На мне» — варианты', () => {
-  test('«Продолжить» — анкета на текущем вопросе, UC не вызван', async () => {
+  test.each(KINDS)(
+    '«Продолжить» дела вида $kind — анкета на первом вопросе без ответа',
+    async ({ kind, plug, refs }) => {
+      const screen = await open(kitOf({ kind, refs }));
+
+      expect(await act(screen, `${plug}.continue`)).toEqual(
+        movedTo('questionnaire', { questionnaireId: QUESTIONNAIRE_ID }),
+      );
+    },
+  );
+
+  test('«Прервать» — сначала подтверждение; «Да» — анкета закрыта, задача ушла', async () => {
     const kit = kitOf();
     const screen = await open(kit);
 
-    const outcome = await act(screen, 'continue');
+    expect(await act(screen, ABANDON)).toMatchObject({ kind: 'confirm' });
+    expect(callsOf(kit, 'abandonCourseQuestionnaire')).toEqual([]);
 
-    expect(outcome).toEqual(
-      movedTo('questionnaire', { questionnaireId: QUESTIONNAIRE }),
-    );
-    expect(callsOf(kit, 'abandon')).toEqual([]);
-  });
-
-  test('«Прервать» — сначала подтверждение; «Да» — abandon с анкетой, экран на месте без заметки, задача ушла', async () => {
-    const kit = kitOf();
-    const screen = await open(kit);
-
-    expect(await act(screen, 'abandon')).toMatchObject({ kind: 'confirm' });
-    expect(callsOf(kit, 'abandon')).toEqual([]);
-
-    const outcome = await act(screen, 'abandon', true);
-
-    expect(callsOf(kit, 'abandon')).toEqual([
-      { questionnaireId: QUESTIONNAIRE },
+    expect(await act(screen, ABANDON, true)).toEqual({
+      ...{ kind: 'stayed', revision: 2 },
+    });
+    expect(callsOf(kit, 'abandonCourseQuestionnaire')).toEqual([
+      { questionnaireId: QUESTIONNAIRE_ID },
     ]);
-    expect(outcome).toEqual({ kind: 'stayed', revision: 2 });
     expect(caseOf(screen)).toBeUndefined();
   });
 
-  test('«Прервать» завершённую анкету (NOT_ACTIVE) — заметка «задача ушла»', async () => {
+  test('«Прервать» законченную — заметка «задача ушла»', async () => {
     const kit = kitOf();
-    kit.ucs.answer(AbandonUcDef, refuse(QuestionnaireErrors.NOT_ACTIVE.make()));
+    kit.ucs.answer(AbandonCourseQuestionnaireUcDef, REFUSALS.notAbandonable());
     const screen = await open(kit);
 
-    const outcome = await act(screen, 'abandon', true);
-
-    expect(outcome).toEqual({
-      kind: 'stayed',
-      revision: 2,
+    expect(await act(screen, ABANDON, true)).toEqual({
+      ...{ kind: 'stayed', revision: 2 },
       note: 'ℹ️ Анкета уже завершена или прервана — задача ушла.',
     });
   });

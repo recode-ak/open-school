@@ -2,7 +2,7 @@
 
 # Отказаться от приглашения на анкету
 
-Вид: UC (`useCase`) · id: `open-school/questionnaire/declineInvite` · открыт человеку
+Вид: UC (`useCase`) · id: `open-school/questionnaire/declineInvite`
 
 Прерывает приглашённую анкету с причиной by_user и публикует abandoned с reason declined.
 
@@ -13,7 +13,6 @@
 - → Публикует: [Анкета прервана](events.md#questionnaire/abandoned)
 - → Отказывает ошибкой: [Анкета не найдена](errors.md#questionnaire/QUESTIONNAIRE_NOT_FOUND), [Анкета не в статусе invited, невозможно запустить или отказаться](errors.md#questionnaire/QUESTIONNAIRE_NOT_INVITED)
 - → Работает с агрегатом: [Анкета](questionnaire.md)
-- ← Вызывает UC: [⏭️ Пропустить](../../openSchoolUi/questionnaire/questionnaire.md#decline)
 
 ## Свойства
 

@@ -2,7 +2,7 @@
 
 # Получить анкету для респондента
 
-Вид: UC (`useCase`) · id: `open-school/questionnaire/getRespondentView` · открыт человеку
+Вид: UC (`useCase`) · id: `open-school/questionnaire/getRespondentView`
 
 Возвращает то, что видит респондент: приглашение, текущий вопрос с прогрессом, его прежним ответом и признаками уточнения и возврата, или завершение. Ответов на другие вопросы и данных владельца нет.
 
@@ -12,8 +12,6 @@
 
 - → Отказывает ошибкой: [Анкета не найдена](errors.md#questionnaire/QUESTIONNAIRE_NOT_FOUND)
 - → Работает с агрегатом: [Анкета](questionnaire.md)
-- ← Читает для агента: [Спросить агента](../agent/ask.md)
-- ← Читает UC: [Желание пройти курс](../../openSchoolUi/courses/courseWish.md), [Анкета](../../openSchoolUi/questionnaire/questionnaire.md), [Продолжим анкету](../../openSchoolUi/questionnaire/questionnaireContinue.md), [Начатая анкета](../../openSchoolUi/questionnaire/index.md#questionnaireTask)
 
 ## Свойства
 

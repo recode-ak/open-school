@@ -18,6 +18,7 @@ import {
 import {
   AnswerErrors,
   CloseRoundUcDef,
+  FinishAnswerUcDef,
   GetRoundUcDef,
   ListRoundProgressUcDef,
   OpenRoundUcDef,
@@ -27,13 +28,18 @@ import {
 } from '@o-scl/domain/questionnaires/contract';
 import {
   AbandonCourseQuestionnaireUcDef,
+  COURSE_ROUND_PART,
+  CourseRound,
+  CreateCourseWishUcDef,
   FinishCourseQuestionnaireUcDef,
+  findCoursePool,
   GetOpenCourseQuestionnaireUcDef,
   RemindCourseQuestionnairesJobDef,
   SyncCourseRoundsJobDef,
   WishEvents,
   WishModuleDef,
 } from '@o-scl/domain/wish/contract';
+import type { WishState } from '@o-scl/domain/wish/testing';
 import {
   type AnyModuleDef,
   type Command,
@@ -64,21 +70,25 @@ import { OplogFiles } from './oplog-files';
 import { PolisService } from './polis-service';
 
 // Анкета желающего насквозь: круг в polis, желание в школе — и всё, чем они
-// расходятся: желание не записалось, снятие оборвалось, весть потерялась. «Хочу»
-// к кругам ещё не подключено: открывает их тест, а желание лежит в файле.
+// расходятся: желание не записалось, снятие оборвалось, весть потерялась. Как
+// это видно в беседе — `wish-questionnaire.e2e.test.ts` бота.
 
 // Ленту школа опрашивает раз в секунды; под нагрузкой гейта — ещё дольше
 setDefaultTimeout(20_000);
 
 const HOUR = 60 * 60 * 1000;
+const DAY = 24 * HOUR;
 /** Полдень по школе. */
 const T0 = Date.UTC(2026, 5, 1, 7);
-const COURSE = testUuid('course');
+/** Курс с анкетой из трёх вопросов: у школы на него есть пул. */
+const COURSE = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
+const MODULE = testUuid('module');
 const [PERSON, OTHER, MENTOR] = ['желающий', 'другой', 'ментор'].map((who) =>
   testUuid(`person:${who}`),
 ) as [string, string, string];
 const attempt = (n: number) =>
   CourseRoundIds.attempt({ personId: PERSON, courseId: COURSE, n });
+const [FIRST, SECOND] = [attempt(1), attempt(2)];
 const WISHES = 'wish/wishes.json';
 /** Докуда школа дочитала вести polis. */
 const BOOKMARK = 'feed/polis.json';
@@ -89,6 +99,16 @@ const BY_APP = new SystemCaller({
   ...{ kind: 'useCase', module: 'test', name: 'test' },
 });
 
+const COURSES = [
+  {
+    ...{ uuid: COURSE, title: 'Курс', description: 'О курсе' },
+    ...{ authorId: MENTOR, status: 'published', moduleIds: [MODULE] },
+    phases: [{ title: 'Основы', fromModuleId: MODULE }],
+    ...{ createdAt: T0, updatedAt: T0, version: 0 },
+  },
+];
+
+/** Желание, начатое раньше: круг в нём записан или ещё нет. */
 const waiting = (roundId?: string) => ({
   ...{ uuid: testUuid('wish'), userId: PERSON, status: 'pending' },
   target: { kind: 'course', courseId: COURSE },
@@ -200,8 +220,16 @@ class World {
     return this.app.apiApp.dispatch(module, command, caller, testTrace());
   }
 
-  /** Анкета для «Хочу»; `pastWishes` — сколько желаний на курс уже было. */
-  open(pastWishes = 0) {
+  /** «Хочу» на курс: строка анкеты. */
+  async want(by = PERSON): Promise<string> {
+    const command = CreateCourseWishUcDef.command({ courseId: COURSE });
+    const wished = expectOk(await this.ask(WishModuleDef, command, by));
+    if (!wished.questionnaireId) throw new Error('анкеты нет');
+    return wished.questionnaireId;
+  }
+
+  /** «Хочу», оборванное посередине: круг открыт, а желание не записалось. */
+  openOnly() {
     const polis = QuestionnairesModuleDef;
     return new CourseRoundOpening({
       progress: () => this.byApp(polis, ListRoundProgressUcDef.command({})),
@@ -211,17 +239,35 @@ class World {
       idsOf: (about) => CourseRoundIds.attempt(about),
       polisId: TEST_SCHOOL.polis.id,
     }).open({
-      ...{ personId: PERSON, courseId: COURSE, pastWishes },
-      questions: [{ type: 'text', question: 'Зачем?', questionCode: 'goal' }],
+      ...{ personId: PERSON, courseId: COURSE, pastWishes: 0 },
+      questions: findCoursePool(COURSE)?.questions ?? [],
     });
   }
 
+  /** Ответить на все вопросы анкеты. */
   async say(askedId: string): Promise<void> {
-    const command = SaveAnswerUcDef.command({
-      ...{ askedId, part: 'answers', question: 'goal' },
-      said: { words: `${WORD}, а не дело` },
+    const said = {
+      experience_level: { options: ['novice'] },
+      goal_text: { words: `${WORD}, а не дело` },
+      study_format: { options: ['evening', 'weekend'] },
+    };
+    for (const [question, answer] of Object.entries(said)) {
+      const command = SaveAnswerUcDef.command({
+        ...{ askedId, part: COURSE_ROUND_PART, question, said: answer },
+      });
+      expectOk(await this.ask(QuestionnairesModuleDef, command, PERSON));
+    }
+  }
+
+  /** Круг, как его кладёт перенос: id — из прежней анкеты. */
+  async openMoved(ids: CourseRoundIds): Promise<void> {
+    const round = new CourseRound({
+      ...{ roundId: ids.roundId, askedId: ids.askedId },
+      ...{ polisId: TEST_SCHOOL.polis.id, personId: PERSON, courseId: COURSE },
+      questions: findCoursePool(COURSE)?.questions ?? [],
     });
-    expectOk(await this.ask(QuestionnairesModuleDef, command, PERSON));
+    const command = OpenRoundUcDef.command(round.input());
+    expectOk(await this.byApp(QuestionnairesModuleDef, command));
   }
 
   finish(questionnaireId: string, by = PERSON) {
@@ -281,11 +327,12 @@ class World {
     return this.bus.delivered();
   }
 
-  /** Желание человека, как оно лежит на диске. */
-  async wish() {
+  /** Желания человека, как они лежат на диске. */
+  async wishes(): Promise<{ status: string; roundId?: string }[]> {
     const text = await readFile(join(this.dir, WISHES), 'utf8');
-    const [{ status, roundId }] = JSON.parse(text);
-    return { status, roundId };
+    return JSON.parse(text).map(({ status, roundId }: WishState) => ({
+      ...{ status, roundId },
+    }));
   }
 
   /** Открытая анкета глазами человека. */
@@ -325,6 +372,7 @@ let world: World;
 const start = async (hasService: boolean, ...wishes: object[]) => {
   const files = {
     [WISHES]: wishes,
+    'courses/courses.json': COURSES,
     'users/users.json': [PERSON, OTHER, MENTOR].map((uuid, i) => ({
       ...{ uuid, name: `Человек ${i}`, telegramId: i + 1, createdAt: T0 },
     })),
@@ -349,9 +397,12 @@ describe.each([
   ['с сервисом polis', true],
   ['без сервиса', false],
 ] as const)('OpenSchoolApp: анкета желающего, %s', (_, hasService) => {
-  test('«Готово» закрепляет желание, повтор и весть второй раз — нет', async () => {
-    await start(hasService, waiting(attempt(1).roundId));
-    const { roundId, askedId } = expectOk(await world.open());
+  test('«Хочу» заводит анкету и дело, «Готово» закрепляет; повтор и весть второй раз — нет', async () => {
+    await start(hasService);
+    const askedId = await world.want();
+    const { roundId } = FIRST;
+    expect(askedId).toBe(FIRST.askedId);
+    expect(await world.wishes()).toEqual([{ status: 'pending', roundId }]);
     expect(await world.questionnaire()).toBe(askedId);
     expect(await world.tasks()).toEqual([askedId]);
 
@@ -362,109 +413,145 @@ describe.each([
     await world.settled();
     await world.hear(roundId);
 
-    expect(await world.wish()).toEqual({ status: 'confirmed', roundId });
+    expect(await world.wishes()).toEqual([{ status: 'confirmed', roundId }]);
     expect(world.events).toEqual(['confirmed']);
     expect(await world.tasks()).toEqual([]);
     expect(await world.questionnaire()).toBeUndefined();
   });
 
-  test('желание не записалось: повтор берёт тот же круг, без повтора через час он закрыт', async () => {
+  test('желание не записалось: «Хочу» ещё раз берёт ту же анкету', async () => {
     await start(hasService);
-    const first = expectOk(await world.open());
-    expect(expectOk(await world.open())).toEqual(first);
-    expect(await world.tasks()).toEqual([first.askedId]);
+    expect(expectOk(await world.openOnly())).toMatchObject({ ...FIRST });
+    expect(await world.wishes()).toEqual([]);
 
-    await world.run(SyncCourseRoundsJobDef);
-    expect(await world.questionnaire()).toBe(first.askedId);
-    world.pass(HOUR);
-    await world.run(SyncCourseRoundsJobDef);
-    expect(await world.questionnaire()).toBeUndefined();
-    expect(await world.tasks()).toEqual([]);
+    expect(await world.want()).toBe(FIRST.askedId);
 
-    // Желаний так и нет, а первая попытка занята — номер следующий
-    const next = expectOk(await world.open());
-    expect(next).toMatchObject({ ...attempt(2) });
+    const { roundId } = FIRST;
+    expect(await world.wishes()).toEqual([{ status: 'pending', roundId }]);
+    expect(await world.tasks()).toEqual([FIRST.askedId]);
   });
 
-  test('«Прервать»: круг закрыт, желание снято, повтор безвреден', async () => {
-    await start(hasService, waiting(attempt(1).roundId));
-    const { roundId, askedId } = expectOk(await world.open());
+  test('желание так и не записалось — через час анкета закрыта, «Хочу» открывает новую', async () => {
+    await start(hasService);
+    expectOk(await world.openOnly());
+    await world.run(SyncCourseRoundsJobDef);
+    expect(await world.questionnaire()).toBe(FIRST.askedId);
+
+    world.pass(HOUR);
+    await world.run(SyncCourseRoundsJobDef);
+
+    expect(await world.questionnaire()).toBeUndefined();
+    expect(await world.tasks()).toEqual([]);
+    expect(await world.want()).toBe(SECOND.askedId);
+  });
+
+  test('«Прервать»: анкета закрыта, желание снято, повтор безвреден; «Хочу» — новая анкета', async () => {
+    await start(hasService);
+    const askedId = await world.want();
 
     expectOk(await world.abandon(askedId));
     expectOk(await world.abandon(askedId));
     await world.settled();
 
-    expect(await world.wish()).toEqual({ status: 'abandoned', roundId });
+    const { roundId } = FIRST;
+    expect(await world.wishes()).toEqual([{ status: 'abandoned', roundId }]);
     expect(await world.tasks()).toEqual([]);
+    expect(await world.want()).toBe(SECOND.askedId);
   });
 
   test('«Прервать» оборвалось до желания — его снимает весть', async () => {
-    await start(hasService, waiting(attempt(1).roundId));
-    const { roundId } = expectOk(await world.open());
+    await start(hasService);
+    await world.want();
+    const { roundId } = FIRST;
     await world.closeOnly(roundId);
     await world.hear(roundId);
 
-    expect(await world.wish()).toEqual({ status: 'abandoned', roundId });
+    expect(await world.wishes()).toEqual([{ status: 'abandoned', roundId }]);
     expect(world.events).toEqual([]);
   });
 
   test('желание начато до переноса, круг в нём не записан: не сирота, «Готово» закрепляет', async () => {
     await start(hasService, waiting());
-    const { roundId, askedId } = expectOk(await world.open());
+    expectOk(await world.openOnly());
     world.pass(2 * HOUR);
     await world.run(SyncCourseRoundsJobDef);
+    expect(await world.questionnaire()).toBe(FIRST.askedId);
 
-    // «Хочу» ещё раз — та же анкета, второго круга нет
-    expect(expectOk(await world.open(1))).toEqual({ roundId, askedId });
-    await world.say(askedId);
-    expectOk(await world.finish(askedId));
+    await world.say(FIRST.askedId);
+    expectOk(await world.finish(FIRST.askedId));
 
-    expect(await world.wish()).toEqual({ status: 'confirmed', roundId });
+    const { roundId } = FIRST;
+    expect(await world.wishes()).toEqual([{ status: 'confirmed', roundId }]);
   });
 
-  test('прошлая попытка — ни вестью, ни «Готово», ни «Прервать» новое желание не решает', async () => {
-    await start(hasService, waiting(attempt(2).roundId));
-    const past = expectOk(await world.open());
-    await world.closeOnly(past.roundId);
-    const next = expectOk(await world.open(1));
-    expect(next).toMatchObject({ ...attempt(2) });
+  test('прошлая попытка — ни вестью, ни «Прервать» новое желание не решает', async () => {
+    await start(hasService);
+    expectOk(await world.abandon(await world.want()));
+    const next = await world.want();
 
-    await world.hear(past.roundId);
-    expectOk(await world.abandon(past.askedId));
+    await world.hear(FIRST.roundId);
+    expectOk(await world.abandon(FIRST.askedId));
     await world.run(SyncCourseRoundsJobDef);
     await world.settled();
 
-    expect(await world.wish()).toMatchObject({ status: 'pending' });
-    expect(await world.questionnaire()).toBe(next.askedId);
+    expect(await world.wishes()).toEqual([
+      { status: 'abandoned', roundId: FIRST.roundId },
+      { status: 'pending', roundId: SECOND.roundId },
+    ]);
+    expect(await world.questionnaire()).toBe(next);
   });
 
   test('чужую анкету не закончить и не прервать', async () => {
-    await start(hasService, waiting(attempt(1).roundId));
-    const { askedId } = expectOk(await world.open());
+    await start(hasService);
+    const askedId = await world.want();
     await world.say(askedId);
 
     const { code } = AnswerErrors.NOT_ASKED;
     expectErr(await world.finish(askedId, OTHER), code);
     expectErr(await world.abandon(askedId, OTHER), code);
 
-    expect(await world.wish()).toMatchObject({ status: 'pending' });
+    expect(await world.wishes()).toMatchObject([{ status: 'pending' }]);
     expect(await world.questionnaire()).toBe(askedId);
   });
 
-  test('сутки молчания — одно напоминание', async () => {
-    await start(hasService, waiting(attempt(1).roundId));
-    const { askedId } = expectOk(await world.open());
-    await world.run(RemindCourseQuestionnairesJobDef);
-    world.pass(24 * HOUR);
-    await world.run(RemindCourseQuestionnairesJobDef);
-    await world.run(RemindCourseQuestionnairesJobDef);
+  test('напоминания: через сутки и через неделю, больше не зовём; ночью молчим', async () => {
+    await start(hasService);
+    const reminded = `reminded ${await world.want()}`;
+    const remindAfter = async (ms: number) => {
+      world.pass(ms);
+      await world.run(RemindCourseQuestionnairesJobDef);
+      await world.run(RemindCourseQuestionnairesJobDef);
+      return world.events;
+    };
+    expect(await remindAfter(0)).toEqual([]);
+    // Сутки прошли к полуночи — ждём утра
+    expect(await remindAfter(36 * HOUR)).toEqual([]);
+    expect(await remindAfter(12 * HOUR)).toEqual([reminded]);
+    expect(await remindAfter(4 * DAY)).toEqual([reminded]);
+    expect(await remindAfter(DAY)).toEqual([reminded, reminded]);
+    expect(await remindAfter(30 * DAY)).toEqual([reminded, reminded]);
+  });
 
-    expect(world.events).toEqual([`reminded ${askedId}`]);
+  test('перенесённая анкета: задания молчат, «Готово» закрепляет', async () => {
+    const moved = CourseRoundIds.moved(testUuid('прежняя анкета'));
+    await start(hasService, waiting());
+    await world.openMoved(moved);
+    world.pass(3 * DAY);
+    await world.run(RemindCourseQuestionnairesJobDef);
+    await world.run(SyncCourseRoundsJobDef);
+    expect(world.events).toEqual([]);
+    expect(await world.questionnaire()).toBe(moved.askedId);
+
+    await world.say(moved.askedId);
+    expectOk(await world.finish(moved.askedId));
+
+    const { roundId } = moved;
+    expect(await world.wishes()).toEqual([{ status: 'confirmed', roundId }]);
   });
 
   test('слов ответа у школы нет: ни в файлах, ни в журнале', async () => {
-    await start(hasService, waiting(attempt(1).roundId));
-    const { askedId } = expectOk(await world.open());
+    await start(hasService);
+    const askedId = await world.want();
     await world.say(askedId);
     expectOk(await world.finish(askedId));
     await world.settled();
@@ -489,29 +576,44 @@ describe.each([
 });
 
 describe('OpenSchoolApp: анкета желающего, обрыв связи с polis', () => {
-  test('«Прервать» оборвалось, весть потеряна — желание снимает сверка', async () => {
-    await start(true, waiting(attempt(1).roundId));
-    const { roundId, askedId } = expectOk(await world.open());
-    world.polis.lose(({ uc }) => uc === CloseRoundUcDef.name);
-    expectErr(await world.abandon(askedId), 'SERVICE_UNAVAILABLE');
+  const lost = 'SERVICE_UNAVAILABLE';
+  const { roundId } = FIRST;
+
+  test('круг открыт, а ответ потерян: желания нет, «Хочу» ещё раз берёт ту же анкету', async () => {
+    await start(true);
+    world.polis.lose(({ uc }) => uc === OpenRoundUcDef.name);
+    const command = CreateCourseWishUcDef.command({ courseId: COURSE });
+    expectErr(await world.ask(WishModuleDef, command, PERSON), lost);
     world.polis.restore();
-    expect(await world.wish()).toMatchObject({ status: 'pending' });
+    expect(await world.wishes()).toEqual([]);
+
+    expect(await world.want()).toBe(FIRST.askedId);
+    expect(await world.tasks()).toEqual([FIRST.askedId]);
+  });
+
+  test('«Прервать» оборвалось, весть потеряна — желание снимает сверка', async () => {
+    await start(true);
+    const askedId = await world.want();
+    world.polis.lose(({ uc }) => uc === CloseRoundUcDef.name);
+    expectErr(await world.abandon(askedId), lost);
+    world.polis.restore();
+    expect(await world.wishes()).toMatchObject([{ status: 'pending' }]);
 
     await world.run(SyncCourseRoundsJobDef);
 
-    expect(await world.wish()).toEqual({ status: 'abandoned', roundId });
+    expect(await world.wishes()).toEqual([{ status: 'abandoned', roundId }]);
   });
 
   test('ответ на «Готово» потерян — повтор закрепляет', async () => {
-    await start(true, waiting(attempt(1).roundId));
-    const { roundId, askedId } = expectOk(await world.open());
+    await start(true);
+    const askedId = await world.want();
     await world.say(askedId);
-    world.polis.lose(({ uc }) => uc === 'finishAnswer');
-    expectErr(await world.finish(askedId), 'SERVICE_UNAVAILABLE');
+    world.polis.lose(({ uc }) => uc === FinishAnswerUcDef.name);
+    expectErr(await world.finish(askedId), lost);
     world.polis.restore();
 
     expectOk(await world.finish(askedId));
 
-    expect(await world.wish()).toEqual({ status: 'confirmed', roundId });
+    expect(await world.wishes()).toEqual([{ status: 'confirmed', roundId }]);
   });
 });

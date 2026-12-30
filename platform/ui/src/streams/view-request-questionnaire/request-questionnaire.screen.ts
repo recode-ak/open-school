@@ -1,7 +1,9 @@
 import { GetCourseUcDef } from '@o-scl/domain/course/contract';
-import { AnsweredQuestionVo } from '@o-scl/domain/questionnaire/contract';
 import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
-import { GetRequestQuestionnaireUcDef } from '@o-scl/domain/wish/contract';
+import {
+  AnsweredQuestionVo,
+  GetRequestQuestionnaireUcDef,
+} from '@o-scl/domain/wish/contract';
 import { F } from 'dmg-core';
 import { ScreenDef } from 'dmg-ui';
 import * as v from 'valibot';
@@ -39,17 +41,15 @@ const ANSWERS = [
 ];
 
 /**
- * Анкета подавшего заявку в идущий поток: ментор потока читает ответы анкеты
- * курса человека — только чтение, пока заявка ждёт решения. Вход — вариант
- * «📝 Анкета» карточки заявки в «На мне»; «Назад» беседы — к карточке.
- * Ответы и право — `GetRequestQuestionnaireUcDef` (желания), имя — профиль,
- * курс — название. Любой отказ права — одна фраза (`closed`), без причины.
+ * Анкета подавшего заявку в идущий поток: ответы анкеты курса, только чтение.
+ * Вход — вариант «📝 Анкета» карточки заявки в «На мне»; «Назад» беседы — к
+ * карточке. Права нет: законченная анкета открыта всем.
  */
 export const RequestQuestionnaireScreenDef = ScreenDef.define({
   name: 'requestQuestionnaire',
   label: '📝 Анкета',
   description:
-    'Ответы подавшего заявку на анкету курса по вопросам: курс, имя, когда заполнена; не заполнял — строка об этом; заявку решили или чужая — одна фраза о правиле. Только чтение.',
+    'Ответы подавшего заявку на анкету курса по вопросам: курс, имя, когда заполнена; не заполнял — строка об этом. Только чтение.',
   hint: 'Прочитай ответы анкеты, прежде чем решать заявку',
   params: v.strictObject({ studentId: F.uuid('записи-заявки') }),
   reads: [GetRequestQuestionnaireUcDef, GetUsersByIdsUcDef, GetCourseUcDef],
@@ -75,12 +75,6 @@ export const RequestQuestionnaireScreenDef = ScreenDef.define({
         v.description('Подавший анкету курса не заполнял'),
       ),
       name: Name,
-    }),
-    v.object({
-      state: v.pipe(
-        v.literal('closed'),
-        v.description('Отказ права: не ментор потока или заявка решена'),
-      ),
     }),
   ]),
   actions: {},
@@ -123,13 +117,6 @@ export const RequestQuestionnaireScreenDef = ScreenDef.define({
       description: 'Подавший анкету курса не заполнял или прервал.',
       params: { studentId: REQUEST },
       data: { state: 'none', name: NAME },
-    },
-    closed: {
-      label: 'Не видна',
-      description:
-        'Заявку решили, адрес чужой или записи нет — одна фраза о правиле.',
-      params: { studentId: REQUEST },
-      data: { state: 'closed' },
     },
   },
 });

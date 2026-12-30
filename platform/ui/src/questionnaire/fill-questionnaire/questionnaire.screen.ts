@@ -1,14 +1,14 @@
 import {
-  AbandonUcDef,
-  AnswerUcDef,
-  DeclineInviteUcDef,
-  GetRespondentViewUcDef,
-  GoBackUcDef,
-  KeepAnswerUcDef,
-  QuestionnaireErrors,
-  SkipClarificationUcDef,
-  StartByInviteUcDef,
-} from '@o-scl/domain/questionnaire/contract';
+  AnswerErrors,
+  GetMyAnswerUcDef,
+  RoundErrors,
+  SaveAnswerUcDef,
+} from '@o-scl/domain/questionnaires/contract';
+import {
+  AbandonCourseQuestionnaireUcDef,
+  FinishCourseQuestionnaireUcDef,
+  WishErrors,
+} from '@o-scl/domain/wish/contract';
 import { F } from 'dmg-core';
 import { type AnyScreenDef, ScreenDef } from 'dmg-ui';
 import * as v from 'valibot';
@@ -22,37 +22,50 @@ import {
   LONG_OPTIONS,
   LONG_QUESTION_TEXT,
   QuestionnaireExamples,
-  SCALE_OPTIONS,
   TOPIC_OPTIONS,
   TOPIC_OTHER_OPTIONS,
 } from '../shared/questionnaire-examples';
 
-const inProgress = {
-  kind: 'standard',
-  status: 'in_progress',
-} as const;
+const inProgress = { status: 'in_progress' } as const;
+
+/** Предел слов в одном ответе — как у polis. */
+const ANSWER_MAX = 4000;
 
 /**
- * «Анкета»: одно состояние выбирают данные, а не отдельные экраны —
- * приглашение (Лайкерт или параметр `intro`), вопрос трёх видов, итог,
- * закрыта. Отметки множественного вопроса копятся в адресе (`picked`),
- * ответ уходит одним вызовом «След.»; «Начать анкету» и отметка не растят
- * путь беседы — это тот же экран с другим адресом.
+ * «Анкета» желающего на курс: приглашение, вопросы по одному, «Готово», итог,
+ * закрыта — состояние выбирают данные. Ответы лежат в polis: каждый выбор пишется
+ * сразу, а где человек стоит, помнит адрес (`at`), поэтому «Пред.» и «След.»
+ * ничего не пишут. Отметки множественного вопроса копятся в адресе (`picked`) и
+ * уходят одним вызовом «След.».
  */
 export const QuestionnaireScreenDef = ScreenDef.define({
   name: 'questionnaire',
   label: 'Анкета',
   description:
-    'Анкета респондента: приглашение, вопросы по одному, итог и закрытая анкета.',
-  hint: 'Отвечай на вопросы по одному — когда анкета закончится, желание будет записано',
+    'Анкета желающего на курс: кто прочтёт ответы, вопросы по одному, «Готово», итог.',
+  hint: 'Отвечай на вопросы по одному — в конце нажми «Готово», и желание будет записано',
   params: v.strictObject({
     questionnaireId: F.uuid('анкеты'),
     intro: v.optional(
       v.pipe(
         v.boolean(),
         v.description(
-          'Показать приглашение стандартной анкеты перед первым вопросом',
+          'Показать приглашение и кто прочтёт ответы перед первым вопросом',
         ),
+      ),
+    ),
+    at: v.optional(
+      v.pipe(
+        v.string(),
+        v.description(
+          'Код вопроса, который показать; нет или его уже не спрашивают — первый без ответа',
+        ),
+      ),
+    ),
+    clarify: v.optional(
+      v.pipe(
+        v.boolean(),
+        v.description('Ждём уточнение к выбранному варианту вопроса at'),
       ),
     ),
     picked: v.optional(
@@ -64,7 +77,7 @@ export const QuestionnaireScreenDef = ScreenDef.define({
       ),
     ),
   }),
-  reads: [GetRespondentViewUcDef],
+  reads: [GetMyAnswerUcDef],
   data: QuestionnaireData,
   actions: {
     begin: {
@@ -78,33 +91,17 @@ export const QuestionnaireScreenDef = ScreenDef.define({
       description:
         'Закрывает анкету до первого вопроса: желание не записывается.',
       hint: 'Отказаться от анкеты: желание не запишется',
-      uc: AbandonUcDef,
+      uc: AbandonCourseQuestionnaireUcDef,
       confirm: {
         label: 'Передумать?',
         description: 'Желание пройти курс не запишется.',
-      },
-    },
-    accept: {
-      label: '▶️ Начать',
-      description: 'Принимает приглашение и открывает первый вопрос.',
-      hint: 'Принять приглашение и открыть первый вопрос',
-      uc: StartByInviteUcDef,
-    },
-    decline: {
-      label: '⏭️ Пропустить',
-      description: 'Отказывается от приглашения: анкета закрывается.',
-      hint: 'Отказаться от приглашения',
-      uc: DeclineInviteUcDef,
-      confirm: {
-        label: 'Пропустить анкету?',
-        description: 'Анкета закроется.',
       },
     },
     pick: {
       label: 'Выбрать ответ',
       description: 'Записывает выбранный вариант как ответ на текущий вопрос.',
       hint: 'Нажми на подходящий вариант — ответ запишется сразу',
-      uc: AnswerUcDef,
+      uc: SaveAnswerUcDef,
       input: v.object({
         code: v.pipe(
           v.string(),
@@ -146,43 +143,59 @@ export const QuestionnaireScreenDef = ScreenDef.define({
       label: '✍️ Ответить',
       description: 'Записывает текст как ответ на текущий вопрос.',
       hint: 'Просто отправь ответ сообщением',
-      uc: AnswerUcDef,
-      // Своя схема входа: текст ответа, без метки — ответ открыт во внутренних логах.
+      uc: SaveAnswerUcDef,
       input: v.object({
-        text: v.pipe(v.string(), v.description('Текст ответа')),
+        text: v.pipe(
+          // Описание — до преобразования: после него JSON Schema графа его не
+          // видит; не `v.trim()` — его она не переводит.
+          F.sensitive(v.pipe(v.string(), v.description('Текст ответа'))),
+          v.transform((text) => text.trim()),
+          v.nonEmpty('Напиши ответ'),
+          v.maxLength(
+            ANSWER_MAX,
+            `Слишком длинно: можно до ${ANSWER_MAX} знаков`,
+          ),
+        ),
       }),
     },
     prev: {
       label: '◀️ Пред.',
       description: 'Возвращает к предыдущему вопросу; ответ на него сохранён.',
       hint: 'Вернуться к предыдущему вопросу',
-      uc: GoBackUcDef,
+      to: (): readonly AnyScreenDef[] => [QuestionnaireScreenDef],
     },
     next: {
       label: 'След. ▶️',
       description:
         'Записывает отмеченные варианты и открывает следующий вопрос.',
       hint: 'Записать отмеченное и открыть следующий вопрос',
-      uc: AnswerUcDef,
+      uc: SaveAnswerUcDef,
     },
     keep: {
       label: 'След. ▶️',
       description:
         'Оставляет прежний ответ на вопрос и открывает следующий вопрос.',
       hint: 'Оставить прежний ответ и открыть следующий вопрос',
-      uc: KeepAnswerUcDef,
+      to: (): readonly AnyScreenDef[] => [QuestionnaireScreenDef],
     },
     skip: {
       label: '⏭️ Пропустить',
       description: 'Пропускает уточнение выбранного варианта.',
       hint: 'Пропустить уточнение и открыть следующий вопрос',
-      uc: SkipClarificationUcDef,
+      to: (): readonly AnyScreenDef[] => [QuestionnaireScreenDef],
+    },
+    complete: {
+      label: '✅ Готово',
+      description:
+        'Заканчивает анкету: желание записано, ответы открыты всем и больше не меняются.',
+      hint: 'Закончить анкету и записать желание',
+      uc: FinishCourseQuestionnaireUcDef,
     },
     abandon: {
       label: '⏹ Прервать анкету',
       description: 'Прерывает анкету: желание пройти курс не будет записано.',
       hint: 'Прервать анкету: желание не будет записано',
-      uc: AbandonUcDef,
+      uc: AbandonCourseQuestionnaireUcDef,
       confirm: QUESTIONNAIRE_ABANDON_CONFIRM,
       back: true,
     },
@@ -199,14 +212,14 @@ export const QuestionnaireScreenDef = ScreenDef.define({
   },
   primary: 'write',
   catches: [
-    QuestionnaireErrors.QUESTION_NOT_CURRENT,
-    QuestionnaireErrors.NOT_IN_PROGRESS,
-    QuestionnaireErrors.NOT_ACTIVE,
-    QuestionnaireErrors.NOT_INVITED,
-    QuestionnaireErrors.NO_PREVIOUS_QUESTION,
-    QuestionnaireErrors.CLARIFICATION_NOT_PENDING,
-    QuestionnaireErrors.NO_ANSWER_TO_KEEP,
-    { error: QuestionnaireErrors.INVALID_ANSWER, field: 'text' },
+    AnswerErrors.OFF_PATH,
+    AnswerErrors.FINISHED,
+    AnswerErrors.NOT_WHOLE,
+    AnswerErrors.NO_SUCH_OPTION,
+    AnswerErrors.DOES_NOT_FIT,
+    RoundErrors.CLOSED,
+    WishErrors.NOT_ABANDONABLE,
+    { error: AnswerErrors.TOO_LONG, field: 'text' },
   ],
   exits: {
     completed: {
@@ -221,16 +234,12 @@ export const QuestionnaireScreenDef = ScreenDef.define({
       label: '⏹ Анкета прервана',
       description: 'Начать заново можно в карточке курса.',
     },
-    skipped: {
-      label: '⏭️ Анкета пропущена',
-      description: 'Приглашение закрыто.',
-    },
   },
   examples: {
     intro: {
       label: 'Приглашение',
       description:
-        'Стандартная анкета: текст приглашения перед первым вопросом.',
+        'Перед первым вопросом: слова курса, кто прочтёт ответы и когда.',
       params: QuestionnaireExamples.params({ intro: true }),
       data: {
         ...inProgress,
@@ -269,8 +278,8 @@ export const QuestionnaireScreenDef = ScreenDef.define({
           'Что тебе интересно?',
           TOPIC_OPTIONS,
           { index: 2, total: 3 },
-          { hasPrevious: true },
         ),
+        previous: 'q0',
         marks: QuestionnaireExamples.rows(),
       },
     },
@@ -285,8 +294,8 @@ export const QuestionnaireScreenDef = ScreenDef.define({
           'Что тебе интересно?',
           TOPIC_OPTIONS,
           { index: 2, total: 3 },
-          { hasPrevious: true },
         ),
+        previous: 'q0',
         marks: QuestionnaireExamples.rows(TOPIC_OPTIONS, ['fe', 'ops']),
       },
     },
@@ -316,8 +325,8 @@ export const QuestionnaireScreenDef = ScreenDef.define({
           'Что тебе интересно?',
           TOPIC_OTHER_OPTIONS,
           { index: 2, total: 3 },
-          { hasPrevious: true },
         ),
+        previous: 'q0',
         marks: QuestionnaireExamples.rows(TOPIC_OTHER_OPTIONS, ['fe', 'other']),
       },
     },
@@ -325,7 +334,7 @@ export const QuestionnaireScreenDef = ScreenDef.define({
       label: 'Шаг уточнения',
       description:
         'Выбрано «Другое»: бот просит уточнение текстом, его можно пропустить.',
-      params: QuestionnaireExamples.params(),
+      params: QuestionnaireExamples.params({ at: 'q1', clarify: true }),
       data: {
         ...inProgress,
         question: QuestionnaireExamples.question(
@@ -336,9 +345,9 @@ export const QuestionnaireScreenDef = ScreenDef.define({
           {
             answer: { codes: ['other'] },
             clarifying: true,
-            hasPrevious: true,
           },
         ),
+        previous: 'q0',
         picks: QuestionnaireExamples.rows(HEARD_OTHER_OPTIONS, ['other']),
       },
     },
@@ -346,7 +355,7 @@ export const QuestionnaireScreenDef = ScreenDef.define({
       label: 'Возврат к одиночному вопросу',
       description:
         'Вернулись к вопросу с записанным ответом «Другое: Telegram-канал»: «След.» оставляет его.',
-      params: QuestionnaireExamples.params(),
+      params: QuestionnaireExamples.params({ at: 'q1' }),
       data: {
         ...inProgress,
         question: QuestionnaireExamples.question(
@@ -355,10 +364,10 @@ export const QuestionnaireScreenDef = ScreenDef.define({
           HEARD_OTHER_OPTIONS,
           { index: 2, total: 3 },
           {
-            answer: { codes: ['other'], text: 'Telegram-канал' },
-            hasPrevious: true,
+            answer: { codes: ['other'], clarify: { other: 'Telegram-канал' } },
           },
         ),
+        previous: 'q0',
         picks: QuestionnaireExamples.rows(HEARD_OTHER_OPTIONS, ['other'], {
           other: 'Другое: «Telegram-канал»',
         }),
@@ -368,7 +377,7 @@ export const QuestionnaireScreenDef = ScreenDef.define({
       label: 'Возврат к множественному вопросу',
       description:
         'Вернулись к вопросу с записанным набором: «След.» оставляет его, отметки можно править.',
-      params: QuestionnaireExamples.params(),
+      params: QuestionnaireExamples.params({ at: 'q1' }),
       data: {
         ...inProgress,
         question: QuestionnaireExamples.question(
@@ -377,10 +386,10 @@ export const QuestionnaireScreenDef = ScreenDef.define({
           TOPIC_OTHER_OPTIONS,
           { index: 2, total: 3 },
           {
-            answer: { codes: ['fe', 'other'], text: 'Rust' },
-            hasPrevious: true,
+            answer: { codes: ['fe', 'other'], clarify: { other: 'Rust' } },
           },
         ),
+        previous: 'q0',
         marks: QuestionnaireExamples.rows(
           TOPIC_OTHER_OPTIONS,
           ['fe', 'other'],
@@ -401,47 +410,22 @@ export const QuestionnaireScreenDef = ScreenDef.define({
           'Расскажи о себе',
           [],
           { index: 3, total: 3 },
-          { hasPrevious: true },
         ),
+        previous: 'q0',
       },
     },
-    scale: {
-      label: 'Шкала Лайкерта',
-      description: 'Вопрос Лайкерта: пять вариантов шкалы цифрами в ряд.',
-      params: QuestionnaireExamples.params(),
-      data: {
-        kind: 'likert',
-        status: 'in_progress',
-        question: QuestionnaireExamples.question(
-          'single',
-          'Пишет код чисто',
-          SCALE_OPTIONS,
-          {
-            index: 1,
-            total: 4,
-          },
-        ),
-        picks: QuestionnaireExamples.rows(SCALE_OPTIONS),
-      },
-    },
-    likertInvite: {
-      label: 'Приглашение Лайкерта',
+    ready: {
+      label: 'Готово',
       description:
-        'Анкета Лайкерта ждёт ответа на приглашение: «Начать» или «Пропустить».',
+        'Все вопросы отвечены: осталось проверить и нажать «Готово».',
       params: QuestionnaireExamples.params(),
-      data: {
-        kind: 'likert',
-        status: 'invited',
-        inviteText: 'Оцени работу коллеги, пожалуйста.',
-        whyText: 'Это помогает ему расти.',
-      },
+      data: { status: 'ready', previous: 'q1' },
     },
     completed: {
       label: 'Итог',
       description: 'Анкета завершена: текст завершения и возврат к курсу.',
       params: QuestionnaireExamples.params(),
       data: {
-        kind: 'standard',
         status: 'completed',
         completionText: 'Спасибо, что ответил!',
       },
@@ -449,9 +433,9 @@ export const QuestionnaireScreenDef = ScreenDef.define({
     abandoned: {
       label: 'Закрыта',
       description:
-        'Анкета прервана человеком; у лежащих записей — и по простою (прежнее закрытие).',
+        'Анкету прервали; у прежних, перенесённых, — ещё и по простою.',
       params: QuestionnaireExamples.params(),
-      data: { kind: 'standard', status: 'abandoned' },
+      data: { status: 'abandoned' },
     },
     longQuestion: {
       label: 'Длинный вопрос',

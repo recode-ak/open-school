@@ -1,13 +1,8 @@
 import { describe, expect, test } from 'bun:test';
 import {
-  GetQuestionnairesByUserUcDef,
-  GetRespondentViewUcDef,
-  type QuestionnaireView,
-  type RespondentView,
-} from '@o-scl/domain/questionnaire/contract';
-import {
   CancelWishUcDef,
   CreateCourseWishUcDef,
+  GetOpenCourseQuestionnaireUcDef,
   WishErrors,
 } from '@o-scl/domain/wish/contract';
 import type { WishState, WishStatus } from '@o-scl/domain/wish/testing';
@@ -31,8 +26,8 @@ import {
 // Код экрана желания курса: состояние и признаки доступности — по активному
 // желанию субъекта на курс, исходы UC — перечитывание (`stayed`) или переход
 // на анкету по её id, гонки `WISH_ALREADY_EXISTS` и `WISH_NOT_FOUND`
-// перехвачены. «Продолжить анкету» берёт id из чтения открытых анкет курса,
-// число оставшихся вопросов — из анкеты глазами респондента.
+// перехвачены. Анкету и число оставшихся вопросов даёт одно чтение — своя
+// открытая анкета курса.
 // Правила выбора желания — тесты DQS домена.
 
 const trace = requestTrace('r-act');
@@ -40,54 +35,21 @@ const trace = requestTrace('r-act');
 /** Анкета, запущенная желанием на курс. */
 const QUESTIONNAIRE_ID = '3f6c9a1e-5b24-4d7a-9c80-e1d2b3a4f5c6';
 
-/** Анкета глазами респондента: в работе, вопрос 2 из 3. */
-const inProgressView = (): RespondentView => ({
-  questionnaireId: QUESTIONNAIRE_ID,
-  kind: 'standard',
-  status: 'in_progress',
-  question: {
-    code: 'q2',
-    kind: 'text',
-    text: 'Чего ждёшь от курса?',
-    options: [],
-    index: 2,
-    total: 3,
-  },
-});
-
-/** Открытая стандартная анкета пользователя по курсу — как её отдаёт `getQuestionnairesByUser`. */
-const openQuestionnaire = (): QuestionnaireView => ({
-  kind: 'standard',
-  uuid: QUESTIONNAIRE_ID,
-  respondentId: USER,
-  status: 'in_progress',
-  currentQuestionCode: 'q1',
-  answers: [],
-  questionPool: {
-    questions: [
-      { question: 'Любишь JavaScript?', questionCode: 'q1', type: 'text' },
-    ],
-  },
-  completedAt: null,
-  createdAt: Date.UTC(2026, 7, 26, 10),
-  updatedAt: Date.UTC(2026, 7, 26, 10),
-  version: 0,
-});
+/** Открытая анкета курса: без ответа два вопроса. */
+const OPEN = { questionnaireId: QUESTIONNAIRE_ID, left: 2 };
 
 /**
  * Курс отвечает, желания — по `wishes` (его правят действия: перечитывание
- * видит), открытые анкеты — по `questionnaires`, анкета респондента — вопрос
- * 2 из 3.
+ * видит), открытая анкета курса — `questionnaire`.
  */
-const kitOf = (
-  wishes: WishState[] = [],
-  questionnaires: QuestionnaireView[] = [],
-) => {
+const kitOf = (wishes: WishState[] = [], questionnaire?: typeof OPEN) => {
   const kit = new RuntimeKit(CoursesTestSet.codes());
   serveCourse(kit);
   serveWishes(kit, wishes);
-  kit.ucs.answer(GetQuestionnairesByUserUcDef, ok(questionnaires));
-  kit.ucs.answer(GetRespondentViewUcDef, ok(inProgressView()));
+  kit.ucs.answer(
+    GetOpenCourseQuestionnaireUcDef,
+    ok(questionnaire ? { questionnaire } : {}),
+  );
   return kit;
 };
 
@@ -140,7 +102,7 @@ describe('желание курса — открытие', () => {
   });
 
   test('pending с открытой анкетой — отменить нельзя; доступно «Продолжить анкету», id анкеты и сколько вопросов осталось в данных', async () => {
-    const kit = kitOf([course('pending')], [openQuestionnaire()]);
+    const kit = kitOf([course('pending')], OPEN);
     const screen = await openWish(kit);
 
     expect(screen.view().data).toEqual({
@@ -153,77 +115,44 @@ describe('желание курса — открытие', () => {
       remaining: 2,
     });
     expect(actionNames(screen)).toEqual(['questionnaire']);
-    expect(callsOf(kit, 'getRespondentView').map((call) => call.input)).toEqual(
-      [{ questionnaireId: QUESTIONNAIRE_ID }],
-    );
+    expect(
+      callsOf(kit, 'getOpenCourseQuestionnaire').map((call) => call.input),
+    ).toEqual([{ courseId: COURSE_ID }]);
   });
 
-  test('pending, отказ чтения прогресса — экран открыт, числа нет, «Продолжить анкету» доступно', async () => {
-    const kit = kitOf([course('pending')], [openQuestionnaire()]);
-    kit.ucs.answer(
-      GetRespondentViewUcDef,
-      refuse(
-        CoreErrors.ACCESS_DENIED.make({ rule: 'allowAll', denyMessage: 'Нет' }),
-      ),
+  test('отвечены все, но «Готово» не нажато — осталось 0, «Продолжить анкету» доступно', async () => {
+    const screen = await openWish(
+      kitOf([course('pending')], { ...OPEN, left: 0 }),
     );
 
-    const screen = await openWish(kit);
-
-    expect(screen.view().status).toBe('ready');
-    expect(screen.view().data).toMatchObject({
-      wish: 'pending',
-      questionnaireId: QUESTIONNAIRE_ID,
-    });
-    expect(screen.view().data).not.toHaveProperty('remaining');
+    expect(screen.view().data).toMatchObject({ remaining: 0 });
     expect(actionNames(screen)).toEqual(['questionnaire']);
   });
 
-  test('pending: анкеты читаются по пользователю, курсу, виду standard и статусу in_progress', async () => {
-    const kit = kitOf([course('pending')], [openQuestionnaire()]);
-
-    await openWish(kit);
-
-    expect(
-      callsOf(kit, 'getQuestionnairesByUser').map((call) => call.input),
-    ).toEqual([
-      {
-        userId: USER,
-        courseId: COURSE_ID,
-        kind: 'standard',
-        status: 'in_progress',
-      },
-    ]);
-  });
-
-  test('не pending — анкеты и прогресс не читаются', async () => {
+  test('не pending — анкета не читается', async () => {
     for (const status of ['expressed', 'confirmed'] as const) {
       const kit = kitOf([course(status)]);
 
       await openWish(kit);
 
-      expect(callsOf(kit, 'getQuestionnairesByUser')).toEqual([]);
-      expect(callsOf(kit, 'getRespondentView')).toEqual([]);
+      expect(callsOf(kit, 'getOpenCourseQuestionnaire')).toEqual([]);
     }
   });
 
-  test('pending без открытой анкеты — «Продолжить анкету» скрыто, экран открыт, прогресс не читается', async () => {
-    const screenKit = kitOf([course('pending')]);
-    const screen = await openWish(screenKit);
+  test('pending без открытой анкеты — «Продолжить анкету» скрыто, экран открыт', async () => {
+    const screen = await openWish(kitOf([course('pending')]));
 
     expect(screen.view().status).toBe('ready');
     expect(screen.view().data).toMatchObject({ wish: 'pending' });
     expect(screen.view().data).not.toHaveProperty('questionnaireId');
     expect(actionNames(screen)).toEqual([]);
-    expect(callsOf(screenKit, 'getRespondentView')).toEqual([]);
   });
 
-  test('pending, отказ чтения анкет — экран не закрыт, «Продолжить анкету» скрыто', async () => {
+  test('pending, отказ чтения анкеты — экран не закрыт, «Продолжить анкету» скрыто', async () => {
     const kit = kitOf([course('pending')]);
     kit.ucs.answer(
-      GetQuestionnairesByUserUcDef,
-      refuse(
-        CoreErrors.ACCESS_DENIED.make({ rule: 'allowAll', denyMessage: 'Нет' }),
-      ),
+      GetOpenCourseQuestionnaireUcDef,
+      refuse(CoreErrors.SERVER_INTERNAL.make()),
     );
 
     const screen = await openWish(kit);
@@ -318,9 +247,7 @@ describe('желание курса — «Хочу»', () => {
 
 describe('желание курса — «Продолжить анкету»', () => {
   test('pending — переход на «Вопрос» по id анкеты из чтения, без приглашения', async () => {
-    const screen = await openWish(
-      kitOf([course('pending')], [openQuestionnaire()]),
-    );
+    const screen = await openWish(kitOf([course('pending')], OPEN));
 
     const outcome = await screen.act({
       action: 'questionnaire',

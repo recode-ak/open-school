@@ -21,7 +21,6 @@ const definition: WorldDefinition = {
   campaigns: [],
   reviews: [],
   wishes: [],
-  questionnaires: [],
 };
 
 export const MINIMAL_WORLD: RegisteredWorld = {

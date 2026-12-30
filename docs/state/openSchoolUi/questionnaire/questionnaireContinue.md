@@ -4,31 +4,31 @@
 
 Вид: Уведомление (`notification`) · id: `openSchoolUi/questionnaire/questionnaireContinue`
 
-Респондент начал анкету и перестал отвечать: напоминание через сутки и через неделю простоя — ответы сохранены, приглашение на набор только после анкеты.
+Желающий начал анкету и перестал отвечать: напоминание через сутки и через неделю молчания — ответы сохранены, приглашение на набор только после анкеты.
 
 Код: `platform/ui/src/questionnaire/fill-questionnaire/questionnaire-continue.notification.ts`, `frontend/questionnaire/logic/src/fill-questionnaire/questionnaire-continue.ncode.ts`, `frontend/questionnaire/chat/src/fill-questionnaire/questionnaire-continue.view.ts`
 
 ## Получатели
 
-из payload события, поля `respondentId`
+из payload события, поля `userId`
 
 ## Связи
 
 - → Ведёт на экран: [Анкета](questionnaire.md)
-- → Уведомляется событием: [Приглашение продолжить анкету](../../open-school/questionnaire/events.md#questionnaire/continueInvite)
-- → Читает UC: [Курс](../../open-school/course/getCourse.md), [Получить анкету для респондента](../../open-school/questionnaire/getRespondentView.md)
+- → Уведомляется событием: [Пора напомнить об анкете](../../open-school/wish/events.md#wish/reminded)
+- → Читает UC: [Курс](../../open-school/course/getCourse.md), [Мой ответ в круге](../../open-school/questionnaires/getMyAnswer.md) (внешний модуль)
 - ← Включает: [Бот платформы](../../index.md#openSchoolBot)
 
 ## Свойства
 
-- `examples`: course, noCourse
+- `examples`: course, ready, noCourse
 
 ### `data`
 
 | Поле | Тип | Обязательное | Описание |
 |---|---|---|---|
-| `remaining` | integer | да | Сколько вопросов осталось, считая текущий |
-| `course` | string | нет | Название курса владельца анкеты; нет — анкета без курса |
+| `remaining` | integer | да | Сколько вопросов осталось, на которые ещё нет ответа |
+| `course` | string | нет | Название курса анкеты; нет — его не прочитали |
 
 ### `linkLabels`
 

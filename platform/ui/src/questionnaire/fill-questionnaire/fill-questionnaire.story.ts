@@ -7,7 +7,7 @@ export const FillQuestionnaireStoryDef = StoryDef.define({
   name: 'fillQuestionnaire',
   label: 'Заполнение анкеты',
   description:
-    'Респондент принимает приглашение, отвечает на вопросы по одному и получает итог.',
+    'Желающий на курс отвечает на вопросы по одному, нажимает «Готово» и получает итог.',
   hint: 'Ответь на вопросы анкеты, чтобы желание пройти курс закрепилось',
   callers: ['user'],
   goal: 'чтобы записать желание пройти курс',
@@ -31,11 +31,6 @@ export const FillQuestionnaireStoryDef = StoryDef.define({
       label: '⏹ Анкета прервана',
       description: 'Начать заново можно в карточке курса.',
       exits: [QuestionnaireScreenDef.exits.abandoned],
-    },
-    skipped: {
-      label: '⏭️ Анкета пропущена',
-      description: 'Приглашение закрыто.',
-      exits: [QuestionnaireScreenDef.exits.skipped],
     },
   },
 });

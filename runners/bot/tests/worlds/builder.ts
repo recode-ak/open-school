@@ -539,7 +539,6 @@ export function buildWorldState(
     campaigns,
     reviews,
     wishes: def.wishes ?? [],
-    questionnaires: def.questionnaires ?? [],
   };
 
   // Валидация всех инвариантов мира

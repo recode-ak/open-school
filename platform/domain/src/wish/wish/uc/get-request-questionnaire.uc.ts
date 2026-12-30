@@ -1,47 +1,45 @@
 import { GetCoursesIncludingModuleUcDef } from '@o-scl/domain/course/contract';
+import { ListPersonAnswersUcDef } from '@o-scl/domain/questionnaires/contract';
 import {
-  CourseAnswersView,
-  GetCourseAnswersUcDef,
-} from '@o-scl/domain/questionnaire/contract';
-import { GetStreamUcDef, GetStudentUcDef } from '@o-scl/domain/stream/contract';
-import { F, UseCaseDef } from 'dmg-core';
+  GetStreamUcDef,
+  GetStudentUcDef,
+  StreamErrors,
+  StudentErrors,
+} from '@o-scl/domain/stream/contract';
+import { allowAll, F, UseCaseDef } from 'dmg-core';
 import * as v from 'valibot';
+import { CourseAnswersView } from '../../round/course-answers.types';
 import { WishArDef } from '../wish.ar';
-import { WishPolicy } from '../wish.policy';
 
 /**
- * Анкета курса подавшего заявку в идущий поток — ментору потока, пока заявка
- * ждёт решения. Во входе только запись: поток и подавший — из неё (право
- * решает `load` → Policy, D-58); курс — из желаний человека на курс, которые
- * курс признал включающими модуль потока (то же правило, что реализация
- * желания); анкета — поздняя завершённая. Отказ — до чтения желаний, курсов
- * и анкет.
+ * Анкета курса подавшего заявку. Во входе только запись: поток и подавший — из
+ * неё, курс — из желаний человека на курс, которые курс признал включающими
+ * модуль потока (то же правило, что у реализации желания). Законченная анкета в
+ * polis открыта всем, поэтому `allowAll`.
  */
 export const GetRequestQuestionnaireUcDef = UseCaseDef.define({
   name: 'getRequestQuestionnaire',
   label: 'Анкета подавшего заявку',
   description:
-    'Ответы анкеты курса человека, который просится в идущий поток: курс — из желаний человека, включающий модуль потока, анкета — последняя завершённая. Читает ментор потока, пока заявка ждёт решения.',
+    'Ответы анкеты курса человека, который просился в поток: курс — из желаний человека, включающий модуль потока, анкета — последняя законченная. Читает любой.',
   type: 'query',
   aggregate: WishArDef,
   callers: ['user'],
   visible: true,
-  policy: WishPolicy.rules.canReadRequestQuestionnaire,
+  policy: allowAll,
   calls: [
     GetStudentUcDef,
     GetStreamUcDef,
     GetCoursesIncludingModuleUcDef,
-    GetCourseAnswersUcDef,
+    ListPersonAnswersUcDef,
   ],
   input: v.object({ studentId: F.uuid('записи-заявки') }),
   output: v.object({
     userId: F.uuid('подавшего заявку'),
-    questionnaire: v.optional(
-      v.pipe(
-        CourseAnswersView,
-        v.description('Анкета курса подавшего; не заполнял — нет'),
-      ),
+    questionnaire: v.pipe(
+      v.optional(CourseAnswersView),
+      v.description('Анкета курса подавшего; нет — не заполнял'),
     ),
   }),
-  errors: [],
+  errors: [StudentErrors.NOT_FOUND, StreamErrors.NOT_FOUND],
 });

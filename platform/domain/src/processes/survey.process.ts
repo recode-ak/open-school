@@ -1,46 +1,42 @@
 import { ProcessDef } from 'dmg-core';
 import { OpenSchoolActors } from '../open-school.actors';
 import {
-  AbandonUcDef,
-  AnswerUcDef,
-  GoBackUcDef,
-  KeepAnswerUcDef,
-  RemindIdleQuestionnairesJobDef,
-  SkipClarificationUcDef,
-  StartQuestionnaireUcDef,
-} from '../questionnaire/contract';
+  AbandonCourseQuestionnaireUcDef,
+  CreateCourseWishUcDef,
+  FinishCourseQuestionnaireUcDef,
+  RemindCourseQuestionnairesJobDef,
+  SyncCourseRoundsJobDef,
+} from '../wish/contract';
 
-/** Анкета курса. Приглашения в likert-анкету — не здесь: их никто не шлёт. */
+/** Анкета курса. Вопросы и ответы — в polis, желание — в школе. */
 export const SurveyProcessDef = ProcessDef.define({
   name: 'survey',
   label: 'Анкета',
-  description: 'От первого вопроса до заполненной или прерванной анкеты.',
+  description: 'От первого вопроса до законченной или прерванной анкеты.',
   actors: OpenSchoolActors,
-  outcomes: { full: 'Заполнена', dropped: 'Прервана' },
+  outcomes: { full: 'Закончена', dropped: 'Прервана' },
   stages: {
     started: {
       label: 'Получает анкету',
       description:
-        'Программа открывает анкету, как только человек захотел на курс, и заводит ему в polis задачу «Завершить анкету». polis молчит — анкета не начнётся.',
-      who: ['program'],
-      operations: [StartQuestionnaireUcDef],
+        'Человек захотел на курс — программа открывает анкету в polis, и у него появляется задача «Завершить анкету». polis молчит — анкета не начнётся, и желания нет.',
+      who: ['student', 'program'],
+      operations: [CreateCourseWishUcDef],
       next: [{ when: 'анкета открыта', to: 'answering' }],
     },
     answering: {
       label: 'Отвечает на вопросы',
       description:
-        'К прошлому вопросу можно вернуться. Замолчал — программа напомнит через сутки и через неделю; сама анкету не закрывает.',
+        'Каждый ответ сразу записан в polis, к прошлому вопросу можно вернуться. Замолчал — программа напомнит через сутки и через неделю; сама анкету не закрывает.',
       who: ['student', 'program'],
       operations: [
-        AnswerUcDef,
-        KeepAnswerUcDef,
-        SkipClarificationUcDef,
-        GoBackUcDef,
-        AbandonUcDef,
-        RemindIdleQuestionnairesJobDef,
+        FinishCourseQuestionnaireUcDef,
+        AbandonCourseQuestionnaireUcDef,
+        RemindCourseQuestionnairesJobDef,
+        SyncCourseRoundsJobDef,
       ],
       next: [
-        { when: 'ответил на всё', outcome: 'full' },
+        { when: 'ответил на всё и нажал «Готово»', outcome: 'full' },
         { when: 'прервал сам', outcome: 'dropped' },
       ],
     },

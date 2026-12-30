@@ -21,7 +21,6 @@ import {
 } from '@o-scl/domain/projects/contract';
 import {
   AbandonUcDef,
-  AnswerUcDef,
   GetQuestionnairesByUserUcDef,
   QUESTIONNAIRE_TASK_KINDS,
   QuestionnaireModuleDef,
@@ -408,12 +407,11 @@ async function waitReactions(
   return seen.sort();
 }
 
-describe('OpenSchoolApp: события потока и анкет доходят до ER DMG-модуля wish', () => {
+describe('OpenSchoolApp: событие потока доходит до модуля wish', () => {
   let tmp: TempDir;
   let dir: string;
   let bundle: OpenSchoolApp;
-  const CONFIRMED = '44444444-4444-4444-8444-444444444444';
-  const ABANDONED = '55555555-5555-4555-8555-555555555555';
+  const PENDING = '44444444-4444-4444-8444-444444444444';
 
   beforeAll(async () => {
     tmp = TempDir.create('open-school-app-dmg-');
@@ -421,10 +419,7 @@ describe('OpenSchoolApp: события потока и анкет доходя�
     await mkdir(join(dir, 'wish'), { recursive: true });
     await Bun.write(
       join(dir, 'wish', 'wishes.json'),
-      JSON.stringify([
-        pendingWish(CONFIRMED, RESPONDENT),
-        pendingWish(ABANDONED, QUITTER),
-      ]),
+      JSON.stringify([pendingWish(PENDING, RESPONDENT)]),
     );
     await seedCourse(dir);
     bundle = apps.build(makeEnv(dir), {
@@ -438,41 +433,17 @@ describe('OpenSchoolApp: события потока и анкет доходя�
     tmp.dispose();
   });
 
-  test('createStream, answer/abandon анкеты → inviteWishers, confirmWish, abandonWish', async () => {
+  test('createStream → inviteWishers; анкета не закончена — желание прежнее', async () => {
     await createStream(bundle);
 
-    const completed = await startQuestionnaire(bundle, RESPONDENT);
-    const answered = await bundle.apiApp.dispatch(
-      QuestionnaireModuleDef,
-      AnswerUcDef.command({
-        questionnaireId: completed,
-        questionCode: 'q1',
-        answer: 'yes',
-      }),
-      new UserCaller({ ...ACTOR, uuid: RESPONDENT }),
-      testTrace(),
-    );
-    expect(answered.ok).toBe(true);
-
-    const abandoned = await startQuestionnaire(bundle, QUITTER);
-    const interrupted = await bundle.apiApp.dispatch(
-      QuestionnaireModuleDef,
-      AbandonUcDef.command({ questionnaireId: abandoned }),
-      new UserCaller({ ...ACTOR, uuid: QUITTER }),
-      testTrace(),
-    );
-    expect(interrupted.ok).toBe(true);
-
-    const names = ['abandonWish', 'confirmWish', 'inviteWishers'];
-    expect(await waitReactions(dir, names)).toEqual(names);
+    expect(await waitReactions(dir, ['inviteWishers'])).toEqual([
+      'inviteWishers',
+    ]);
 
     const rows = JSON.parse(
       await readFile(join(dir, 'wish', 'wishes.json'), 'utf8'),
     ) as Array<{ uuid: string; status: string }>;
-    expect(rows.map((r) => [r.uuid, r.status]).sort()).toEqual([
-      [CONFIRMED, 'confirmed'],
-      [ABANDONED, 'abandoned'],
-    ]);
+    expect(rows).toMatchObject([{ uuid: PENDING, status: 'pending' }]);
   });
 });
 

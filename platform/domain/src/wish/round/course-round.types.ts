@@ -90,3 +90,11 @@ export type OpenCourseRound = CourseRoundRef & {
   /** С какого мига молчит: последний ответ, а не отвечал — открытие. */
   readonly idleSince: Timestamp;
 };
+
+/**
+ * Перенесена ли анкета из прежнего модуля. Знает тот, кто выводит id кругов; дат
+ * и отметок о переносе ответ не ждёт.
+ */
+export type IsMovedRound = (
+  round: Pick<OpenCourseRound, 'roundId' | 'askedId'>,
+) => boolean;

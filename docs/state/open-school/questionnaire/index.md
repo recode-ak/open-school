@@ -13,7 +13,6 @@
 ## Связи
 
 - → Зависит от: [Участник Open School](../member/index.md), [Полис (open-polis)](../polis/index.md) (внешний модуль), [Проекты (open-polis)](../projects/index.md) (внешний модуль)
-- ← Зависит от: [Желания](../wish/index.md)
 
 ## Состав
 
@@ -53,5 +52,5 @@
 
 | Узел | Описание | Свойства | Связи | Код |
 |---|---|---|---|---|
-| <a id="remindIdleQuestionnaires"></a>Напоминания о незавершённых анкетах `open-school/questionnaire/remindIdleQuestionnaires` | Раз в 5 минут обходит обычные анкеты в работе без ответа: через сутки и через неделю простоя приглашает продолжить. Анкету не закрывает. |  | → Публикует: [Приглашение продолжить анкету](events.md#questionnaire/continueInvite)<br>→ Работает с агрегатом: [Анкета](questionnaire.md)<br>← Выполняет: [Отвечает на вопросы](../survey/index.md#answering) | `platform/domain/src/questionnaire/questionnaire/job/remind-idle-questionnaires.job.ts`, `backend/questionnaire/src/questionnaire/job/remind-idle-questionnaires.job.ts` |
+| <a id="remindIdleQuestionnaires"></a>Напоминания о незавершённых анкетах `open-school/questionnaire/remindIdleQuestionnaires` | Раз в 5 минут обходит обычные анкеты в работе без ответа: через сутки и через неделю простоя приглашает продолжить. Анкету не закрывает. |  | → Публикует: [Приглашение продолжить анкету](events.md#questionnaire/continueInvite)<br>→ Работает с агрегатом: [Анкета](questionnaire.md) | `platform/domain/src/questionnaire/questionnaire/job/remind-idle-questionnaires.job.ts`, `backend/questionnaire/src/questionnaire/job/remind-idle-questionnaires.job.ts` |
 | <a id="syncQuestionnaireTasks"></a>Сверить задачи «Завершить анкету» `open-school/questionnaire/syncQuestionnaireTasks` | Раз в час приводит задачи «Завершить анкету» в polis к начатым анкетам: заводит недостающую, закрывает задачи анкет, которые уже завершены или прерваны. Людям об этом не сообщает. |  | → Вызывает UC: [Закрыть задачу приложения](../projects/closeAppTask.md) (внешний модуль), [Открытые задачи приложения](../projects/listAppTasks.md) (внешний модуль), [Сверить задачи приложения](../projects/syncAppTasks.md) (внешний модуль)<br>→ Работает с агрегатом: [Анкета](questionnaire.md) | `platform/domain/src/questionnaire/questionnaire/job/sync-questionnaire-tasks.job.ts`, `backend/questionnaire/src/questionnaire/job/sync-questionnaire-tasks.job.ts` |

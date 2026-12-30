@@ -33,7 +33,6 @@ export type {
 } from './profile-windows.types';
 export { ProgramTitle } from './program-title';
 export { ProgressBar } from './progress-bar';
-export { QuestionnaireProgress } from './questionnaire-progress';
 export { ReviewCardOf, ReviewFeed } from './review-card';
 export type {
   OccasionStream,

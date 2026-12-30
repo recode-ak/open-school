@@ -2,7 +2,7 @@
 
 # Запустить анкету по приглашению
 
-Вид: UC (`useCase`) · id: `open-school/questionnaire/startByInvite` · открыт человеку
+Вид: UC (`useCase`) · id: `open-school/questionnaire/startByInvite`
 
 Запускает приглашённую анкету; вопрос читается через getRespondentView. События не публикует: started — только при создании.
 
@@ -12,7 +12,6 @@
 
 - → Отказывает ошибкой: [Анкета не найдена](errors.md#questionnaire/QUESTIONNAIRE_NOT_FOUND), [Анкета не в статусе invited, невозможно запустить или отказаться](errors.md#questionnaire/QUESTIONNAIRE_NOT_INVITED)
 - → Работает с агрегатом: [Анкета](questionnaire.md)
-- ← Вызывает UC: [▶️ Начать](../../openSchoolUi/questionnaire/questionnaire.md#accept)
 
 ## Свойства
 

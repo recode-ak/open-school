@@ -4,10 +4,10 @@ import {
   GetCourseEnrollmentUcDef,
 } from '@o-scl/domain/course/contract';
 import {
-  QuestionnaireEvents,
-  QuestionnaireModuleDef,
-  StartQuestionnaireUcDef,
-} from '@o-scl/domain/questionnaire/contract';
+  GetRoundUcDef,
+  QuestionnairesModuleDef,
+  RoundNoticeEvents,
+} from '@o-scl/domain/questionnaires/contract';
 import { CreateCourseWishUcDef, type WishState } from '@o-scl/domain/wish';
 import { type Identified, ok, UserCaller } from 'dmg-core';
 import { ModuleFacades } from 'dmg-core/app';
@@ -20,17 +20,16 @@ import {
   useTempDir,
 } from 'dmg-core/testing';
 import { WishJsonRepo } from './infra';
-import { wishDeps } from './wish.fixture';
+import { COURSE, PERSON, ROUND, round } from './wish/course-anketa.fixture';
+import { SCHOOL, wishDeps } from './wish.fixture';
 import { createWishModule } from './wish.module';
 
 // Smoke модуля (D-127): модуль собран на настоящем json-репозитории во
 // временном каталоге и пишет на диск — одна команда через `dispatch`, одна
-// доставка события через `subscribe`. Job у модуля нет, `runJob` не
-// проверяется. Сценарии UC и ER — в их тестах. Фасады курсов и анкет —
-// `StubFacade` по Def (ARC-06): за ними чужие модули.
+// доставка события через `subscribe`. Сценарии UC, ER и заданий — в их тестах.
+// Фасады курсов и анкет — `StubFacade` по Def (ARC-06): за ними чужие модули.
 
-const ACTOR: Identified = { uuid: crypto.randomUUID() };
-const COURSE = crypto.randomUUID();
+const ACTOR: Identified = { uuid: PERSON };
 const T0 = Date.UTC(2026, 0, 1, 10);
 
 const dir = useTempDir('wish-module-');
@@ -47,14 +46,14 @@ function makeModule() {
         startModuleId: '11111111-1111-4111-8111-111111111111',
       }),
   );
-  const questionnaire = new StubFacade(QuestionnaireModuleDef).answer(
-    StartQuestionnaireUcDef,
-    () => ok({ questionnaireId: crypto.randomUUID() }),
+  const polis = new StubFacade(QuestionnairesModuleDef).answer(
+    GetRoundUcDef,
+    () => ok(round({ by: 'all', at: T0 })),
   );
   const module = createWishModule(
     wishDeps({
       app: { ...app, bus },
-      facades: new ModuleFacades([course, questionnaire]),
+      facades: new ModuleFacades([course, polis]),
       wishes: new WishJsonRepo(wishesFile()),
     }),
   );
@@ -83,31 +82,25 @@ describe('createWishModule', () => {
     ]);
   });
 
-  it('subscribe: questionnaire.completed на шине — желание на диске подтверждено', async () => {
+  it('subscribe: весть «круг закрыт» на шине — желание на диске подтверждено', async () => {
     const pending: WishState = {
       uuid: crypto.randomUUID(),
       userId: ACTOR.uuid,
       target: { kind: 'course', courseId: COURSE },
       status: 'pending',
-      createdAt: T0,
-      updatedAt: T0,
-      version: 0,
+      ...{ roundId: ROUND, createdAt: T0, updatedAt: T0, version: 0 },
     };
     await Bun.write(wishesFile(), JSON.stringify([pending]));
     const { module, bus } = makeModule();
     const off = module.subscribe();
 
-    const questionnaireId = crypto.randomUUID();
     bus.publish({
-      ...QuestionnaireEvents.completed.make({
-        questionnaireId,
-        respondentId: ACTOR.uuid,
-        kind: 'standard',
-        ownerInfo: { courseId: COURSE },
+      ...RoundNoticeEvents.closed.make({
+        ...{ app: 'open-school', roundId: ROUND, polisId: SCHOOL },
       }),
       eventId: crypto.randomUUID(),
       occurredAt: T0 + 1000,
-      aggregateId: questionnaireId,
+      aggregateId: ROUND,
       cause: { kind: 'request', requestId: 'r-1' },
       correlationId: 'c-1',
     });

@@ -2,7 +2,7 @@
 
 # Моя открытая анкета курса
 
-Вид: UC (`useCase`) · id: `open-school/wish/getOpenCourseQuestionnaire`
+Вид: UC (`useCase`) · id: `open-school/wish/getOpenCourseQuestionnaire` · открыт человеку
 
 Анкета курса, которую человек начал и не закончил, и сколько в ней осталось. Находит и перенесённую в polis.
 
@@ -12,6 +12,7 @@
 
 - → Вызывает UC: [Ход открытых кругов](../questionnaires/listRoundProgress.md) (внешний модуль)
 - → Работает с агрегатом: [Желание](wish.md)
+- ← Читает UC: [Желание пройти курс](../../openSchoolUi/courses/courseWish.md)
 
 ## Свойства
 

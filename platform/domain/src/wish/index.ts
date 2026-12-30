@@ -2,8 +2,6 @@
 export * from './contract';
 export * from './round';
 export * from './state';
-export { AbandonWishErDef } from './wish/er/abandon-wish.er';
-export { ConfirmWishErDef } from './wish/er/confirm-wish.er';
 export { FulfillWishErDef } from './wish/er/fulfill-wish.er';
 export { InviteWishersErDef } from './wish/er/invite-wishers.er';
 export { SettleCourseWishErDef } from './wish/er/settle-course-wish.er';
@@ -19,7 +17,6 @@ export { WishPairErrors } from './wish/wish.errors';
 export * from './wish/wish.policy';
 export * from './wish/wish.rules';
 export type { FulfillmentTargets } from './wish/wish.types';
-export { WishQuestionnaireOwner } from './wish/wish-questionnaire-owner';
 export { WishModuleDef } from './wish.module';
 export { WishFulfillmentDcs } from './wish-fulfillment.dcs';
 export type {
