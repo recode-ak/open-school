@@ -15,6 +15,7 @@ import {
   TEST_NOW,
   testAppContext,
 } from 'dmg-core/testing';
+import { wishDeps } from '../../wish.fixture';
 import { WishRepoFake } from '../wish.repo.fake';
 import { WishFromNextChoiceEr } from './wish-from-next-choice.er';
 
@@ -58,7 +59,7 @@ beforeEach(() => {
 function makeEr() {
   const facades = new ModuleFacades([course]);
   return new WishFromNextChoiceEr(
-    { app: ctx.app, facades, wishes },
+    wishDeps({ app: ctx.app, facades, wishes }),
     WishModuleDef,
   );
 }

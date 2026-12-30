@@ -39,7 +39,7 @@ const moved = (reviews: OldReview[], windows = [WINDOW], now = EXPORTED_AT) =>
 const only = (reviews: OldReview[]) => {
   const { rounds, refusals } = moved(reviews);
   expect(refusals).toEqual([]);
-  return rounds[0];
+  return rounds[0]?.round;
 };
 
 describe('WindowRounds', () => {
@@ -63,6 +63,58 @@ describe('WindowRounds', () => {
     expect(round?.expiresAt).toBe(WINDOW.expiresAt);
     expect(round?.answers).toHaveLength(1);
     expect(round?.answers[0]?.finishedAt).toBe(day(4));
+  });
+
+  it('слова — в порядке листа, а не дней; закончен днём последнего', () => {
+    const second = person('второй соученик');
+    const window = { ...WINDOW, participants: [MATE, second] };
+    const { rounds } = moved(
+      [
+        oldReview('а', window, {
+          ...{ ...ABOUT_MATE, recipientId: second, createdAt: day(2) },
+        }),
+        oldReview('б', window, { ...ABOUT_MATE, createdAt: day(3) }),
+        oldReview('в', window, { ...ABOUT_MENTOR, createdAt: day(4) }),
+      ],
+      [window],
+    );
+    const [answer] = rounds[0]?.round.answers ?? [];
+
+    expect(answer?.said.map(({ personId }) => personId)).toEqual([
+      ...[MENTOR, MATE, second],
+    ]);
+    expect(answer?.finishedAt).toBe(day(4));
+  });
+
+  it('соученик в окне назван дважды — отказ: polis такой круг не примет', () => {
+    const window = { ...WINDOW, participants: [MATE, MATE] };
+    const { rounds, refusals } = moved([], [window]);
+
+    expect(rounds).toEqual([]);
+    expect(refusals.map(({ id }) => id)).toEqual([WINDOW.uuid]);
+    expect(refusals[0]?.why).toStartWith('polis не примет: ');
+  });
+
+  it('отзыв другого потока, чем его окно, — отказ', () => {
+    const scopeId = person('другой поток');
+    const review = oldReview('а', WINDOW, { ...ABOUT_ME, scopeId });
+
+    expect(moved([review])).toEqual({
+      rounds: [],
+      refusals: [{ id: review.uuid, why: 'поток отзыва не тот, что у окна' }],
+    });
+  });
+
+  it('отзыв написан после конца окна — отказ', () => {
+    const late = { ...ABOUT_ME, createdAt: WINDOW.expiresAt + 1 };
+    const { refusals } = moved([oldReview('а', WINDOW, late)]);
+
+    expect(refusals).toEqual([
+      {
+        id: WINDOW.uuid,
+        why: 'polis не примет: конец круга раньше, чем «Готово»',
+      },
+    ]);
   });
 
   it('день отзыва — когда написан, а не когда поправлен', () => {

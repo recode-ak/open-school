@@ -6,6 +6,7 @@ export { AbandonWishErDef } from './wish/er/abandon-wish.er';
 export { ConfirmWishErDef } from './wish/er/confirm-wish.er';
 export { FulfillWishErDef } from './wish/er/fulfill-wish.er';
 export { InviteWishersErDef } from './wish/er/invite-wishers.er';
+export { SettleCourseWishErDef } from './wish/er/settle-course-wish.er';
 export { WishFromNextChoiceErDef } from './wish/er/wish-from-next-choice.er';
 export * from './wish/pools/course-pool';
 export { CancelWishUcDef } from './wish/uc/cancel-wish.uc';

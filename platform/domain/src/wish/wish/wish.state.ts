@@ -56,6 +56,20 @@ export const WishState = v.object({
       'Желание создано выбором «что дальше» выпускника этого потока; нет — выражено самим',
     ),
   ),
+  roundId: v.pipe(
+    v.optional(F.uuid('круга анкеты в polis')),
+    v.description(
+      'Каким кругом polis задана анкета; нет — анкеты не было или она начата до переноса в polis',
+    ),
+  ),
+  remindedAt: v.pipe(
+    v.optional(F.timestamp('напоминания через сутки')),
+    v.description('Когда напомнили об анкете через сутки молчания'),
+  ),
+  remindedAgainAt: v.pipe(
+    v.optional(F.timestamp('напоминания через неделю')),
+    v.description('Когда напомнили об анкете через неделю молчания'),
+  ),
 });
 
 export type WishState = v.InferOutput<typeof WishState>;

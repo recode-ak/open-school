@@ -26,6 +26,7 @@ import {
   TEST_TRACE,
   testAppContext,
 } from 'dmg-core/testing';
+import { wishDeps } from '../../wish.fixture';
 import { WishRepoFake } from '../wish.repo.fake';
 import { CreateCourseWishUc } from './create-course-wish.uc';
 
@@ -72,7 +73,10 @@ const received = (facade: { readonly received: readonly StubCall[] }) =>
 function makeUc() {
   const { app } = testAppContext();
   const facades = new ModuleFacades([course, questionnaire]);
-  return new CreateCourseWishUc({ app, facades, wishes }, WishModuleDef);
+  return new CreateCourseWishUc(
+    wishDeps({ app, facades, wishes }),
+    WishModuleDef,
+  );
 }
 
 /**

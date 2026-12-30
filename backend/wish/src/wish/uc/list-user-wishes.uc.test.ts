@@ -3,6 +3,7 @@ import { WishModuleDef, type WishState } from '@o-scl/domain/wish';
 import { type Identified, UserCaller } from 'dmg-core';
 import { ModuleFacades } from 'dmg-core/app';
 import { expectOk, TEST_TRACE, testAppContext } from 'dmg-core/testing';
+import { wishDeps } from '../../wish.fixture';
 import { WishRepoFake } from '../wish.repo.fake';
 import { ListUserWishesUc } from './list-user-wishes.uc';
 
@@ -19,7 +20,7 @@ beforeEach(() => {
 function makeUc() {
   const { app } = testAppContext();
   return new ListUserWishesUc(
-    { app, facades: new ModuleFacades(), wishes },
+    wishDeps({ app, facades: new ModuleFacades(), wishes }),
     WishModuleDef,
   );
 }

@@ -12,12 +12,12 @@
  * Перенос берёт только закрытые окна: открытое, как и запись, которой polis не
  * примет, — отказ списком, и файла нет. Код 0 — файл собран. В выводе — числа, id
  * и имена полей; в файле — id людей и их слова: права 600, в репо и наружу не
- * выносить, удалить в день переноса, когда сверка сошлась.
+ * выносить, удалить в день переноса, когда сверка сошлась. Запуск убили — рядом
+ * остался `<файл>.part` с теми же словами: его уберёт повтор или рука.
  *
  * ⚠️ Живые данные — только с «да» Нурболата, бот остановлен. Образец файла —
  * `rounds-move/rounds.example.json`, люди в нём вымышлены.
  */
-import { writeFile } from 'node:fs/promises';
 import {
   CourseRoundIds,
   ReviewRoundIds,
@@ -26,6 +26,7 @@ import {
 import { DerivedPolisIds } from '@o-scl/be-stream';
 import { RoundsMoveCallLine } from './rounds-move/args';
 import { OldRecordFiles } from './rounds-move/old-records';
+import { PrivateFile } from './rounds-move/private-file';
 import { RoundsExport } from './rounds-move/rounds-export';
 import type {
   RoundPlaces,
@@ -93,7 +94,7 @@ export class RoundsMoveRun {
       return 1;
     }
     const text = `${JSON.stringify(made.file, null, 1)}\n`;
-    await writeFile(this.file, text, { flag: 'wx', mode: 0o600 });
+    await new PrivateFile(this.file).write(text);
     for (const line of made.report()) io.log(line);
     io.log(`Файл: ${this.file}, права 600`);
     return 0;

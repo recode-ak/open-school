@@ -13,6 +13,7 @@ import {
   TEST_NOW,
   testAppContext,
 } from 'dmg-core/testing';
+import { wishDeps } from '../../wish.fixture';
 import { WishRepoFake } from '../wish.repo.fake';
 import { AbandonWishEr } from './abandon-wish.er';
 
@@ -31,7 +32,7 @@ beforeEach(() => {
 
 function makeEr() {
   return new AbandonWishEr(
-    { app: ctx.app, facades: new ModuleFacades([]), wishes },
+    wishDeps({ app: ctx.app, facades: new ModuleFacades([]), wishes }),
     WishModuleDef,
   );
 }
@@ -139,7 +140,7 @@ describe('AbandonWishEr', () => {
       },
     }) as WishRepoFake;
     const er = new AbandonWishEr(
-      { app: ctx.app, facades: new ModuleFacades([]), wishes: spy },
+      wishDeps({ app: ctx.app, facades: new ModuleFacades([]), wishes: spy }),
       WishModuleDef,
     );
 

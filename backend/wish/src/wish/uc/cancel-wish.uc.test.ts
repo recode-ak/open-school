@@ -13,6 +13,7 @@ import {
   TEST_TRACE,
   testAppContext,
 } from 'dmg-core/testing';
+import { wishDeps } from '../../wish.fixture';
 import { WishRepoFake } from '../wish.repo.fake';
 import { CancelWishUc } from './cancel-wish.uc';
 
@@ -37,7 +38,7 @@ beforeEach(() => {
 function makeUc() {
   const { app } = testAppContext();
   return new CancelWishUc(
-    { app, facades: new ModuleFacades(), wishes },
+    wishDeps({ app, facades: new ModuleFacades(), wishes }),
     WishModuleDef,
   );
 }

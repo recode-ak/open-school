@@ -4,6 +4,7 @@ import {
   SaveAnswerUcDef,
 } from '@o-scl/domain/questionnaires/contract';
 import * as v from 'valibot';
+import { RoundTimes } from './round-times';
 import type {
   MovedAnswer,
   MovedClosed,
@@ -25,13 +26,17 @@ type About = {
 
 /**
  * Круг для файла переноса. Вопросы и ответы проходят те же схемы, что у живых
- * команд polis: чего не примет `openRound` или `saveAnswer`, того в файле нет.
+ * команд polis: чего не примет `openRound`, `saveAnswer` или сверка времён его
+ * скрипта, того в файле нет.
  */
 export class RoundDraft {
   /** Поля, которых polis не примет; пусто — годен. */
   readonly issues: readonly string[];
 
-  constructor(private readonly about: About) {
+  constructor(
+    private readonly about: About,
+    now: number,
+  ) {
     const { input, answers } = about;
     const round = v.safeParse(OpenRoundUcDef.input, input);
     this.issues = [
@@ -39,6 +44,7 @@ export class RoundDraft {
       ...answers.flatMap(({ askedId, said }) =>
         said.flatMap((each) => RoundDraft.issuesOf(askedId, each)),
       ),
+      ...new RoundTimes(about, now).problems,
     ];
   }
 

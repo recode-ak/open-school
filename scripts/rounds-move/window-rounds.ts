@@ -72,7 +72,10 @@ export class WindowRounds {
     const placed: Placed[] = [];
     for (const review of this.reviewsOf(window)) {
       const place = WindowRounds.placeOf(review, input);
-      if (!place) {
+      if (review.scopeId !== window.scopeId) {
+        const why = 'поток отзыва не тот, что у окна';
+        refusals.push({ id: review.uuid, why });
+      } else if (!place) {
         const why = 'автор или адресат отзыва не из его окна';
         refusals.push({ id: review.uuid, why });
       } else if (
@@ -83,12 +86,14 @@ export class WindowRounds {
     }
     const answers = WindowRounds.answersOf(input, placed);
     const closed = WindowRounds.closedOf(input, answers, expiresAt);
-    const draft = new RoundDraft({ input, openedAt, closed, answers });
+    const about = { input, openedAt, closed, answers };
+    const draft = new RoundDraft(about, this.now);
     if (draft.issues.length > 0) {
       const why = `polis не примет: ${draft.issues.join(', ')}`;
       refusals.push({ id, why });
     }
-    return { refusals, rounds: refusals.length > 0 ? [] : [draft.round] };
+    const { round } = draft;
+    return { refusals, rounds: refusals.length > 0 ? [] : [{ id, round }] };
   }
 
   /** Вход строит тот же класс, что у новых кругов. */
@@ -117,7 +122,7 @@ export class WindowRounds {
     }).input();
   }
 
-  /** По дню; день один — по id: порядок в файле от прежнего не зависит. */
+  /** По дню, затем по id: «вторым о том же» всегда назван один и тот же. */
   private reviewsOf({ uuid }: OldWindow): readonly OldReview[] {
     return this.records.reviews
       .filter(({ campaignId }) => campaignId === uuid)
@@ -145,16 +150,22 @@ export class WindowRounds {
     };
   }
 
+  /** Слова — по листу: часть за частью, человек за человеком, как в polis. */
   private static answersOf(
     { asked }: OpenInput,
     placed: readonly Placed[],
   ): MovedAnswer[] {
-    return asked.flatMap(({ askedId }) => {
-      const said = placed
-        .filter((place) => place.askedId === askedId)
-        .map((place) => place.said);
-      const last = said.at(-1);
-      return last ? [{ askedId, said, finishedAt: last.at }] : [];
+    return asked.flatMap(({ askedId, people = {} }) => {
+      const said = Object.entries(people).flatMap(([part, about]) =>
+        about.flatMap(({ personId }) =>
+          placed
+            .filter((place) => place.askedId === askedId)
+            .map((place) => place.said)
+            .filter((it) => it.part === part && it.personId === personId),
+        ),
+      );
+      const finishedAt = Math.max(...said.map(({ at }) => at));
+      return said.length > 0 ? [{ askedId, said, finishedAt }] : [];
     });
   }
 

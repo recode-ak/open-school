@@ -59,6 +59,7 @@ describe('OpenSchoolAgentManifest: открытые чтения', () => {
     ).toEqual([
       'getCompletionHolds',
       'listStreams',
+      'getOpenCourseQuestionnaire',
       'getPolis',
       'getParticipants',
       'listPersonParticipations',
@@ -83,6 +84,8 @@ describe('OpenSchoolAgentManifest: открытые чтения', () => {
       'listWeeks',
       'getMyAnswer',
       'getRound',
+      'listRounds',
+      'listPersonAnswers',
     ]);
     expect(open.size).toBe(55);
   });

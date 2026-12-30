@@ -10,6 +10,7 @@
 
 - → Отказывает ошибкой: [Об этом не спрашивали](errors.md#answer/ANSWER_NOT_ASKED) (внешний модуль)
 - → Работает с агрегатом: [Ответ](answer.md) (внешний модуль)
+- ← Вызывает UC: [Прервать анкету курса](../wish/abandonCourseQuestionnaire.md), [Закончить анкету курса](../wish/finishCourseQuestionnaire.md)
 
 ## Свойства
 

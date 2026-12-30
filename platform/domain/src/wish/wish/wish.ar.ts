@@ -10,6 +10,14 @@ import {
   type Timestamp,
   type TransitionOf,
 } from 'dmg-core';
+import {
+  COURSE_REMIND_AFTER_MS,
+  COURSE_REMIND_AGAIN_AFTER_MS,
+} from '../round/course-round.const';
+import type {
+  CourseRoundOutcome,
+  CourseRoundRef,
+} from '../round/course-round.types';
 import { findCoursePool } from './pools/course-pool';
 import { WishErrors, WishPairErrors } from './wish.errors';
 import { WishEvents } from './wish.events';
@@ -119,7 +127,12 @@ export type CreateCourseWish = {
   readonly uuid: string;
   readonly userId: string;
   readonly courseId: string;
+  /** Круг анкеты в polis; нет — анкеты у курса нет. */
+  readonly roundId?: string | undefined;
 };
+
+/** Какое напоминание об анкете пора послать; имя — его отметка в state. */
+type DueReminder = 'remindedAt' | 'remindedAgainAt';
 
 /** Вход создания желания на модуль: статус — `expressed`, решает Ar. */
 export type CreateModuleWish = {
@@ -165,13 +178,14 @@ export class WishAr extends Aggregate<typeof WishArDef> {
     input: CreateCourseWish,
     at: Timestamp,
   ): Result<WishAr, never> {
-    const { uuid, userId, courseId } = input;
+    const { uuid, userId, courseId, roundId } = input;
     return ok(
       new WishAr({
         ...WishAr.newState(uuid, at),
         userId,
         target: { kind: 'course', courseId },
         status: findCoursePool(courseId) ? 'pending' : 'expressed',
+        ...(roundId !== undefined && { roundId }),
       }),
     );
   }
@@ -283,6 +297,30 @@ export class WishAr extends Aggregate<typeof WishArDef> {
   }
 
   /**
+   * Ждёт ли желание эту анкету. Круг записан — только его. Не записан (анкету
+   * начали до переноса) — любой этого человека на этот курс, кроме кончившегося
+   * раньше, чем желание выразили: тот был о прошлой попытке.
+   */
+  awaitsRound(round: CourseRoundRef): boolean {
+    const { personId, courseId, roundId, closedAt } = round;
+    if (!this.canConfirm() || !this.isOwnedBy(personId)) return false;
+    if (!this.isFor({ kind: 'course', courseId })) return false;
+    const mine = this.state.roundId;
+    if (mine !== undefined) return mine === roundId;
+    return closedAt === undefined || !this.isExpressedAfter(closedAt);
+  }
+
+  /** Круг, конца которого желание ждёт; ждать нечего или круг не записан — `undefined`. */
+  awaitedRoundId(): string | undefined {
+    return this.canConfirm() ? this.state.roundId : undefined;
+  }
+
+  /** Пора ли напомнить об анкете, которая молчит с `idleSince`. */
+  needsReminder(at: Timestamp, idleSince: Timestamp): boolean {
+    return this.dueReminder(at, idleSince) !== undefined;
+  }
+
+  /**
    * О чём спросить модуль курсов при зачислении: реализуемое желание —
    * о своей цели (курс или модуль), остальные — ни о чём. Выводится из
    * state; батч по желаниям собирает `WishFulfillmentDcs`.
@@ -378,14 +416,19 @@ export class WishAr extends Aggregate<typeof WishArDef> {
 
   /**
    * Подтверждает желание: pending → confirmed (анкета завершена),
-   * событие `confirmed`.
+   * событие `confirmed`. `roundId` — какой круг закончен: по нему потом читают
+   * ответы.
    */
-  confirm(at: Timestamp): Result<void, RejectOf<typeof WishArDef, 'confirm'>> {
+  confirm(
+    at: Timestamp,
+    roundId?: string,
+  ): Result<void, RejectOf<typeof WishArDef, 'confirm'>> {
     // Анкетная ветка — только у курса (пулы анкет курсовые): `confirmed`
     // адресует менторов курса, у module-желания подтверждать нечего.
     const courseId = this.confirmableCourseId();
     if (courseId === undefined) return NOT_CONFIRMABLE.err();
     return this.transition('confirm', at, (draft, emit) => {
+      if (roundId !== undefined) draft.roundId = roundId;
       emit(WishEvents.confirmed.make({ userId: draft.userId, courseId }));
       return ok();
     });
@@ -394,6 +437,40 @@ export class WishAr extends Aggregate<typeof WishArDef> {
   /** Помечает желание брошенным: pending → abandoned (анкета брошена). */
   abandon(at: Timestamp): Result<void, RejectOf<typeof WishArDef, 'abandon'>> {
     return this.transition('abandon', at, () => ok());
+  }
+
+  /** Анкета в polis кончилась: закончена — подтвердить, прервана — бросить. */
+  settle(
+    { end, roundId }: Pick<CourseRoundOutcome, 'end' | 'roundId'>,
+    at: Timestamp,
+  ): Result<void, RejectOf<typeof WishArDef, 'confirm' | 'abandon'>> {
+    return end === 'finished' ? this.confirm(at, roundId) : this.abandon(at);
+  }
+
+  /**
+   * Напоминает об анкете `askedId`, которая молчит с `idleSince`: отметка и
+   * событие `reminded`. Рано, уже напомнили или анкету не ждут — Ok без записи.
+   */
+  remind(
+    at: Timestamp,
+    {
+      askedId,
+      idleSince,
+    }: { readonly askedId: string; readonly idleSince: Timestamp },
+  ): Result<void, never> {
+    const due = this.dueReminder(at, idleSince);
+    const courseId = this.confirmableCourseId();
+    if (due === undefined || courseId === undefined) return ok();
+    return this.change(at, (draft, emit) => {
+      const { userId } = draft;
+      draft[due] = at;
+      emit(
+        WishEvents.reminded.make({
+          ...{ userId, courseId, questionnaireId: askedId },
+        }),
+      );
+      return ok();
+    });
   }
 
   /** Отменяет желание: expressed | confirmed → cancelled. */
@@ -443,6 +520,27 @@ export class WishAr extends Aggregate<typeof WishArDef> {
   private confirmableCourseId(): string | undefined {
     const { target } = this.state;
     return target.kind === 'course' ? target.courseId : undefined;
+  }
+
+  /**
+   * Ступени — от старшей: неделя, затем сутки. Отметка раньше `idleSince` — о
+   * прошлом молчании: человек с тех пор ответил, счёт заново.
+   */
+  private dueReminder(
+    at: Timestamp,
+    idleSince: Timestamp,
+  ): DueReminder | undefined {
+    if (!this.canConfirm()) return undefined;
+    const isTold = (step: DueReminder) =>
+      (this.state[step] ?? Number.NEGATIVE_INFINITY) >= idleSince;
+    const idle = at - idleSince;
+    if (idle >= COURSE_REMIND_AGAIN_AFTER_MS) {
+      return isTold('remindedAgainAt') ? undefined : 'remindedAgainAt';
+    }
+    if (idle >= COURSE_REMIND_AFTER_MS) {
+      return isTold('remindedAt') ? undefined : 'remindedAt';
+    }
+    return undefined;
   }
 
   private can(op: WishTransition): boolean {

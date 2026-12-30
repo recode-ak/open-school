@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'bun:test';
-import { stat } from 'node:fs/promises';
+import { readdir, stat } from 'node:fs/promises';
 import { SCHOOL_APP } from '@o-scl/domain/projects/contract';
 import {
   CloseRoundUcDef,
@@ -67,6 +67,7 @@ describe('rounds-move export', () => {
       'Окон: 4 — написали все: 1, вышел срок: 3; пустых: 1',
       'Отзывов: 6',
       'Анкет: 6 — законченных: 3, прерванных: 2, идущих: 1',
+      'Ответов в анкетах: 31, в файле — 31',
       'Окон, чей id сменился: 4',
       'Снято ответов на скрытые вопросы: 0',
       `Файл: ${file}, права 600`,
@@ -97,6 +98,7 @@ describe('rounds-move export', () => {
 
     expect(again.code).toBe(1);
     expect(again.err).toContain('EEXIST');
+    expect(await readdir(dir().path)).not.toContain('rounds.json.part');
     expect(await Bun.file(file).text()).toBe(before);
   });
 
@@ -117,13 +119,28 @@ describe('rounds-move export', () => {
     expect({ code, out }).toEqual({ code: 1, out: '' });
     expect(await Bun.file(file).exists()).toBe(false);
     expect(err.split('\n').map((line) => line.split(' — ').at(-1))).toEqual([
-      'Не переносится записей: 4. Файл не собран',
+      'Не переносится записей: 5. Файл не собран',
       'запись не читается: kind',
       'запись не читается: ownerInfo.courseId',
       'окно ещё открыто',
-      'этот id круга у двух записей',
+      ...['один круг на две записи', 'один круг на две записи'],
     ]);
-    expect(err).toContain(open.uuid);
+    // Оператор ищет прежние записи: id нового круга ему ничего не скажет
+    for (const { uuid } of [open, twin, ...windows.slice(1, 2)]) {
+      expect(err).toContain(uuid);
+    }
+  });
+
+  it('битый файл — отказ с путём: слов из него в выводе нет', async () => {
+    await put(sample());
+    const path = dir().file(OldRecordFiles.REVIEWS);
+    await Bun.write(path, '[{ "text": секрет }]');
+    const { code, err } = await run();
+
+    expect({ code, err }).toEqual({
+      code: 1,
+      err: `файл не разобран: ${path}`,
+    });
   });
 
   it('прежнего файла нет — отказ, а не пустая выгрузка', async () => {

@@ -12,14 +12,23 @@ export { ConfirmWishErDef } from './wish/er/confirm-wish.er';
 export { FulfillWishErDef } from './wish/er/fulfill-wish.er';
 export { InviteWishersErDef } from './wish/er/invite-wishers.er';
 export { WishFromNextChoiceErDef } from './wish/er/wish-from-next-choice.er';
+/** Кто: тесты сборки (`runners/assembly`). Зачем: прогнать задания анкеты курса. */
+export { RemindCourseQuestionnairesJobDef } from './wish/job/remind-course-questionnaires.job';
+export { SyncCourseRoundsJobDef } from './wish/job/sync-course-rounds.job';
 /** Кто: тесты `scripts/rounds-move`. Зачем: вопросы курсов — в образец файла переноса. */
 export { findCoursePool } from './wish/pools/course-pool';
+/** Кто: экран анкеты курса, `dmg-core call`. Зачем: «Прервать». */
+export { AbandonCourseQuestionnaireUcDef } from './wish/uc/abandon-course-questionnaire.uc';
 /** Кто: stories бота (каталог курсов), `dmg-core call`. Зачем: отмена желания. */
 export { CancelWishUcDef } from './wish/uc/cancel-wish.uc';
 /** Кто: stories бота, `dmg-core call`. Зачем: фиксация желания пройти курс. */
 export { CreateCourseWishUcDef } from './wish/uc/create-course-wish.uc';
 /** Кто: stories бота, `dmg-core call`. Зачем: фиксация желания пройти модуль. */
 export { CreateModuleWishUcDef } from './wish/uc/create-module-wish.uc';
+/** Кто: экран анкеты курса, `dmg-core call`. Зачем: «Готово». */
+export { FinishCourseQuestionnaireUcDef } from './wish/uc/finish-course-questionnaire.uc';
+/** Кто: экран курса, `dmg-core call`. Зачем: «Продолжить». */
+export { GetOpenCourseQuestionnaireUcDef } from './wish/uc/get-open-course-questionnaire.uc';
 /** Кто: вклад и экран заявки UI потоков. Зачем: ментор читает анкету подавшего заявку. */
 export { GetRequestQuestionnaireUcDef } from './wish/uc/get-request-questionnaire.uc';
 /** Кто: stories бота, `dmg-core call`. Зачем: список желаний пользователя. */

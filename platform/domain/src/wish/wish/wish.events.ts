@@ -16,6 +16,7 @@ const addressee = {
  * События агрегата `wish`.
  *
  * - `confirmed` порождает переход `WishAr.confirm`.
+ * - `reminded` порождает `WishAr.remind`.
  * - `invited` строит ER invite-wishers (`WishEvents.invited.make`): решение
  *   «пригласить» — сопоставление потока с целью через фасад курсов и
  *   адресация через фасад пользователей, состояние желания не меняется.
@@ -51,6 +52,16 @@ export const WishEvents = EventDef.define('wish.wish', {
     payload: v.object({
       userId,
       courseId: F.uuid('курса, на который подтверждено желание'),
+    }),
+  },
+  reminded: {
+    label: 'Пора напомнить об анкете',
+    description:
+      'Желающий начал анкету курса и молчит сутки, затем неделю: ему пора предложить её продолжить — не больше двух раз на одно молчание.',
+    payload: v.object({
+      userId,
+      courseId: F.uuid('курса, на который анкета'),
+      questionnaireId: F.uuid('анкеты: строки спрошенного в круге polis'),
     }),
   },
 });

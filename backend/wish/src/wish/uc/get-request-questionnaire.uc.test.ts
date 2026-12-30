@@ -27,6 +27,7 @@ import {
   TEST_TRACE,
   testAppContext,
 } from 'dmg-core/testing';
+import { wishDeps } from '../../wish.fixture';
 import { WishRepoFake } from '../wish.repo.fake';
 import { GetRequestQuestionnaireUc } from './get-request-questionnaire.uc';
 
@@ -149,7 +150,7 @@ const ask = (uuid = MENTOR) => {
   const { app } = testAppContext();
   const facades = new ModuleFacades([streams, courses, questionnaires]);
   return new GetRequestQuestionnaireUc(
-    { app, facades, wishes },
+    wishDeps({ app, facades, wishes }),
     WishModuleDef,
   ).handle(
     { studentId: STUDENT },

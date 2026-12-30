@@ -13,7 +13,7 @@
 ## Связи
 
 - → Зависит от: [Проекты (open-polis)](../projects/index.md) (внешний модуль)
-- ← Зависит от: [Взаимные проверки](../peer-review/index.md), [Потоки](../stream/index.md)
+- ← Зависит от: [Взаимные проверки](../peer-review/index.md), [Потоки](../stream/index.md), [Желания](../wish/index.md)
 
 ## Состав
 
