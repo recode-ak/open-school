@@ -16,7 +16,8 @@
     "@o-scl/kernel": "workspace:*",
     "@o-scl/ui": "workspace:*",
     "dmg-core": "catalog:",
-    "dmg-ui": "catalog:"
+    "dmg-ui": "catalog:",
+    "valibot": "^1.5.0"
   },
   "exports": {
     ".": "./src/index.ts",
