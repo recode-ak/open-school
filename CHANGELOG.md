@@ -8,7 +8,7 @@
 переименовывается в `## [X.Y.Z] — YYYY-MM-DD` (наличие секции проверяет
 `scripts/release.sh`). Группировка: Added / Changed / Fixed / Migration.
 
-## [Готовится]
+## [0.43.1] — 2026-12-30
 
 ### Fixed
 
