@@ -155,6 +155,17 @@ describe('WishFromNextChoiceEr — выбор', () => {
 });
 
 describe('WishFromNextChoiceEr — сбой и повтор', () => {
+  // `fulfillWish` сравнивает момент зачисления с `createdAt`: зачисление после
+  // выбора закроет желание, даже если дойдёт до реакции позже его создания.
+  it('событие дошло поздно — желание создано моментом выбора, а не часами', async () => {
+    ctx.setNow(TEST_NOW + 60_000);
+
+    expectOk(await makeEr().handle(chosen('wants_repeat')));
+
+    const [wish] = await wishes.findByUser(USER);
+    expect(wish?.snapshot().createdAt).toBe(TEST_NOW);
+  });
+
   it('курс не ответил — ошибка реакции, ничего не записано', async () => {
     course.answer(GetModulePlaceUcDef, () => CoreErrors.SERVER_INTERNAL.err());
 

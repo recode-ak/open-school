@@ -39,7 +39,7 @@ export class WishFromNextChoiceEr extends ReactionFromDef<Def, WishDeps> {
     const { userId, streamId, moduleId, preference } = event.payload;
     const { wishes } = this.resolve;
     const choice = new WishNextChoiceDcs(
-      { userId, streamId, moduleId, preference },
+      { userId, streamId, moduleId, preference, at: event.occurredAt },
       await wishes.findByUser(userId),
     );
     const place = choice.needsPlace()
