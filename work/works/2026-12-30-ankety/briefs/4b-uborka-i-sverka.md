@@ -148,12 +148,12 @@ polis отвечает дольше 5 с → транспорт молчит е�
 Подписчик один — `review-window-closed.notification.ts`; 4а переводит его на `RoundMarkEvents.missed`. Проверить поиском, затем снять: событие, `TaskMarkAr.expire`, реакцию `tellExpiredTask` (домен и `backend/task`), строки в обоих `task.module.ts` и `task/index.ts`, тесты, проверки в `open-school-app.student.test.ts` и `open-school-bot-task-cards.test.ts`, строку в `platform/domain/docs/task.md`.
 
 - `tellExpiredTask` слушает `TaskNoticeEvents.settled`. Сама весть остаётся: её слушает `openCompletableTask` в `stream`.
-- Поле `expiredAt` в `TaskMarkState` **оставить** необязательным: оно лежит в живом `task/marks.json`, а снятое сотрётся при первой записи отметки. Прежний код (`v0.43.1`) по нему решает, говорил ли уже. Снять вместе с прежними файлами — D-DEBT-81.
+- Поле `expiredAt` в `TaskMarkState` **оставить** необязательным: оно лежит в живом `task/marks.json`, а снятое сотрётся при первой записи отметки. Прежний код (`v0.43.1`) по нему решает, говорил ли уже. Снять вместе с прежними файлами — D-DEBT-82.
 - **Случай:** срок дела вышел → у школы ни события, ни отметки, дело закрыто; о круге — одно `missed` (красный: два сообщения об одном окне).
 
 ## 7. Листы
 
-`platform/domain/docs/{peer-review,task}.md`, `platform/ui/docs/peer-review.md`, `docs/product/about/product.md` (строка peer-review), `docs/guides/ops/data.md` (строка `data/peer-review/`), `docs/state` — `docs:gen`. В `docs/roadmap/debt/code.md` — снять пункты об удалённых файлах, в `debt/tests.md` и `discussion.md` (DISC-OS-8, DISC-OS-55) — сверить слова «кампания» и «окно» с кругами. `expiredAt` записан в D-DEBT-81; прежние файлы дописывает туда фаза 6.
+`platform/domain/docs/{peer-review,task}.md`, `platform/ui/docs/peer-review.md`, `docs/product/about/product.md` (строка peer-review), `docs/guides/ops/data.md` (строка `data/peer-review/`), `docs/state` — `docs:gen`. В `docs/roadmap/debt/code.md` — снять пункты об удалённых файлах, в `debt/tests.md` и `discussion.md` (DISC-OS-8, DISC-OS-55) — сверить слова «кампания» и «окно» с кругами. `expiredAt` записан в D-DEBT-82; прежние файлы дописывает туда фаза 6.
 
 ## 8. Решения и опасное
 
@@ -165,7 +165,7 @@ polis отвечает дольше 5 с → транспорт молчит е�
 | 2 | Чем агент читает отзывы | два школьных чтения; polis напрямую — нет. Без отзывов агент потеряет US-6 и US-8 проб |
 | 3 | Просить ли `imported` в строке `listRounds` | нет: хватает памяти до перезапуска. Цена — один `getRound` на перенесённый круг после каждого запуска, и только неделю |
 | 4 | `SyncCourseRoundsJob` при молчании тоже отдаёт `failed: 0`: `resync` чист, желание ждёт часового прогона | чинит автор фазы 2 вместе с правками ревью |
-| 5 | `expiredAt` в отметках задач | оставить до закрытия релиза, D-DEBT-81 |
+| 5 | `expiredAt` в отметках задач | оставить до закрытия релиза, D-DEBT-82 |
 
 **Опасное:** удаление идёт по коду, `data/` не трогаем; снятая строка `DATA_FILES` не должна потянуть за собой удаление файла ни в одном скрипте.
 
