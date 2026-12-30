@@ -16,6 +16,7 @@ import {
 import type {
   CourseRoundOutcome,
   CourseRoundRef,
+  UnrecordedRound,
 } from '../round/course-round.types';
 import { WishErrors, WishPairErrors } from './wish.errors';
 import { WishEvents } from './wish.events';
@@ -278,6 +279,18 @@ export class WishAr extends Aggregate<typeof WishArDef> {
   /** Круг, конца которого желание ждёт; ждать нечего или круг не записан — `undefined`. */
   awaitedRoundId(): string | undefined {
     return this.canConfirm() ? this.state.roundId : undefined;
+  }
+
+  /**
+   * Чью анкету и с какого дня искать в polis: желание её ждёт, а круг не записан —
+   * начали до переноса или откат стёр поле. Иначе искать нечего — `undefined`.
+   */
+  unrecordedRound(): UnrecordedRound | undefined {
+    const { userId: personId, roundId, createdAt: since } = this.state;
+    const courseId = this.confirmableCourseId();
+    return this.canConfirm() && courseId !== undefined && roundId === undefined
+      ? { personId, courseId, since }
+      : undefined;
   }
 
   /** Пора ли напомнить об анкете, которая молчит с `idleSince`. */

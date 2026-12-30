@@ -8,7 +8,7 @@ import { COURSE_ROUND_OCCASION } from './course-round.const';
 /**
  * DQS: сказанное о человеке (`listPersonAnswers`) → последняя законченная анкета
  * одного из курсов. Только читает. Порядок — polis: новые сверху; брошенных
- * анкет и черновиков там нет.
+ * анкет и черновиков там нет, а стёртая есть — без ответов и с днём.
  *
  * @see ./course-answers.dqs.test.ts
  */
@@ -26,6 +26,7 @@ export class CourseAnswersDqs {
         courseId: found.occasion.key,
         completedAt: found.finishedAt,
         answers: found.said.map(CourseAnswersDqs.answerOf),
+        ...(found.erasedAt !== undefined && { erasedAt: found.erasedAt }),
       }
     );
   }

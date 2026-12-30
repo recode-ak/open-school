@@ -295,6 +295,16 @@ describe('WishAr: круг анкеты в polis', () => {
     expect(waiting().awaitsRound({ ...round, ...over })).toBe(expected);
   });
 
+  it('круг не записан — чью анкету и с какого дня искать; записан — искать нечего', () => {
+    expect(waiting().unrecordedRound()).toEqual({
+      ...{ personId: USER, courseId: target.courseId, since: T0 },
+    });
+    expect(waiting({ roundId: ROUND }).unrecordedRound()).toBeUndefined();
+    expect(
+      WishAr.restore(stored('confirmed')).unrecordedRound(),
+    ).toBeUndefined();
+  });
+
   it('не ждущее анкету не ждёт и круга', () => {
     const wish = WishAr.restore(stored('confirmed', { roundId: ROUND }));
 

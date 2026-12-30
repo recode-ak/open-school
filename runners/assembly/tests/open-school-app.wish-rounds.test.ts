@@ -275,6 +275,12 @@ class World {
     return this.ask(WishModuleDef, command, by);
   }
 
+  /** «Готово», оборванное посередине: анкета закончена, желание не тронуто. */
+  async finishOnly(askedId: string): Promise<void> {
+    const command = FinishAnswerUcDef.command({ askedId });
+    expectOk(await this.ask(QuestionnairesModuleDef, command, PERSON));
+  }
+
   abandon(questionnaireId: string, by = PERSON) {
     const command = AbandonCourseQuestionnaireUcDef.command({
       questionnaireId,
@@ -603,6 +609,28 @@ describe('OpenSchoolApp: анкета желающего, обрыв связи 
 
     expect(await world.wishes()).toEqual([{ status: 'abandoned', roundId }]);
   });
+
+  test.each([
+    ['«Готово»', 'confirmed'],
+    ['«Прервать»', 'abandoned'],
+  ] as const)(
+    'анкету начали до переноса или желание забыло круг при откате: %s оборвалось, весть потеряна — решает сверка',
+    async (press, status) => {
+      await start(true, waiting());
+      const moved = CourseRoundIds.moved(testUuid('прежняя анкета'));
+      await world.openMoved(moved);
+      if (press === '«Готово»') {
+        await world.say(moved.askedId);
+        await world.finishOnly(moved.askedId);
+      } else await world.closeOnly(moved.roundId);
+      expect(await world.wishes()).toMatchObject([{ status: 'pending' }]);
+
+      await world.run(SyncCourseRoundsJobDef);
+
+      expect(await world.wishes()).toMatchObject([{ status }]);
+      expect(world.events).toEqual(status === 'confirmed' ? ['confirmed'] : []);
+    },
+  );
 
   test('ответ на «Готово» потерян — повтор закрепляет', async () => {
     await start(true);

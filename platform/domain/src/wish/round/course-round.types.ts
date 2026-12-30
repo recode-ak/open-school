@@ -65,6 +65,11 @@ export type CourseRoundRef = {
   readonly closedAt?: Timestamp | undefined;
 };
 
+/** Анкета, круг которой в желании не записан: чья она и с какого дня желание её ждёт. */
+export type UnrecordedRound = Pick<CourseRoundRef, 'personId' | 'courseId'> & {
+  readonly since: Timestamp;
+};
+
 export type CourseRoundOutcome = CourseRoundRef & {
   readonly end: CourseRoundEnd;
 };

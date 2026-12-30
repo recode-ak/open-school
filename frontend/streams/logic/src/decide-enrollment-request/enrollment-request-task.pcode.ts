@@ -38,7 +38,7 @@ type Plug = typeof EnrollmentRequestTaskPlugDef;
  * поток и заявка показа, у «Отклонить» — причина из поля. Анкета подавшего
  * (`getRequestQuestionnaire` желаний) — сведения рядом с
  * задачей, только на экране: есть — строка «📝 Анкета курса заполнена» и
- * переход «📝 Анкета» на ответы; нет или отказ чтения — карточка без
+ * переход «📝 Анкета» на ответы; ответы стёр — строка об этом без перехода; нет или отказ чтения — карточка без
  * них (отказ сведений — не «задачи нет» и не дефект, D-OS-19), молчит сервис —
  * бросок. На уведомлении
  * анкета не читается: строка и варианты ему не нужны.
@@ -102,16 +102,19 @@ export class EnrollmentRequestTaskPlugCode extends PlugCode<Plug> {
       );
     }
     const people = await People.readOrNone(read, [userId]);
-    const questionnaire =
-      host === 'screen' &&
-      (await this.questionnaireOf(read, studentId)) !== undefined;
+    const found =
+      host === 'screen'
+        ? await this.questionnaireOf(read, studentId)
+        : undefined;
+    const isErased = found?.erasedAt !== undefined;
     return {
       data: {
         streamId,
         studentId,
         name: people.nameOf(userId) ?? NO_NAME,
         streamTitle: stream.value.title,
-        questionnaire,
+        questionnaire: found !== undefined && !isErased,
+        questionnaireErased: isErased,
       },
       take: { who: userId, since: request.requestedAt },
     };

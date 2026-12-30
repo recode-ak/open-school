@@ -12,8 +12,8 @@ type Screen = typeof RequestQuestionnaireScreenDef;
  * Код анкеты подавшего заявку: ответы — `getRequestQuestionnaire` (желания),
  * её отказ — отказ экрана. Имя — одно
  * `getUsersByIds` (нет профиля или отказ — «Студент», как у вклада заявки);
- * анкета есть — курс `getCourse` (отказ — без названия) и `shown`, нет —
- * `none`.
+ * анкета есть — курс `getCourse` (отказ — без названия) и `shown`, ответы
+ * стёрты — `erased` с днём, анкеты нет — `none`.
  *
  * @see ./request-questionnaire.scode.test.ts
  */
@@ -33,10 +33,17 @@ export class RequestQuestionnaireScreenCode extends ScreenCode<Screen> {
     const course = await read(GetCourseUcDef, {
       courseId: questionnaire.courseId,
     });
-    return ok({
-      state: 'shown',
+    const whose = {
       name,
       ...(course.ok && { courseTitle: course.value.title }),
+    };
+    const { erasedAt } = questionnaire;
+    if (erasedAt !== undefined) {
+      return ok({ state: 'erased', ...whose, erasedAt });
+    }
+    return ok({
+      state: 'shown',
+      ...whose,
       completedAt: questionnaire.completedAt,
       answers: questionnaire.answers,
     });
