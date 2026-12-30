@@ -40,6 +40,25 @@ export type {
   SilentStream,
   StreamMember,
 } from './review-card.types';
+export { ReviewCardOfAnswer } from './review-card-answer';
+export type { PersonAnswer } from './review-card-answer.types';
+export { ReviewCardFeed } from './review-card-feed';
+export type {
+  ReviewAnswersRead,
+  ReviewsAbout,
+  ReviewsCount,
+  ShownAnswer,
+} from './review-card-feed.types';
+export { ReviewCardRounds } from './review-card-rounds';
+export type {
+  ReviewRoundsRead,
+  ReviewsPresence,
+} from './review-card-rounds.types';
+export { ReviewCardStreams } from './review-card-streams';
+export type {
+  LatestStreams,
+  ReviewStream,
+} from './review-card-streams.types';
 export { ROW_LABEL_LIMIT, RowLabel } from './row-label';
 export { ServiceSilent } from './service-silent';
 export { Silence } from './silence';

@@ -107,6 +107,7 @@
         "@o-scl/ui": "workspace:*",
         "dmg-core": "catalog:",
         "dmg-ui": "catalog:",
+        "valibot": "^1.5.0",
       },
     },
     "frontend/courses/chat": {
