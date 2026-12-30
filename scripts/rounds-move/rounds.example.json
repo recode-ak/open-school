@@ -1,0 +1,2565 @@
+{
+  "rounds": [
+    {
+      "roundId": "e349865c-635c-8005-a624-5c4e6efb6f1b",
+      "polisId": "08bc321d-ed26-882b-bd97-58b90b5d558b",
+      "occasion": {
+        "kind": "study-ended",
+        "key": "44bde3b0-106d-4b69-a513-734acaaab45e",
+        "label": "Учёба закончена"
+      },
+      "refs": {
+        "streamId": "9dc82890-486e-431b-bced-4b855e6de76f",
+        "subjectId": "44bde3b0-106d-4b69-a513-734acaaab45e",
+        "mentorId": "aff454dd-c709-47bf-b5cf-a047434fd228",
+        "subjectOutcome": "completed_passed",
+        "moduleOutcome": "advanced"
+      },
+      "sheets": [
+        {
+          "code": "mentor",
+          "parts": [
+            {
+              "code": "student",
+              "about": "people",
+              "questions": [
+                {
+                  "code": "text",
+                  "text": "Отзыв о студенте",
+                  "kind": "words"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "code": "student",
+          "parts": [
+            {
+              "code": "mentor",
+              "about": "people",
+              "questions": [
+                {
+                  "code": "text",
+                  "text": "Отзыв о менторе",
+                  "kind": "words"
+                }
+              ]
+            },
+            {
+              "code": "classmates",
+              "about": "people",
+              "questions": [
+                {
+                  "code": "text",
+                  "text": "Отзыв о соученике",
+                  "kind": "words"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "asked": [
+        {
+          "askedId": "7d1257fd-dc52-81af-abb2-e1b13daf6811",
+          "personId": "aff454dd-c709-47bf-b5cf-a047434fd228",
+          "sheet": "mentor",
+          "people": {
+            "student": [
+              {
+                "personId": "44bde3b0-106d-4b69-a513-734acaaab45e",
+                "as": {
+                  "code": "student",
+                  "label": "студент"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "askedId": "1252122a-4045-8ea4-bfab-928c70c5d74f",
+          "personId": "44bde3b0-106d-4b69-a513-734acaaab45e",
+          "sheet": "student",
+          "people": {
+            "mentor": [
+              {
+                "personId": "aff454dd-c709-47bf-b5cf-a047434fd228",
+                "as": {
+                  "code": "mentor",
+                  "label": "ментор"
+                }
+              }
+            ],
+            "classmates": [
+              {
+                "personId": "2e17a250-f045-4478-aaf6-6003a2db78f0",
+                "as": {
+                  "code": "classmate",
+                  "label": "соученик"
+                }
+              },
+              {
+                "personId": "efcd0910-eed6-4d74-b301-843c1c441688",
+                "as": {
+                  "code": "classmate",
+                  "label": "соученик"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "expiresAt": 1791540000000,
+      "app": "open-school",
+      "openedAt": 1790935200000,
+      "closed": {
+        "by": "all",
+        "at": 1791108000000
+      },
+      "answers": [
+        {
+          "askedId": "7d1257fd-dc52-81af-abb2-e1b13daf6811",
+          "said": [
+            {
+              "part": "student",
+              "personId": "44bde3b0-106d-4b69-a513-734acaaab45e",
+              "question": "text",
+              "said": {
+                "words": "Объясняет терпеливо и всегда находит пример. Объясняет терпеливо и всегда находит пример. Объясняет терпеливо и всегда находит пример. Объясняет терпеливо и всегда находит пример. Объясняет терпеливо и всегда находит пример. Объясняет терпеливо и всегда находит пример. Объясняет терпеливо и всегда находит пример. Объясняет терпеливо и всегда находит пример. Объясняет терпеливо и всегда находит пример. Объясняет терпеливо и всегда находит пример. Объясняет терпеливо и всегда находит пример. Объясняет терпеливо и всегда находит пример. Объясняет терпеливо и всегда находит пример. Объясняет терпеливо и всегда находит пример. Объясняет терпеливо и всегда находит пример. Объясняет терпеливо и всегда находит пример. Объясняет терпеливо и всегда находит пример. Объясняет терпеливо и всегда находит пример. Объясняет терпеливо и всегда находит пример. Объясняет терпеливо и всегда находит пример. Объясняет терпеливо и всегда находит пример. Объясняет терпеливо и всегда находит пример. Объясняет терпеливо и всегда находит пример. Объясняет терпеливо и всегда находит пример. Объясняет терпеливо и всегда находит пример. Объясняет терпеливо и всегда находит пример. Объясняет терпеливо и всегда находит пример. Объясняет терпеливо и всегда находит пример. Объясняет терпеливо и всегда находит пример. Объясняет терпеливо и всегда находит пример. Объясняет терпеливо и всегда находит пример. Объясняет терпеливо и всегда находит пример. Объясняет терпеливо и всегда находит пример. Объясняет терпеливо и всегда находит пример. Объясняет терпеливо и всегда находит пример. Объясняет терпеливо и всегда находит пример. Объясняет терпеливо и всегда находит пример. Объясняет терпеливо и всегда находит пример. Объясняет терпеливо и всегда находит пример. Объясняет терпеливо и всегда находит пример. Объясняет терпеливо и всегда находит пример. Объясняет терпеливо и всегда находит пример. Объясняет терпеливо и всегда находит пример. Объясняет терпеливо и всегда находит пример. Объясняет терпеливо и всегда находит пример. Объясняет терпеливо и всегда находит пример. Объясняет терпеливо и всегда находит пример. Объясняет терпеливо и всегда находит пример. Объясняет терпеливо и всегда находит пример. Объясняет терпеливо и всегда находит пример. Объясняет терпеливо и всегда находит пример. Объясняет терпеливо и всегда находит пример. Объясняет терпеливо и всегда находит пример. Объясняет терпеливо и всегда находит пример. Объясняет терпеливо и всегда находит пример. Объясняет терпеливо и всегда находит пример. Объясняет терпеливо и всегда находит пример. Объясняет терпеливо и всегда находит пример. Объясняет терпеливо и всегда находит пример. Объясняет терпеливо и всегда находит пример. Объясняет терпеливо и всегда находит пример. Объясняет терпеливо и всегда находит пример. Объясняет терпеливо и всегда находит пример. Объясняет терпеливо и всегда находит пример. Объясняет терпеливо и всегда находит пример. Объясняет терпеливо и всегда находит пример. Объясняет терпеливо и всегда находит пример. Объясняет терпеливо и всегда находит пример. Объясняет терпеливо и всегда находит пример. Объясняет терпеливо и всегда находит пример. Объясняет терпеливо и всегда находит пример. Объясняет терпеливо и всегда находит пример. Объясняет терпеливо и всегда находит пример. Объясняет терпеливо и всегда находит пример. Объясняет терпеливо и всегда находит пример. Объясняет терпеливо и всегда находит пример. Объясняет терпеливо и всегда находит пример. Объясняет терпеливо и всегда наход!"
+              },
+              "at": 1790953200000
+            }
+          ],
+          "finishedAt": 1790953200000
+        },
+        {
+          "askedId": "1252122a-4045-8ea4-bfab-928c70c5d74f",
+          "said": [
+            {
+              "part": "mentor",
+              "personId": "aff454dd-c709-47bf-b5cf-a047434fd228",
+              "question": "text",
+              "said": {
+                "words": "Отвечал в тот же день.\nСпасибо за терпение!"
+              },
+              "at": 1791021600000
+            },
+            {
+              "part": "classmates",
+              "personId": "2e17a250-f045-4478-aaf6-6003a2db78f0",
+              "question": "text",
+              "said": {
+                "words": "Отзыв: о соученице"
+              },
+              "at": 1791025200000
+            },
+            {
+              "part": "classmates",
+              "personId": "efcd0910-eed6-4d74-b301-843c1c441688",
+              "question": "text",
+              "said": {
+                "words": "Отзыв: о соученике"
+              },
+              "at": 1791108000000
+            }
+          ],
+          "finishedAt": 1791108000000
+        }
+      ]
+    },
+    {
+      "roundId": "0c87f264-124e-8864-be3b-cdd0756d42cf",
+      "polisId": "08bc321d-ed26-882b-bd97-58b90b5d558b",
+      "occasion": {
+        "kind": "study-ended",
+        "key": "2e17a250-f045-4478-aaf6-6003a2db78f0",
+        "label": "Учёба закончена"
+      },
+      "refs": {
+        "streamId": "9dc82890-486e-431b-bced-4b855e6de76f",
+        "subjectId": "2e17a250-f045-4478-aaf6-6003a2db78f0",
+        "mentorId": "aff454dd-c709-47bf-b5cf-a047434fd228",
+        "subjectOutcome": "completed_not_passed"
+      },
+      "sheets": [
+        {
+          "code": "mentor",
+          "parts": [
+            {
+              "code": "student",
+              "about": "people",
+              "questions": [
+                {
+                  "code": "text",
+                  "text": "Отзыв о студенте",
+                  "kind": "words"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "code": "student",
+          "parts": [
+            {
+              "code": "mentor",
+              "about": "people",
+              "questions": [
+                {
+                  "code": "text",
+                  "text": "Отзыв о менторе",
+                  "kind": "words"
+                }
+              ]
+            },
+            {
+              "code": "classmates",
+              "about": "people",
+              "questions": [
+                {
+                  "code": "text",
+                  "text": "Отзыв о соученике",
+                  "kind": "words"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "asked": [
+        {
+          "askedId": "6fdcd354-1dfc-8adf-bf68-f2f33319c18e",
+          "personId": "aff454dd-c709-47bf-b5cf-a047434fd228",
+          "sheet": "mentor",
+          "people": {
+            "student": [
+              {
+                "personId": "2e17a250-f045-4478-aaf6-6003a2db78f0",
+                "as": {
+                  "code": "student",
+                  "label": "студент"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "askedId": "475f599d-03a5-8253-a172-8265b27f86f8",
+          "personId": "2e17a250-f045-4478-aaf6-6003a2db78f0",
+          "sheet": "student",
+          "people": {
+            "mentor": [
+              {
+                "personId": "aff454dd-c709-47bf-b5cf-a047434fd228",
+                "as": {
+                  "code": "mentor",
+                  "label": "ментор"
+                }
+              }
+            ],
+            "classmates": [
+              {
+                "personId": "44bde3b0-106d-4b69-a513-734acaaab45e",
+                "as": {
+                  "code": "classmate",
+                  "label": "соученик"
+                }
+              },
+              {
+                "personId": "efcd0910-eed6-4d74-b301-843c1c441688",
+                "as": {
+                  "code": "classmate",
+                  "label": "соученик"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "expiresAt": 1792317600000,
+      "app": "open-school",
+      "openedAt": 1791712800000,
+      "closed": {
+        "by": "expired",
+        "at": 1792317600000
+      },
+      "answers": [
+        {
+          "askedId": "475f599d-03a5-8253-a172-8265b27f86f8",
+          "said": [
+            {
+              "part": "classmates",
+              "personId": "efcd0910-eed6-4d74-b301-843c1c441688",
+              "question": "text",
+              "said": {
+                "words": "Отзыв: только один"
+              },
+              "at": 1791885600000
+            }
+          ],
+          "finishedAt": 1791885600000
+        }
+      ]
+    },
+    {
+      "roundId": "88c26b6c-2a46-8205-9b55-3f89b0bb8a06",
+      "polisId": "08bc321d-ed26-882b-bd97-58b90b5d558b",
+      "occasion": {
+        "kind": "study-left",
+        "key": "c27afba8-a7fe-4d2c-ba78-e44daf98284f",
+        "label": "Уход из потока"
+      },
+      "refs": {
+        "streamId": "9dc82890-486e-431b-bced-4b855e6de76f",
+        "subjectId": "c27afba8-a7fe-4d2c-ba78-e44daf98284f",
+        "mentorId": "aff454dd-c709-47bf-b5cf-a047434fd228",
+        "subjectOutcome": "dropped",
+        "leftBy": "self"
+      },
+      "sheets": [
+        {
+          "code": "mentor",
+          "parts": [
+            {
+              "code": "student",
+              "about": "people",
+              "questions": [
+                {
+                  "code": "text",
+                  "text": "Отзыв о студенте",
+                  "kind": "words"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "code": "student",
+          "parts": [
+            {
+              "code": "mentor",
+              "about": "people",
+              "questions": [
+                {
+                  "code": "text",
+                  "text": "Отзыв о менторе",
+                  "kind": "words"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "asked": [
+        {
+          "askedId": "2110ec6d-50ae-8d18-b6f1-5c32f5ba7486",
+          "personId": "aff454dd-c709-47bf-b5cf-a047434fd228",
+          "sheet": "mentor",
+          "people": {
+            "student": [
+              {
+                "personId": "c27afba8-a7fe-4d2c-ba78-e44daf98284f",
+                "as": {
+                  "code": "student",
+                  "label": "студент"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "askedId": "67e236f9-0d9b-8bde-945b-05a568f29025",
+          "personId": "c27afba8-a7fe-4d2c-ba78-e44daf98284f",
+          "sheet": "student",
+          "people": {
+            "mentor": [
+              {
+                "personId": "aff454dd-c709-47bf-b5cf-a047434fd228",
+                "as": {
+                  "code": "mentor",
+                  "label": "ментор"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "expiresAt": 1793181600000,
+      "app": "open-school",
+      "openedAt": 1792576800000,
+      "closed": {
+        "by": "expired",
+        "at": 1793181600000
+      },
+      "answers": []
+    },
+    {
+      "roundId": "208b98ba-0083-82e7-9003-51435977dc2f",
+      "polisId": "08bc321d-ed26-882b-bd97-58b90b5d558b",
+      "occasion": {
+        "kind": "study-left",
+        "key": "89347c19-c0f9-4b6c-a808-eca10686e3d2",
+        "label": "Уход из потока"
+      },
+      "refs": {
+        "streamId": "9dc82890-486e-431b-bced-4b855e6de76f",
+        "subjectId": "89347c19-c0f9-4b6c-a808-eca10686e3d2",
+        "mentorId": "aff454dd-c709-47bf-b5cf-a047434fd228",
+        "subjectOutcome": "never_started",
+        "leftBy": "stopped"
+      },
+      "sheets": [
+        {
+          "code": "mentor",
+          "parts": [
+            {
+              "code": "student",
+              "about": "people",
+              "questions": [
+                {
+                  "code": "text",
+                  "text": "Отзыв о студенте",
+                  "kind": "words"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "code": "student",
+          "parts": [
+            {
+              "code": "mentor",
+              "about": "people",
+              "questions": [
+                {
+                  "code": "text",
+                  "text": "Отзыв о менторе",
+                  "kind": "words"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "asked": [
+        {
+          "askedId": "135380fe-c16f-86f5-bc78-40c8d14794b9",
+          "personId": "aff454dd-c709-47bf-b5cf-a047434fd228",
+          "sheet": "mentor",
+          "people": {
+            "student": [
+              {
+                "personId": "89347c19-c0f9-4b6c-a808-eca10686e3d2",
+                "as": {
+                  "code": "student",
+                  "label": "студент"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "askedId": "899afa16-ed3d-8bfa-a40b-b61addded7d8",
+          "personId": "89347c19-c0f9-4b6c-a808-eca10686e3d2",
+          "sheet": "student",
+          "people": {
+            "mentor": [
+              {
+                "personId": "aff454dd-c709-47bf-b5cf-a047434fd228",
+                "as": {
+                  "code": "mentor",
+                  "label": "ментор"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "expiresAt": 1794045600000,
+      "app": "open-school",
+      "openedAt": 1793440800000,
+      "closed": {
+        "by": "expired",
+        "at": 1794045600000
+      },
+      "answers": [
+        {
+          "askedId": "135380fe-c16f-86f5-bc78-40c8d14794b9",
+          "said": [
+            {
+              "part": "student",
+              "personId": "89347c19-c0f9-4b6c-a808-eca10686e3d2",
+              "question": "text",
+              "said": {
+                "words": "Отзыв: о не начинавшем"
+              },
+              "at": 1793527200000
+            }
+          ],
+          "finishedAt": 1793527200000
+        }
+      ]
+    },
+    {
+      "roundId": "d70afab9-b018-8808-bbdf-e9f1e43d6667",
+      "polisId": "7b6823cb-f6ec-4179-af0f-22cbdbe015b7",
+      "occasion": {
+        "kind": "course-wish",
+        "label": "Анкета курса",
+        "key": "29adc3be-873e-47ec-aa30-61f5e6e25d4e"
+      },
+      "refs": {
+        "courseId": "29adc3be-873e-47ec-aa30-61f5e6e25d4e"
+      },
+      "sheets": [
+        {
+          "code": "course",
+          "parts": [
+            {
+              "code": "answers",
+              "about": "self",
+              "questions": [
+                {
+                  "code": "how_found",
+                  "text": "Как ты нашел нас?",
+                  "required": true,
+                  "kind": "choice",
+                  "options": [
+                    {
+                      "code": "friends",
+                      "label": "Через знакомых"
+                    },
+                    {
+                      "code": "instagram",
+                      "label": "Инстаграм"
+                    },
+                    {
+                      "code": "telegram",
+                      "label": "Телеграм"
+                    },
+                    {
+                      "code": "banners",
+                      "label": "Расклеяные баннеры"
+                    },
+                    {
+                      "code": "flyers",
+                      "label": "Раздаваемые флаеры"
+                    },
+                    {
+                      "code": "other",
+                      "label": "Другое",
+                      "clarify": true
+                    }
+                  ],
+                  "max": 6
+                },
+                {
+                  "code": "interest_reason",
+                  "text": "Почему мы заинтересовали тебя?",
+                  "required": true,
+                  "kind": "choice",
+                  "options": [
+                    {
+                      "code": "free",
+                      "label": "Так бесплатно же!"
+                    },
+                    {
+                      "code": "professionals",
+                      "label": "Кажется вы профессионалы"
+                    },
+                    {
+                      "code": "content",
+                      "label": "Понравился контент рекламы и/или сайта"
+                    },
+                    {
+                      "code": "reviews",
+                      "label": "Вдохновили отзывы на сайте"
+                    },
+                    {
+                      "code": "friend_review",
+                      "label": "Личный отзыв от друга"
+                    },
+                    {
+                      "code": "other",
+                      "label": "Другое",
+                      "clarify": true
+                    }
+                  ],
+                  "max": 6
+                },
+                {
+                  "code": "experience",
+                  "text": "Какой у тебя опыт программирования?",
+                  "required": true,
+                  "kind": "choice",
+                  "options": [
+                    {
+                      "code": "beginner",
+                      "label": "Я новичок, хочу начать"
+                    },
+                    {
+                      "code": "tried_alone",
+                      "label": "Я пробовал научиться, но одному сложно"
+                    },
+                    {
+                      "code": "some_knowledge",
+                      "label": "Я кое что знаю и умею, но нужен опытный друг"
+                    },
+                    {
+                      "code": "advanced",
+                      "label": "Я все знаю, здесь потому что интересно посмотреть)"
+                    }
+                  ]
+                },
+                {
+                  "code": "language",
+                  "text": "Какой язык программирования тебе интересен?",
+                  "required": true,
+                  "kind": "choice",
+                  "options": [
+                    {
+                      "code": "js_ts",
+                      "label": "JS/TS — распространнённый язык, является стандартом в web-разработке. Выбери, если хочешь развиваться во frontend, backend или fullstack."
+                    },
+                    {
+                      "code": "python",
+                      "label": "Python — лёгкий, удобный язык, широко используется в data science, машинном обучении, backend-разработке и автоматизации."
+                    },
+                    {
+                      "code": "unsure",
+                      "label": "Пока не знаю / мне всё равно"
+                    }
+                  ]
+                },
+                {
+                  "code": "format",
+                  "text": "Какой формат обучения тебя интересует?",
+                  "required": true,
+                  "kind": "choice",
+                  "options": [
+                    {
+                      "code": "offline",
+                      "label": "Офлайн: я живу в г. Уральск и хочу обучение по максимуму"
+                    },
+                    {
+                      "code": "online_other_city",
+                      "label": "Онлайн: я живу в другом городе, а так бы выбрал офлайн"
+                    },
+                    {
+                      "code": "online_uralsk",
+                      "label": "Онлайн: живу в г. Уральск, но не могу учиться офлайн"
+                    },
+                    {
+                      "code": "online_solo",
+                      "label": "Онлайн: люблю быть сам с собой"
+                    }
+                  ]
+                },
+                {
+                  "code": "goals",
+                  "text": "Определи свой темп и цели",
+                  "required": true,
+                  "kind": "choice",
+                  "options": [
+                    {
+                      "code": "lowcode",
+                      "label": "6–9 месяцев (Low-code / No-code) — хочу быстро начать делать проекты без глубокого погружения в программирование, автоматизировать задачи, создавать простые приложения и сайты-визитки."
+                    },
+                    {
+                      "code": "fullstack",
+                      "label": "12–18 месяцев (Full-разработчик) — готов погружаться глубоко, разбираться в архитектуре, алгоритмах, базах данных и стать востребованным программистом."
+                    },
+                    {
+                      "code": "undecided",
+                      "label": "Пока не определился — хочу начать, а дальше посмотрим по ощущениям."
+                    }
+                  ]
+                },
+                {
+                  "code": "intensity",
+                  "text": "Выбери подходящую интенсивность обучения",
+                  "required": true,
+                  "kind": "choice",
+                  "options": [
+                    {
+                      "code": "base",
+                      "label": "Базовый: Учу теорию дома + 2 раза в неделю по 2 часа занятий с ментором (гибкий график)"
+                    },
+                    {
+                      "code": "intensive",
+                      "label": "Интенсивный: Учусь активно 5 дней в неделю по 4-6 часов в день. Из них 2 часа разбора с ментором (полное погружение)"
+                    }
+                  ]
+                },
+                {
+                  "code": "base_days",
+                  "text": "Какой день недели для тебя предпочтителен?",
+                  "required": true,
+                  "kind": "choice",
+                  "options": [
+                    {
+                      "code": "any",
+                      "label": "Любой день"
+                    },
+                    {
+                      "code": "mon",
+                      "label": "Понедельник"
+                    },
+                    {
+                      "code": "tue",
+                      "label": "Вторник"
+                    },
+                    {
+                      "code": "wed",
+                      "label": "Среда"
+                    },
+                    {
+                      "code": "thu",
+                      "label": "Четверг"
+                    },
+                    {
+                      "code": "fri",
+                      "label": "Пятница"
+                    },
+                    {
+                      "code": "sat",
+                      "label": "Суббота"
+                    }
+                  ],
+                  "max": 7,
+                  "showIf": [
+                    {
+                      "question": "intensity",
+                      "options": ["base"]
+                    }
+                  ]
+                },
+                {
+                  "code": "base_time",
+                  "text": "Какое время занятий для тебя предпочтительно?",
+                  "required": true,
+                  "kind": "choice",
+                  "options": [
+                    {
+                      "code": "any",
+                      "label": "Любое время"
+                    },
+                    {
+                      "code": "before_9",
+                      "label": "До 9 утра"
+                    },
+                    {
+                      "code": "9_11",
+                      "label": "9-11 утра"
+                    },
+                    {
+                      "code": "11_13",
+                      "label": "11-13 дня"
+                    },
+                    {
+                      "code": "14_16",
+                      "label": "14-16 дня"
+                    },
+                    {
+                      "code": "16_18",
+                      "label": "16-18 дня"
+                    },
+                    {
+                      "code": "18_20",
+                      "label": "18-20 вечера"
+                    },
+                    {
+                      "code": "after_20",
+                      "label": "после 20 вечера"
+                    }
+                  ],
+                  "max": 8,
+                  "showIf": [
+                    {
+                      "question": "intensity",
+                      "options": ["base"]
+                    }
+                  ]
+                },
+                {
+                  "code": "intensive_time",
+                  "text": "Какое время занятий для тебя предпочтительно?",
+                  "required": true,
+                  "kind": "choice",
+                  "options": [
+                    {
+                      "code": "any",
+                      "label": "Любое время"
+                    },
+                    {
+                      "code": "before_noon",
+                      "label": "До обеда (9 утра до 13 дня)"
+                    },
+                    {
+                      "code": "after_noon",
+                      "label": "После обеда (14 дня до 18 вечера)"
+                    },
+                    {
+                      "code": "in_the_evening",
+                      "label": "Вечером (после 18 вечера)"
+                    }
+                  ],
+                  "showIf": [
+                    {
+                      "question": "intensity",
+                      "options": ["intensive"]
+                    }
+                  ]
+                },
+                {
+                  "code": "goal_text",
+                  "text": "Расскажи подробнее, чего ты хочешь достичь с помощью наших курсов? Какие у тебя ожидания и цели?",
+                  "required": true,
+                  "kind": "words"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "asked": [
+        {
+          "askedId": "0948e6fe-166e-4fc1-b55f-027b79c6644c",
+          "personId": "f6e5483d-e21a-4286-aceb-8c7281b1752f",
+          "sheet": "course"
+        }
+      ],
+      "app": "open-school",
+      "openedAt": 1794304800000,
+      "closed": {
+        "by": "all",
+        "at": 1794391200000
+      },
+      "answers": [
+        {
+          "askedId": "0948e6fe-166e-4fc1-b55f-027b79c6644c",
+          "said": [
+            {
+              "part": "answers",
+              "question": "how_found",
+              "said": {
+                "options": ["friends", "other"],
+                "clarify": {
+                  "other": "Увидел объявление в библиотеке"
+                }
+              },
+              "at": 1794308400000
+            },
+            {
+              "part": "answers",
+              "question": "interest_reason",
+              "said": {
+                "options": ["free", "professionals"]
+              },
+              "at": 1794312000000
+            },
+            {
+              "part": "answers",
+              "question": "experience",
+              "said": {
+                "options": ["beginner"]
+              },
+              "at": 1794315600000
+            },
+            {
+              "part": "answers",
+              "question": "language",
+              "said": {
+                "options": ["js_ts"]
+              },
+              "at": 1794319200000
+            },
+            {
+              "part": "answers",
+              "question": "format",
+              "said": {
+                "options": ["offline"]
+              },
+              "at": 1794322800000
+            },
+            {
+              "part": "answers",
+              "question": "goals",
+              "said": {
+                "options": ["fullstack"]
+              },
+              "at": 1794326400000
+            },
+            {
+              "part": "answers",
+              "question": "intensity",
+              "said": {
+                "options": ["base"]
+              },
+              "at": 1794330000000
+            },
+            {
+              "part": "answers",
+              "question": "base_days",
+              "said": {
+                "options": ["mon", "wed"]
+              },
+              "at": 1794333600000
+            },
+            {
+              "part": "answers",
+              "question": "base_time",
+              "said": {
+                "options": ["18_20"]
+              },
+              "at": 1794337200000
+            },
+            {
+              "part": "answers",
+              "question": "goal_text",
+              "said": {
+                "words": "Хочу сменить работу.\nНачну с малого."
+              },
+              "at": 1794340800000
+            }
+          ],
+          "finishedAt": 1794391200000
+        }
+      ]
+    },
+    {
+      "roundId": "98bca55b-31a4-83c9-87f3-ef779937b574",
+      "polisId": "7b6823cb-f6ec-4179-af0f-22cbdbe015b7",
+      "occasion": {
+        "kind": "course-wish",
+        "label": "Анкета курса",
+        "key": "29adc3be-873e-47ec-aa30-61f5e6e25d4e"
+      },
+      "refs": {
+        "courseId": "29adc3be-873e-47ec-aa30-61f5e6e25d4e"
+      },
+      "sheets": [
+        {
+          "code": "course",
+          "parts": [
+            {
+              "code": "answers",
+              "about": "self",
+              "questions": [
+                {
+                  "code": "how_found",
+                  "text": "Как ты нашел нас?",
+                  "required": true,
+                  "kind": "choice",
+                  "options": [
+                    {
+                      "code": "friends",
+                      "label": "Через знакомых"
+                    },
+                    {
+                      "code": "instagram",
+                      "label": "Инстаграм"
+                    },
+                    {
+                      "code": "telegram",
+                      "label": "Телеграм"
+                    },
+                    {
+                      "code": "banners",
+                      "label": "Расклеяные баннеры"
+                    },
+                    {
+                      "code": "flyers",
+                      "label": "Раздаваемые флаеры"
+                    },
+                    {
+                      "code": "other",
+                      "label": "Другое",
+                      "clarify": true
+                    }
+                  ],
+                  "max": 6
+                },
+                {
+                  "code": "interest_reason",
+                  "text": "Почему мы заинтересовали тебя?",
+                  "required": true,
+                  "kind": "choice",
+                  "options": [
+                    {
+                      "code": "free",
+                      "label": "Так бесплатно же!"
+                    },
+                    {
+                      "code": "professionals",
+                      "label": "Кажется вы профессионалы"
+                    },
+                    {
+                      "code": "content",
+                      "label": "Понравился контент рекламы и/или сайта"
+                    },
+                    {
+                      "code": "reviews",
+                      "label": "Вдохновили отзывы на сайте"
+                    },
+                    {
+                      "code": "friend_review",
+                      "label": "Личный отзыв от друга"
+                    },
+                    {
+                      "code": "other",
+                      "label": "Другое",
+                      "clarify": true
+                    }
+                  ],
+                  "max": 6
+                },
+                {
+                  "code": "experience",
+                  "text": "Какой у тебя опыт программирования?",
+                  "required": true,
+                  "kind": "choice",
+                  "options": [
+                    {
+                      "code": "beginner",
+                      "label": "Я новичок, хочу начать"
+                    },
+                    {
+                      "code": "tried_alone",
+                      "label": "Я пробовал научиться, но одному сложно"
+                    },
+                    {
+                      "code": "some_knowledge",
+                      "label": "Я кое что знаю и умею, но нужен опытный друг"
+                    },
+                    {
+                      "code": "advanced",
+                      "label": "Я все знаю, здесь потому что интересно посмотреть)"
+                    }
+                  ]
+                },
+                {
+                  "code": "language",
+                  "text": "Какой язык программирования тебе интересен?",
+                  "required": true,
+                  "kind": "choice",
+                  "options": [
+                    {
+                      "code": "js_ts",
+                      "label": "JS/TS — распространнённый язык, является стандартом в web-разработке. Выбери, если хочешь развиваться во frontend, backend или fullstack."
+                    },
+                    {
+                      "code": "python",
+                      "label": "Python — лёгкий, удобный язык, широко используется в data science, машинном обучении, backend-разработке и автоматизации."
+                    },
+                    {
+                      "code": "unsure",
+                      "label": "Пока не знаю / мне всё равно"
+                    }
+                  ]
+                },
+                {
+                  "code": "format",
+                  "text": "Какой формат обучения тебя интересует?",
+                  "required": true,
+                  "kind": "choice",
+                  "options": [
+                    {
+                      "code": "offline",
+                      "label": "Офлайн: я живу в г. Уральск и хочу обучение по максимуму"
+                    },
+                    {
+                      "code": "online_other_city",
+                      "label": "Онлайн: я живу в другом городе, а так бы выбрал офлайн"
+                    },
+                    {
+                      "code": "online_uralsk",
+                      "label": "Онлайн: живу в г. Уральск, но не могу учиться офлайн"
+                    },
+                    {
+                      "code": "online_solo",
+                      "label": "Онлайн: люблю быть сам с собой"
+                    }
+                  ]
+                },
+                {
+                  "code": "goals",
+                  "text": "Определи свой темп и цели",
+                  "required": true,
+                  "kind": "choice",
+                  "options": [
+                    {
+                      "code": "lowcode",
+                      "label": "6–9 месяцев (Low-code / No-code) — хочу быстро начать делать проекты без глубокого погружения в программирование, автоматизировать задачи, создавать простые приложения и сайты-визитки."
+                    },
+                    {
+                      "code": "fullstack",
+                      "label": "12–18 месяцев (Full-разработчик) — готов погружаться глубоко, разбираться в архитектуре, алгоритмах, базах данных и стать востребованным программистом."
+                    },
+                    {
+                      "code": "undecided",
+                      "label": "Пока не определился — хочу начать, а дальше посмотрим по ощущениям."
+                    }
+                  ]
+                },
+                {
+                  "code": "intensity",
+                  "text": "Выбери подходящую интенсивность обучения",
+                  "required": true,
+                  "kind": "choice",
+                  "options": [
+                    {
+                      "code": "base",
+                      "label": "Базовый: Учу теорию дома + 2 раза в неделю по 2 часа занятий с ментором (гибкий график)"
+                    },
+                    {
+                      "code": "intensive",
+                      "label": "Интенсивный: Учусь активно 5 дней в неделю по 4-6 часов в день. Из них 2 часа разбора с ментором (полное погружение)"
+                    }
+                  ]
+                },
+                {
+                  "code": "base_days",
+                  "text": "Какой день недели для тебя предпочтителен?",
+                  "required": true,
+                  "kind": "choice",
+                  "options": [
+                    {
+                      "code": "any",
+                      "label": "Любой день"
+                    },
+                    {
+                      "code": "mon",
+                      "label": "Понедельник"
+                    },
+                    {
+                      "code": "tue",
+                      "label": "Вторник"
+                    },
+                    {
+                      "code": "wed",
+                      "label": "Среда"
+                    },
+                    {
+                      "code": "thu",
+                      "label": "Четверг"
+                    },
+                    {
+                      "code": "fri",
+                      "label": "Пятница"
+                    },
+                    {
+                      "code": "sat",
+                      "label": "Суббота"
+                    }
+                  ],
+                  "max": 7,
+                  "showIf": [
+                    {
+                      "question": "intensity",
+                      "options": ["base"]
+                    }
+                  ]
+                },
+                {
+                  "code": "base_time",
+                  "text": "Какое время занятий для тебя предпочтительно?",
+                  "required": true,
+                  "kind": "choice",
+                  "options": [
+                    {
+                      "code": "any",
+                      "label": "Любое время"
+                    },
+                    {
+                      "code": "before_9",
+                      "label": "До 9 утра"
+                    },
+                    {
+                      "code": "9_11",
+                      "label": "9-11 утра"
+                    },
+                    {
+                      "code": "11_13",
+                      "label": "11-13 дня"
+                    },
+                    {
+                      "code": "14_16",
+                      "label": "14-16 дня"
+                    },
+                    {
+                      "code": "16_18",
+                      "label": "16-18 дня"
+                    },
+                    {
+                      "code": "18_20",
+                      "label": "18-20 вечера"
+                    },
+                    {
+                      "code": "after_20",
+                      "label": "после 20 вечера"
+                    }
+                  ],
+                  "max": 8,
+                  "showIf": [
+                    {
+                      "question": "intensity",
+                      "options": ["base"]
+                    }
+                  ]
+                },
+                {
+                  "code": "intensive_time",
+                  "text": "Какое время занятий для тебя предпочтительно?",
+                  "required": true,
+                  "kind": "choice",
+                  "options": [
+                    {
+                      "code": "any",
+                      "label": "Любое время"
+                    },
+                    {
+                      "code": "before_noon",
+                      "label": "До обеда (9 утра до 13 дня)"
+                    },
+                    {
+                      "code": "after_noon",
+                      "label": "После обеда (14 дня до 18 вечера)"
+                    },
+                    {
+                      "code": "in_the_evening",
+                      "label": "Вечером (после 18 вечера)"
+                    }
+                  ],
+                  "showIf": [
+                    {
+                      "question": "intensity",
+                      "options": ["intensive"]
+                    }
+                  ]
+                },
+                {
+                  "code": "goal_text",
+                  "text": "Расскажи подробнее, чего ты хочешь достичь с помощью наших курсов? Какие у тебя ожидания и цели?",
+                  "required": true,
+                  "kind": "words"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "asked": [
+        {
+          "askedId": "816c33b0-e01b-45ca-b34e-e6f6a1a35cd2",
+          "personId": "6ea7f7cc-f3f2-4389-b3b2-470456df3ed0",
+          "sheet": "course"
+        }
+      ],
+      "app": "open-school",
+      "openedAt": 1794477600000,
+      "closed": {
+        "by": "all",
+        "at": 1794564000000
+      },
+      "answers": [
+        {
+          "askedId": "816c33b0-e01b-45ca-b34e-e6f6a1a35cd2",
+          "said": [
+            {
+              "part": "answers",
+              "question": "how_found",
+              "said": {
+                "options": ["other"]
+              },
+              "at": 1794481200000
+            },
+            {
+              "part": "answers",
+              "question": "interest_reason",
+              "said": {
+                "options": ["free", "professionals"]
+              },
+              "at": 1794484800000
+            },
+            {
+              "part": "answers",
+              "question": "experience",
+              "said": {
+                "options": ["beginner"]
+              },
+              "at": 1794488400000
+            },
+            {
+              "part": "answers",
+              "question": "language",
+              "said": {
+                "options": ["js_ts"]
+              },
+              "at": 1794492000000
+            },
+            {
+              "part": "answers",
+              "question": "format",
+              "said": {
+                "options": ["offline"]
+              },
+              "at": 1794495600000
+            },
+            {
+              "part": "answers",
+              "question": "goals",
+              "said": {
+                "options": ["fullstack"]
+              },
+              "at": 1794499200000
+            },
+            {
+              "part": "answers",
+              "question": "intensity",
+              "said": {
+                "options": ["intensive"]
+              },
+              "at": 1794502800000
+            },
+            {
+              "part": "answers",
+              "question": "intensive_time",
+              "said": {
+                "options": ["any"]
+              },
+              "at": 1794506400000
+            },
+            {
+              "part": "answers",
+              "question": "goal_text",
+              "said": {
+                "words": "Стать программистом"
+              },
+              "at": 1794510000000
+            }
+          ],
+          "finishedAt": 1794564000000
+        }
+      ]
+    },
+    {
+      "roundId": "88821e70-8ebe-84c7-aaa2-f4c68bc7e307",
+      "polisId": "7b6823cb-f6ec-4179-af0f-22cbdbe015b7",
+      "occasion": {
+        "kind": "course-wish",
+        "label": "Анкета курса",
+        "key": "dddddddd-dddd-4ddd-8ddd-dddddddddddd"
+      },
+      "refs": {
+        "courseId": "dddddddd-dddd-4ddd-8ddd-dddddddddddd"
+      },
+      "sheets": [
+        {
+          "code": "course",
+          "parts": [
+            {
+              "code": "answers",
+              "about": "self",
+              "questions": [
+                {
+                  "code": "experience_level",
+                  "text": "Какой у тебя опыт?",
+                  "required": true,
+                  "kind": "choice",
+                  "options": [
+                    {
+                      "code": "novice",
+                      "label": "Новичок"
+                    },
+                    {
+                      "code": "middle",
+                      "label": "Средний"
+                    },
+                    {
+                      "code": "senior",
+                      "label": "Сеньор. Точно (100%)!"
+                    }
+                  ]
+                },
+                {
+                  "code": "goal_text",
+                  "text": "Опиши свою цель. Что хочешь достичь?",
+                  "required": true,
+                  "kind": "words"
+                },
+                {
+                  "code": "study_format",
+                  "text": "Как удобнее учиться?",
+                  "required": true,
+                  "kind": "choice",
+                  "options": [
+                    {
+                      "code": "evening",
+                      "label": "Вечером"
+                    },
+                    {
+                      "code": "weekend",
+                      "label": "Выходные"
+                    }
+                  ],
+                  "max": 2
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "asked": [
+        {
+          "askedId": "7acae199-b6f3-4b87-af43-9a30e5a8edfc",
+          "personId": "44bde3b0-106d-4b69-a513-734acaaab45e",
+          "sheet": "course"
+        }
+      ],
+      "app": "open-school",
+      "openedAt": 1794650400000,
+      "closed": {
+        "by": "all",
+        "at": 1794736800000
+      },
+      "answers": [
+        {
+          "askedId": "7acae199-b6f3-4b87-af43-9a30e5a8edfc",
+          "said": [
+            {
+              "part": "answers",
+              "question": "experience_level",
+              "said": {
+                "options": ["novice"]
+              },
+              "at": 1794654000000
+            },
+            {
+              "part": "answers",
+              "question": "goal_text",
+              "said": {
+                "words": "Хочу написать свою игру"
+              },
+              "at": 1794657600000
+            },
+            {
+              "part": "answers",
+              "question": "study_format",
+              "said": {
+                "options": ["evening", "weekend"]
+              },
+              "at": 1794661200000
+            }
+          ],
+          "finishedAt": 1794736800000
+        }
+      ]
+    },
+    {
+      "roundId": "3181b12f-8ba2-86f1-b896-f55689542062",
+      "polisId": "7b6823cb-f6ec-4179-af0f-22cbdbe015b7",
+      "occasion": {
+        "kind": "course-wish",
+        "label": "Анкета курса",
+        "key": "29adc3be-873e-47ec-aa30-61f5e6e25d4e"
+      },
+      "refs": {
+        "courseId": "29adc3be-873e-47ec-aa30-61f5e6e25d4e"
+      },
+      "sheets": [
+        {
+          "code": "course",
+          "parts": [
+            {
+              "code": "answers",
+              "about": "self",
+              "questions": [
+                {
+                  "code": "how_found",
+                  "text": "Как ты нашел нас?",
+                  "required": true,
+                  "kind": "choice",
+                  "options": [
+                    {
+                      "code": "friends",
+                      "label": "Через знакомых"
+                    },
+                    {
+                      "code": "instagram",
+                      "label": "Инстаграм"
+                    },
+                    {
+                      "code": "telegram",
+                      "label": "Телеграм"
+                    },
+                    {
+                      "code": "banners",
+                      "label": "Расклеяные баннеры"
+                    },
+                    {
+                      "code": "flyers",
+                      "label": "Раздаваемые флаеры"
+                    },
+                    {
+                      "code": "other",
+                      "label": "Другое",
+                      "clarify": true
+                    }
+                  ],
+                  "max": 6
+                },
+                {
+                  "code": "interest_reason",
+                  "text": "Почему мы заинтересовали тебя?",
+                  "required": true,
+                  "kind": "choice",
+                  "options": [
+                    {
+                      "code": "free",
+                      "label": "Так бесплатно же!"
+                    },
+                    {
+                      "code": "professionals",
+                      "label": "Кажется вы профессионалы"
+                    },
+                    {
+                      "code": "content",
+                      "label": "Понравился контент рекламы и/или сайта"
+                    },
+                    {
+                      "code": "reviews",
+                      "label": "Вдохновили отзывы на сайте"
+                    },
+                    {
+                      "code": "friend_review",
+                      "label": "Личный отзыв от друга"
+                    },
+                    {
+                      "code": "other",
+                      "label": "Другое",
+                      "clarify": true
+                    }
+                  ],
+                  "max": 6
+                },
+                {
+                  "code": "experience",
+                  "text": "Какой у тебя опыт программирования?",
+                  "required": true,
+                  "kind": "choice",
+                  "options": [
+                    {
+                      "code": "beginner",
+                      "label": "Я новичок, хочу начать"
+                    },
+                    {
+                      "code": "tried_alone",
+                      "label": "Я пробовал научиться, но одному сложно"
+                    },
+                    {
+                      "code": "some_knowledge",
+                      "label": "Я кое что знаю и умею, но нужен опытный друг"
+                    },
+                    {
+                      "code": "advanced",
+                      "label": "Я все знаю, здесь потому что интересно посмотреть)"
+                    }
+                  ]
+                },
+                {
+                  "code": "language",
+                  "text": "Какой язык программирования тебе интересен?",
+                  "required": true,
+                  "kind": "choice",
+                  "options": [
+                    {
+                      "code": "js_ts",
+                      "label": "JS/TS — распространнённый язык, является стандартом в web-разработке. Выбери, если хочешь развиваться во frontend, backend или fullstack."
+                    },
+                    {
+                      "code": "python",
+                      "label": "Python — лёгкий, удобный язык, широко используется в data science, машинном обучении, backend-разработке и автоматизации."
+                    },
+                    {
+                      "code": "unsure",
+                      "label": "Пока не знаю / мне всё равно"
+                    }
+                  ]
+                },
+                {
+                  "code": "format",
+                  "text": "Какой формат обучения тебя интересует?",
+                  "required": true,
+                  "kind": "choice",
+                  "options": [
+                    {
+                      "code": "offline",
+                      "label": "Офлайн: я живу в г. Уральск и хочу обучение по максимуму"
+                    },
+                    {
+                      "code": "online_other_city",
+                      "label": "Онлайн: я живу в другом городе, а так бы выбрал офлайн"
+                    },
+                    {
+                      "code": "online_uralsk",
+                      "label": "Онлайн: живу в г. Уральск, но не могу учиться офлайн"
+                    },
+                    {
+                      "code": "online_solo",
+                      "label": "Онлайн: люблю быть сам с собой"
+                    }
+                  ]
+                },
+                {
+                  "code": "goals",
+                  "text": "Определи свой темп и цели",
+                  "required": true,
+                  "kind": "choice",
+                  "options": [
+                    {
+                      "code": "lowcode",
+                      "label": "6–9 месяцев (Low-code / No-code) — хочу быстро начать делать проекты без глубокого погружения в программирование, автоматизировать задачи, создавать простые приложения и сайты-визитки."
+                    },
+                    {
+                      "code": "fullstack",
+                      "label": "12–18 месяцев (Full-разработчик) — готов погружаться глубоко, разбираться в архитектуре, алгоритмах, базах данных и стать востребованным программистом."
+                    },
+                    {
+                      "code": "undecided",
+                      "label": "Пока не определился — хочу начать, а дальше посмотрим по ощущениям."
+                    }
+                  ]
+                },
+                {
+                  "code": "intensity",
+                  "text": "Выбери подходящую интенсивность обучения",
+                  "required": true,
+                  "kind": "choice",
+                  "options": [
+                    {
+                      "code": "base",
+                      "label": "Базовый: Учу теорию дома + 2 раза в неделю по 2 часа занятий с ментором (гибкий график)"
+                    },
+                    {
+                      "code": "intensive",
+                      "label": "Интенсивный: Учусь активно 5 дней в неделю по 4-6 часов в день. Из них 2 часа разбора с ментором (полное погружение)"
+                    }
+                  ]
+                },
+                {
+                  "code": "base_days",
+                  "text": "Какой день недели для тебя предпочтителен?",
+                  "required": true,
+                  "kind": "choice",
+                  "options": [
+                    {
+                      "code": "any",
+                      "label": "Любой день"
+                    },
+                    {
+                      "code": "mon",
+                      "label": "Понедельник"
+                    },
+                    {
+                      "code": "tue",
+                      "label": "Вторник"
+                    },
+                    {
+                      "code": "wed",
+                      "label": "Среда"
+                    },
+                    {
+                      "code": "thu",
+                      "label": "Четверг"
+                    },
+                    {
+                      "code": "fri",
+                      "label": "Пятница"
+                    },
+                    {
+                      "code": "sat",
+                      "label": "Суббота"
+                    }
+                  ],
+                  "max": 7,
+                  "showIf": [
+                    {
+                      "question": "intensity",
+                      "options": ["base"]
+                    }
+                  ]
+                },
+                {
+                  "code": "base_time",
+                  "text": "Какое время занятий для тебя предпочтительно?",
+                  "required": true,
+                  "kind": "choice",
+                  "options": [
+                    {
+                      "code": "any",
+                      "label": "Любое время"
+                    },
+                    {
+                      "code": "before_9",
+                      "label": "До 9 утра"
+                    },
+                    {
+                      "code": "9_11",
+                      "label": "9-11 утра"
+                    },
+                    {
+                      "code": "11_13",
+                      "label": "11-13 дня"
+                    },
+                    {
+                      "code": "14_16",
+                      "label": "14-16 дня"
+                    },
+                    {
+                      "code": "16_18",
+                      "label": "16-18 дня"
+                    },
+                    {
+                      "code": "18_20",
+                      "label": "18-20 вечера"
+                    },
+                    {
+                      "code": "after_20",
+                      "label": "после 20 вечера"
+                    }
+                  ],
+                  "max": 8,
+                  "showIf": [
+                    {
+                      "question": "intensity",
+                      "options": ["base"]
+                    }
+                  ]
+                },
+                {
+                  "code": "intensive_time",
+                  "text": "Какое время занятий для тебя предпочтительно?",
+                  "required": true,
+                  "kind": "choice",
+                  "options": [
+                    {
+                      "code": "any",
+                      "label": "Любое время"
+                    },
+                    {
+                      "code": "before_noon",
+                      "label": "До обеда (9 утра до 13 дня)"
+                    },
+                    {
+                      "code": "after_noon",
+                      "label": "После обеда (14 дня до 18 вечера)"
+                    },
+                    {
+                      "code": "in_the_evening",
+                      "label": "Вечером (после 18 вечера)"
+                    }
+                  ],
+                  "showIf": [
+                    {
+                      "question": "intensity",
+                      "options": ["intensive"]
+                    }
+                  ]
+                },
+                {
+                  "code": "goal_text",
+                  "text": "Расскажи подробнее, чего ты хочешь достичь с помощью наших курсов? Какие у тебя ожидания и цели?",
+                  "required": true,
+                  "kind": "words"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "asked": [
+        {
+          "askedId": "3ed5ed6e-4003-4854-b323-38c026bf6a76",
+          "personId": "69273ad6-6f5b-435a-a2d2-2c932233ac26",
+          "sheet": "course"
+        }
+      ],
+      "app": "open-school",
+      "openedAt": 1794736800000,
+      "closed": {
+        "by": "app",
+        "at": 1794823200000,
+        "reason": "Желающий прервал анкету"
+      },
+      "answers": [
+        {
+          "askedId": "3ed5ed6e-4003-4854-b323-38c026bf6a76",
+          "said": [
+            {
+              "part": "answers",
+              "question": "how_found",
+              "said": {
+                "options": ["friends", "other"],
+                "clarify": {
+                  "other": "Увидел объявление в библиотеке"
+                }
+              },
+              "at": 1794740400000
+            },
+            {
+              "part": "answers",
+              "question": "interest_reason",
+              "said": {
+                "options": ["content"]
+              },
+              "at": 1794744000000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "roundId": "5d2209dc-ea6c-8a4a-8861-350c988f34e6",
+      "polisId": "7b6823cb-f6ec-4179-af0f-22cbdbe015b7",
+      "occasion": {
+        "kind": "course-wish",
+        "label": "Анкета курса",
+        "key": "29adc3be-873e-47ec-aa30-61f5e6e25d4e"
+      },
+      "refs": {
+        "courseId": "29adc3be-873e-47ec-aa30-61f5e6e25d4e"
+      },
+      "sheets": [
+        {
+          "code": "course",
+          "parts": [
+            {
+              "code": "answers",
+              "about": "self",
+              "questions": [
+                {
+                  "code": "how_found",
+                  "text": "Как ты нашел нас?",
+                  "required": true,
+                  "kind": "choice",
+                  "options": [
+                    {
+                      "code": "friends",
+                      "label": "Через знакомых"
+                    },
+                    {
+                      "code": "instagram",
+                      "label": "Инстаграм"
+                    },
+                    {
+                      "code": "telegram",
+                      "label": "Телеграм"
+                    },
+                    {
+                      "code": "banners",
+                      "label": "Расклеяные баннеры"
+                    },
+                    {
+                      "code": "flyers",
+                      "label": "Раздаваемые флаеры"
+                    },
+                    {
+                      "code": "other",
+                      "label": "Другое",
+                      "clarify": true
+                    }
+                  ],
+                  "max": 6
+                },
+                {
+                  "code": "interest_reason",
+                  "text": "Почему мы заинтересовали тебя?",
+                  "required": true,
+                  "kind": "choice",
+                  "options": [
+                    {
+                      "code": "free",
+                      "label": "Так бесплатно же!"
+                    },
+                    {
+                      "code": "professionals",
+                      "label": "Кажется вы профессионалы"
+                    },
+                    {
+                      "code": "content",
+                      "label": "Понравился контент рекламы и/или сайта"
+                    },
+                    {
+                      "code": "reviews",
+                      "label": "Вдохновили отзывы на сайте"
+                    },
+                    {
+                      "code": "friend_review",
+                      "label": "Личный отзыв от друга"
+                    },
+                    {
+                      "code": "other",
+                      "label": "Другое",
+                      "clarify": true
+                    }
+                  ],
+                  "max": 6
+                },
+                {
+                  "code": "experience",
+                  "text": "Какой у тебя опыт программирования?",
+                  "required": true,
+                  "kind": "choice",
+                  "options": [
+                    {
+                      "code": "beginner",
+                      "label": "Я новичок, хочу начать"
+                    },
+                    {
+                      "code": "tried_alone",
+                      "label": "Я пробовал научиться, но одному сложно"
+                    },
+                    {
+                      "code": "some_knowledge",
+                      "label": "Я кое что знаю и умею, но нужен опытный друг"
+                    },
+                    {
+                      "code": "advanced",
+                      "label": "Я все знаю, здесь потому что интересно посмотреть)"
+                    }
+                  ]
+                },
+                {
+                  "code": "language",
+                  "text": "Какой язык программирования тебе интересен?",
+                  "required": true,
+                  "kind": "choice",
+                  "options": [
+                    {
+                      "code": "js_ts",
+                      "label": "JS/TS — распространнённый язык, является стандартом в web-разработке. Выбери, если хочешь развиваться во frontend, backend или fullstack."
+                    },
+                    {
+                      "code": "python",
+                      "label": "Python — лёгкий, удобный язык, широко используется в data science, машинном обучении, backend-разработке и автоматизации."
+                    },
+                    {
+                      "code": "unsure",
+                      "label": "Пока не знаю / мне всё равно"
+                    }
+                  ]
+                },
+                {
+                  "code": "format",
+                  "text": "Какой формат обучения тебя интересует?",
+                  "required": true,
+                  "kind": "choice",
+                  "options": [
+                    {
+                      "code": "offline",
+                      "label": "Офлайн: я живу в г. Уральск и хочу обучение по максимуму"
+                    },
+                    {
+                      "code": "online_other_city",
+                      "label": "Онлайн: я живу в другом городе, а так бы выбрал офлайн"
+                    },
+                    {
+                      "code": "online_uralsk",
+                      "label": "Онлайн: живу в г. Уральск, но не могу учиться офлайн"
+                    },
+                    {
+                      "code": "online_solo",
+                      "label": "Онлайн: люблю быть сам с собой"
+                    }
+                  ]
+                },
+                {
+                  "code": "goals",
+                  "text": "Определи свой темп и цели",
+                  "required": true,
+                  "kind": "choice",
+                  "options": [
+                    {
+                      "code": "lowcode",
+                      "label": "6–9 месяцев (Low-code / No-code) — хочу быстро начать делать проекты без глубокого погружения в программирование, автоматизировать задачи, создавать простые приложения и сайты-визитки."
+                    },
+                    {
+                      "code": "fullstack",
+                      "label": "12–18 месяцев (Full-разработчик) — готов погружаться глубоко, разбираться в архитектуре, алгоритмах, базах данных и стать востребованным программистом."
+                    },
+                    {
+                      "code": "undecided",
+                      "label": "Пока не определился — хочу начать, а дальше посмотрим по ощущениям."
+                    }
+                  ]
+                },
+                {
+                  "code": "intensity",
+                  "text": "Выбери подходящую интенсивность обучения",
+                  "required": true,
+                  "kind": "choice",
+                  "options": [
+                    {
+                      "code": "base",
+                      "label": "Базовый: Учу теорию дома + 2 раза в неделю по 2 часа занятий с ментором (гибкий график)"
+                    },
+                    {
+                      "code": "intensive",
+                      "label": "Интенсивный: Учусь активно 5 дней в неделю по 4-6 часов в день. Из них 2 часа разбора с ментором (полное погружение)"
+                    }
+                  ]
+                },
+                {
+                  "code": "base_days",
+                  "text": "Какой день недели для тебя предпочтителен?",
+                  "required": true,
+                  "kind": "choice",
+                  "options": [
+                    {
+                      "code": "any",
+                      "label": "Любой день"
+                    },
+                    {
+                      "code": "mon",
+                      "label": "Понедельник"
+                    },
+                    {
+                      "code": "tue",
+                      "label": "Вторник"
+                    },
+                    {
+                      "code": "wed",
+                      "label": "Среда"
+                    },
+                    {
+                      "code": "thu",
+                      "label": "Четверг"
+                    },
+                    {
+                      "code": "fri",
+                      "label": "Пятница"
+                    },
+                    {
+                      "code": "sat",
+                      "label": "Суббота"
+                    }
+                  ],
+                  "max": 7,
+                  "showIf": [
+                    {
+                      "question": "intensity",
+                      "options": ["base"]
+                    }
+                  ]
+                },
+                {
+                  "code": "base_time",
+                  "text": "Какое время занятий для тебя предпочтительно?",
+                  "required": true,
+                  "kind": "choice",
+                  "options": [
+                    {
+                      "code": "any",
+                      "label": "Любое время"
+                    },
+                    {
+                      "code": "before_9",
+                      "label": "До 9 утра"
+                    },
+                    {
+                      "code": "9_11",
+                      "label": "9-11 утра"
+                    },
+                    {
+                      "code": "11_13",
+                      "label": "11-13 дня"
+                    },
+                    {
+                      "code": "14_16",
+                      "label": "14-16 дня"
+                    },
+                    {
+                      "code": "16_18",
+                      "label": "16-18 дня"
+                    },
+                    {
+                      "code": "18_20",
+                      "label": "18-20 вечера"
+                    },
+                    {
+                      "code": "after_20",
+                      "label": "после 20 вечера"
+                    }
+                  ],
+                  "max": 8,
+                  "showIf": [
+                    {
+                      "question": "intensity",
+                      "options": ["base"]
+                    }
+                  ]
+                },
+                {
+                  "code": "intensive_time",
+                  "text": "Какое время занятий для тебя предпочтительно?",
+                  "required": true,
+                  "kind": "choice",
+                  "options": [
+                    {
+                      "code": "any",
+                      "label": "Любое время"
+                    },
+                    {
+                      "code": "before_noon",
+                      "label": "До обеда (9 утра до 13 дня)"
+                    },
+                    {
+                      "code": "after_noon",
+                      "label": "После обеда (14 дня до 18 вечера)"
+                    },
+                    {
+                      "code": "in_the_evening",
+                      "label": "Вечером (после 18 вечера)"
+                    }
+                  ],
+                  "showIf": [
+                    {
+                      "question": "intensity",
+                      "options": ["intensive"]
+                    }
+                  ]
+                },
+                {
+                  "code": "goal_text",
+                  "text": "Расскажи подробнее, чего ты хочешь достичь с помощью наших курсов? Какие у тебя ожидания и цели?",
+                  "required": true,
+                  "kind": "words"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "asked": [
+        {
+          "askedId": "80b77e05-73bc-45ec-b1c7-6cb4de231b6f",
+          "personId": "69273ad6-6f5b-435a-a2d2-2c932233ac26",
+          "sheet": "course"
+        }
+      ],
+      "app": "open-school",
+      "openedAt": 1794909600000,
+      "closed": {
+        "by": "app",
+        "at": 1795514400000,
+        "reason": "Анкету долго не продолжали"
+      },
+      "answers": []
+    },
+    {
+      "roundId": "a40f197d-1090-80b5-aac3-94bce9598738",
+      "polisId": "7b6823cb-f6ec-4179-af0f-22cbdbe015b7",
+      "occasion": {
+        "kind": "course-wish",
+        "label": "Анкета курса",
+        "key": "29adc3be-873e-47ec-aa30-61f5e6e25d4e"
+      },
+      "refs": {
+        "courseId": "29adc3be-873e-47ec-aa30-61f5e6e25d4e"
+      },
+      "sheets": [
+        {
+          "code": "course",
+          "parts": [
+            {
+              "code": "answers",
+              "about": "self",
+              "questions": [
+                {
+                  "code": "how_found",
+                  "text": "Как ты нашел нас?",
+                  "required": true,
+                  "kind": "choice",
+                  "options": [
+                    {
+                      "code": "friends",
+                      "label": "Через знакомых"
+                    },
+                    {
+                      "code": "instagram",
+                      "label": "Инстаграм"
+                    },
+                    {
+                      "code": "telegram",
+                      "label": "Телеграм"
+                    },
+                    {
+                      "code": "banners",
+                      "label": "Расклеяные баннеры"
+                    },
+                    {
+                      "code": "flyers",
+                      "label": "Раздаваемые флаеры"
+                    },
+                    {
+                      "code": "other",
+                      "label": "Другое",
+                      "clarify": true
+                    }
+                  ],
+                  "max": 6
+                },
+                {
+                  "code": "interest_reason",
+                  "text": "Почему мы заинтересовали тебя?",
+                  "required": true,
+                  "kind": "choice",
+                  "options": [
+                    {
+                      "code": "free",
+                      "label": "Так бесплатно же!"
+                    },
+                    {
+                      "code": "professionals",
+                      "label": "Кажется вы профессионалы"
+                    },
+                    {
+                      "code": "content",
+                      "label": "Понравился контент рекламы и/или сайта"
+                    },
+                    {
+                      "code": "reviews",
+                      "label": "Вдохновили отзывы на сайте"
+                    },
+                    {
+                      "code": "friend_review",
+                      "label": "Личный отзыв от друга"
+                    },
+                    {
+                      "code": "other",
+                      "label": "Другое",
+                      "clarify": true
+                    }
+                  ],
+                  "max": 6
+                },
+                {
+                  "code": "experience",
+                  "text": "Какой у тебя опыт программирования?",
+                  "required": true,
+                  "kind": "choice",
+                  "options": [
+                    {
+                      "code": "beginner",
+                      "label": "Я новичок, хочу начать"
+                    },
+                    {
+                      "code": "tried_alone",
+                      "label": "Я пробовал научиться, но одному сложно"
+                    },
+                    {
+                      "code": "some_knowledge",
+                      "label": "Я кое что знаю и умею, но нужен опытный друг"
+                    },
+                    {
+                      "code": "advanced",
+                      "label": "Я все знаю, здесь потому что интересно посмотреть)"
+                    }
+                  ]
+                },
+                {
+                  "code": "language",
+                  "text": "Какой язык программирования тебе интересен?",
+                  "required": true,
+                  "kind": "choice",
+                  "options": [
+                    {
+                      "code": "js_ts",
+                      "label": "JS/TS — распространнённый язык, является стандартом в web-разработке. Выбери, если хочешь развиваться во frontend, backend или fullstack."
+                    },
+                    {
+                      "code": "python",
+                      "label": "Python — лёгкий, удобный язык, широко используется в data science, машинном обучении, backend-разработке и автоматизации."
+                    },
+                    {
+                      "code": "unsure",
+                      "label": "Пока не знаю / мне всё равно"
+                    }
+                  ]
+                },
+                {
+                  "code": "format",
+                  "text": "Какой формат обучения тебя интересует?",
+                  "required": true,
+                  "kind": "choice",
+                  "options": [
+                    {
+                      "code": "offline",
+                      "label": "Офлайн: я живу в г. Уральск и хочу обучение по максимуму"
+                    },
+                    {
+                      "code": "online_other_city",
+                      "label": "Онлайн: я живу в другом городе, а так бы выбрал офлайн"
+                    },
+                    {
+                      "code": "online_uralsk",
+                      "label": "Онлайн: живу в г. Уральск, но не могу учиться офлайн"
+                    },
+                    {
+                      "code": "online_solo",
+                      "label": "Онлайн: люблю быть сам с собой"
+                    }
+                  ]
+                },
+                {
+                  "code": "goals",
+                  "text": "Определи свой темп и цели",
+                  "required": true,
+                  "kind": "choice",
+                  "options": [
+                    {
+                      "code": "lowcode",
+                      "label": "6–9 месяцев (Low-code / No-code) — хочу быстро начать делать проекты без глубокого погружения в программирование, автоматизировать задачи, создавать простые приложения и сайты-визитки."
+                    },
+                    {
+                      "code": "fullstack",
+                      "label": "12–18 месяцев (Full-разработчик) — готов погружаться глубоко, разбираться в архитектуре, алгоритмах, базах данных и стать востребованным программистом."
+                    },
+                    {
+                      "code": "undecided",
+                      "label": "Пока не определился — хочу начать, а дальше посмотрим по ощущениям."
+                    }
+                  ]
+                },
+                {
+                  "code": "intensity",
+                  "text": "Выбери подходящую интенсивность обучения",
+                  "required": true,
+                  "kind": "choice",
+                  "options": [
+                    {
+                      "code": "base",
+                      "label": "Базовый: Учу теорию дома + 2 раза в неделю по 2 часа занятий с ментором (гибкий график)"
+                    },
+                    {
+                      "code": "intensive",
+                      "label": "Интенсивный: Учусь активно 5 дней в неделю по 4-6 часов в день. Из них 2 часа разбора с ментором (полное погружение)"
+                    }
+                  ]
+                },
+                {
+                  "code": "base_days",
+                  "text": "Какой день недели для тебя предпочтителен?",
+                  "required": true,
+                  "kind": "choice",
+                  "options": [
+                    {
+                      "code": "any",
+                      "label": "Любой день"
+                    },
+                    {
+                      "code": "mon",
+                      "label": "Понедельник"
+                    },
+                    {
+                      "code": "tue",
+                      "label": "Вторник"
+                    },
+                    {
+                      "code": "wed",
+                      "label": "Среда"
+                    },
+                    {
+                      "code": "thu",
+                      "label": "Четверг"
+                    },
+                    {
+                      "code": "fri",
+                      "label": "Пятница"
+                    },
+                    {
+                      "code": "sat",
+                      "label": "Суббота"
+                    }
+                  ],
+                  "max": 7,
+                  "showIf": [
+                    {
+                      "question": "intensity",
+                      "options": ["base"]
+                    }
+                  ]
+                },
+                {
+                  "code": "base_time",
+                  "text": "Какое время занятий для тебя предпочтительно?",
+                  "required": true,
+                  "kind": "choice",
+                  "options": [
+                    {
+                      "code": "any",
+                      "label": "Любое время"
+                    },
+                    {
+                      "code": "before_9",
+                      "label": "До 9 утра"
+                    },
+                    {
+                      "code": "9_11",
+                      "label": "9-11 утра"
+                    },
+                    {
+                      "code": "11_13",
+                      "label": "11-13 дня"
+                    },
+                    {
+                      "code": "14_16",
+                      "label": "14-16 дня"
+                    },
+                    {
+                      "code": "16_18",
+                      "label": "16-18 дня"
+                    },
+                    {
+                      "code": "18_20",
+                      "label": "18-20 вечера"
+                    },
+                    {
+                      "code": "after_20",
+                      "label": "после 20 вечера"
+                    }
+                  ],
+                  "max": 8,
+                  "showIf": [
+                    {
+                      "question": "intensity",
+                      "options": ["base"]
+                    }
+                  ]
+                },
+                {
+                  "code": "intensive_time",
+                  "text": "Какое время занятий для тебя предпочтительно?",
+                  "required": true,
+                  "kind": "choice",
+                  "options": [
+                    {
+                      "code": "any",
+                      "label": "Любое время"
+                    },
+                    {
+                      "code": "before_noon",
+                      "label": "До обеда (9 утра до 13 дня)"
+                    },
+                    {
+                      "code": "after_noon",
+                      "label": "После обеда (14 дня до 18 вечера)"
+                    },
+                    {
+                      "code": "in_the_evening",
+                      "label": "Вечером (после 18 вечера)"
+                    }
+                  ],
+                  "showIf": [
+                    {
+                      "question": "intensity",
+                      "options": ["intensive"]
+                    }
+                  ]
+                },
+                {
+                  "code": "goal_text",
+                  "text": "Расскажи подробнее, чего ты хочешь достичь с помощью наших курсов? Какие у тебя ожидания и цели?",
+                  "required": true,
+                  "kind": "words"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "asked": [
+        {
+          "askedId": "40725cca-e02c-41a3-a473-ac2ebc28aeb2",
+          "personId": "5140bee6-4078-4031-b449-f761ea4cd15b",
+          "sheet": "course",
+          "task": {
+            "kind": "questionnaire.complete",
+            "key": "40725cca-e02c-41a3-a473-ac2ebc28aeb2"
+          }
+        }
+      ],
+      "app": "open-school",
+      "openedAt": 1797760800000,
+      "answers": [
+        {
+          "askedId": "40725cca-e02c-41a3-a473-ac2ebc28aeb2",
+          "said": [
+            {
+              "part": "answers",
+              "question": "how_found",
+              "said": {
+                "options": ["friends", "other"],
+                "clarify": {
+                  "other": "Увидел объявление в библиотеке"
+                }
+              },
+              "at": 1797764400000
+            },
+            {
+              "part": "answers",
+              "question": "interest_reason",
+              "said": {
+                "options": ["free", "professionals"]
+              },
+              "at": 1797768000000
+            },
+            {
+              "part": "answers",
+              "question": "experience",
+              "said": {
+                "options": ["beginner"]
+              },
+              "at": 1797771600000
+            },
+            {
+              "part": "answers",
+              "question": "language",
+              "said": {
+                "options": ["js_ts"]
+              },
+              "at": 1797775200000
+            },
+            {
+              "part": "answers",
+              "question": "format",
+              "said": {
+                "options": ["offline"]
+              },
+              "at": 1797778800000
+            },
+            {
+              "part": "answers",
+              "question": "goals",
+              "said": {
+                "options": ["fullstack"]
+              },
+              "at": 1797782400000
+            },
+            {
+              "part": "answers",
+              "question": "intensity",
+              "said": {
+                "options": ["base"]
+              },
+              "at": 1797786000000
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

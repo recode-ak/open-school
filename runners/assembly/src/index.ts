@@ -8,6 +8,8 @@ export { DeepSeekModel } from './agent/deepseek-model';
 export { DeepSeekPrice } from './agent/deepseek-price';
 export { appClock } from './app-clock';
 export { ConsoleLogger } from './console-logger';
+/** Кто: `scripts/rounds-move.ts`. Зачем: id перенесённых анкет — тем же классом, что у новых. */
+export { CourseRoundIds } from './course-round-ids';
 export {
   DATA_FILES,
   OLD_TASKS_FILE,
@@ -45,6 +47,8 @@ export type {
 export { OpenSchoolCallerResolver } from './open-school-caller-resolver';
 export { TASK_SYNCS } from './polis-feed';
 export { polisSource } from './polis-source';
+/** Кто: `scripts/rounds-move.ts`. Зачем: id перенесённых окон — тем же классом, что у новых кругов. */
+export { ReviewRoundIds } from './review-round-ids';
 export type { School } from './school';
 export {
   createSchool,

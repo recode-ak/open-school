@@ -12,7 +12,7 @@
 
 ## Связи
 
-- → Зависит от: [Курсы](../course/index.md), [Анкеты](../questionnaire/index.md), [Потоки](../stream/index.md), [Пользователи](../user/index.md) (внешний модуль)
+- → Зависит от: [Курсы](../course/index.md), [Анкеты](../questionnaire/index.md), [Анкеты (open-polis)](../questionnaires/index.md) (внешний модуль), [Потоки](../stream/index.md), [Пользователи](../user/index.md) (внешний модуль)
 
 ## Состав
 

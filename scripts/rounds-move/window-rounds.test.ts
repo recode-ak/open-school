@@ -1,0 +1,123 @@
+import { describe, expect, it } from 'bun:test';
+import { RoundsMoveRun } from '../rounds-move';
+import {
+  day,
+  EXPORTED_AT,
+  MENTOR,
+  oldReview,
+  oldWindow,
+  person,
+  SCHOOL_POLIS,
+} from './rounds-move.test-kit';
+import type { OldReview } from './rounds-move.types';
+import { WindowRounds } from './window-rounds';
+
+const [ME, MATE] = [person('студент'), person('соученик')];
+const WINDOW = oldWindow('окно', 'студент', { participants: [MATE] });
+const ABOUT_ME = {
+  authorId: MENTOR,
+  recipientId: ME,
+  direction: 'mentor_student',
+} as const;
+const ABOUT_MENTOR = {
+  authorId: ME,
+  recipientId: MENTOR,
+  direction: 'student_mentor',
+} as const;
+const ABOUT_MATE = {
+  authorId: ME,
+  recipientId: MATE,
+  direction: 'student_student',
+} as const;
+
+const moved = (reviews: OldReview[], windows = [WINDOW], now = EXPORTED_AT) =>
+  new WindowRounds(
+    { windows, reviews },
+    RoundsMoveRun.placesOf(SCHOOL_POLIS),
+    now,
+  ).moved();
+const only = (reviews: OldReview[]) => {
+  const { rounds, refusals } = moved(reviews);
+  expect(refusals).toEqual([]);
+  return rounds[0];
+};
+
+describe('WindowRounds', () => {
+  it('написали обо всех — кончили люди, днём последнего отзыва', () => {
+    const round = only([
+      oldReview('а', WINDOW, { ...ABOUT_MATE, createdAt: day(4) }),
+      oldReview('б', WINDOW, { ...ABOUT_ME, createdAt: day(2) }),
+      oldReview('в', WINDOW, { ...ABOUT_MENTOR, createdAt: day(3) }),
+    ]);
+
+    expect(round?.closed).toEqual({ by: 'all', at: day(4) });
+    expect(round?.answers.map((it) => it.finishedAt)).toEqual([day(2), day(4)]);
+  });
+
+  it('автор написал не всем — его ответ закончен последним отзывом, окно — сроком', () => {
+    const round = only([
+      oldReview('а', WINDOW, { ...ABOUT_MATE, createdAt: day(4) }),
+    ]);
+
+    expect(round?.closed).toEqual({ by: 'expired', at: WINDOW.expiresAt });
+    expect(round?.expiresAt).toBe(WINDOW.expiresAt);
+    expect(round?.answers).toHaveLength(1);
+    expect(round?.answers[0]?.finishedAt).toBe(day(4));
+  });
+
+  it('день отзыва — когда написан, а не когда поправлен', () => {
+    const late = { createdAt: day(2), updatedAt: day(5) };
+    const round = only([oldReview('а', WINDOW, { ...ABOUT_ME, ...late })]);
+
+    expect(round?.answers[0]?.said[0]?.at).toBe(day(2));
+  });
+
+  it('окно закрывается в миг срока; до него — отказ', () => {
+    expect(moved([], [WINDOW], WINDOW.expiresAt).rounds).toHaveLength(1);
+    expect(moved([], [WINDOW], WINDOW.expiresAt - 1)).toEqual({
+      ...{
+        rounds: [],
+        refusals: [{ id: WINDOW.uuid, why: 'окно ещё открыто' }],
+      },
+    });
+  });
+
+  it.each<[string, Partial<OldReview>]>([
+    ['адресата в окне нет', { ...ABOUT_MATE, recipientId: person('чужой') }],
+    ['автора в окне нет', { ...ABOUT_ME, authorId: person('чужой') }],
+    ['соученик автором не бывает', { ...ABOUT_MENTOR, authorId: MATE }],
+    ['роль не та', { ...ABOUT_MATE, direction: 'student_mentor' }],
+  ])('%s — отказ по id отзыва, без слов', (_, over) => {
+    const review = oldReview('чужой', WINDOW, { ...ABOUT_ME, ...over });
+
+    expect(moved([review])).toEqual({
+      rounds: [],
+      refusals: [
+        { id: review.uuid, why: 'автор или адресат отзыва не из его окна' },
+      ],
+    });
+  });
+
+  it('второй отзыв о том же и отзыв без окна — отказ', () => {
+    const [first, second] = ['а', 'б'].map((id) =>
+      oldReview(id, WINDOW, ABOUT_ME),
+    ) as [OldReview, OldReview];
+    const lost = oldReview('в', oldWindow('нет такого', 'студент'), ABOUT_ME);
+    const { refusals } = moved([first, second, lost]);
+
+    expect(refusals.map(({ why }) => why)).toEqual([
+      'окна этого отзыва нет',
+      'второй отзыв о том же',
+    ]);
+    expect(refusals[0]?.id).toBe(lost.uuid);
+  });
+
+  it('слова, которых polis не примет, — отказ: названо поле, а не слова', () => {
+    const text = 'секрет\tс табуляцией';
+    const { refusals } = moved([oldReview('а', WINDOW, { ...ABOUT_ME, text })]);
+
+    expect(refusals).toEqual([
+      { id: WINDOW.uuid, why: 'polis не примет: ответ на text: said.words' },
+    ]);
+  });
+});

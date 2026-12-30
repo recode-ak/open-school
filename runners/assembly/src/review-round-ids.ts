@@ -12,7 +12,7 @@ import type {
  * @see ./review-round-ids.test.ts
  */
 export class ReviewRoundIds {
-  /** Круг о судьбе студента; у прежнего окна о ней — тот же id. */
+  /** Круг о судьбе студента. У окон со случайным id он другой: перенос сменит. */
   readonly roundId: string;
 
   constructor({ scopeId, subjectId, fateKind }: FateKey) {

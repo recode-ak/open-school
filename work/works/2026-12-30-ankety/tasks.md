@@ -28,7 +28,7 @@
 - **Листы:** `platform/domain/docs/{wish,questionnaire,index}.md`, `docs/guides/ops/tasks-move.md`
 - [x] Бриф — [2-anketa-zhelayushchego.md](./briefs/2-anketa-zhelayushchego.md) (служебная)
 - [ ] Красные тесты фазы (US-7, US-21)
-- [ ] `rounds-move.ts export` со своими копиями схем — до удаления модуля; образец файла отдать polis, без живых данных (US-9)
+- [x] `rounds-move.ts export` со своими копиями схем — до удаления модуля; образец файла отдать polis, без живых данных (US-9)
 - [ ] Домен: `CourseRound`, лист с ветками, `WishState.roundId?` (US-7)
 - [ ] Прикладной слой: «Хочу», «Готово», «Прервать» (US-7, US-21)
 - [ ] Весть и сверка: закреплено ответом, снято приложением (US-7, US-21)

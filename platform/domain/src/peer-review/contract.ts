@@ -86,6 +86,8 @@ export {
 export { GetWindowMissUcDef } from './review-campaign/uc/get-window-miss.uc';
 /** Кто: уведомление о закрытом окне (UI). Зачем: кому оно — не написавшим. */
 export { ListWindowMissersUcDef } from './review-campaign/uc/list-window-missers.uc';
+/** Кто: `scripts/rounds-move.ts`. Зачем: перенесённое окно — тем же кругом, что и новое. */
+export { ReviewRound } from './round/review-round';
 /** Кто: тесты сборки. Зачем: виды задач круга отзывов в polis. */
 export { REVIEW_ROUND_TASK_KINDS } from './round/review-round.const';
 export type { ReviewRoundRole } from './round/review-round.types';

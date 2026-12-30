@@ -3,12 +3,17 @@
  * Ar, Policy и DQS — по нужде зависимых (D-45, D-69).
  */
 
+/** Кто: `scripts/rounds-move.ts`. Зачем: перенесённая анкета — тем же кругом, что и новая. */
+export { CourseRound } from './round/course-round';
+export { COURSE_ROUND_PART } from './round/course-round.const';
 /** Кто: процесс «Путь студента». Зачем: реакции желаний на его этапах (ARC-04). */
 export { AbandonWishErDef } from './wish/er/abandon-wish.er';
 export { ConfirmWishErDef } from './wish/er/confirm-wish.er';
 export { FulfillWishErDef } from './wish/er/fulfill-wish.er';
 export { InviteWishersErDef } from './wish/er/invite-wishers.er';
 export { WishFromNextChoiceErDef } from './wish/er/wish-from-next-choice.er';
+/** Кто: тесты `scripts/rounds-move`. Зачем: вопросы курсов — в образец файла переноса. */
+export { findCoursePool } from './wish/pools/course-pool';
 /** Кто: stories бота (каталог курсов), `dmg-core call`. Зачем: отмена желания. */
 export { CancelWishUcDef } from './wish/uc/cancel-wish.uc';
 /** Кто: stories бота, `dmg-core call`. Зачем: фиксация желания пройти курс. */

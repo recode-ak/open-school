@@ -1,0 +1,103 @@
+import type { ReviewRoundRole } from '@o-scl/domain/peer-review/contract';
+import type {
+  OpenRoundUcDef,
+  SaveAnswerUcDef,
+} from '@o-scl/domain/questionnaires/contract';
+import type { InputOf } from 'dmg-core';
+import type * as v from 'valibot';
+import type { ScriptIo } from '../script-io.types';
+import type {
+  OldQuestionnaireSchema,
+  OldReviewSchema,
+  OldWindowSchema,
+} from './old-records';
+
+export type OldWindow = v.InferOutput<typeof OldWindowSchema>;
+export type OldReview = v.InferOutput<typeof OldReviewSchema>;
+export type OldQuestionnaire = v.InferOutput<typeof OldQuestionnaireSchema>;
+
+/** Прежние записи каталога. */
+export type OldRecords = {
+  readonly windows: readonly OldWindow[];
+  readonly reviews: readonly OldReview[];
+  readonly questionnaires: readonly OldQuestionnaire[];
+};
+
+/** Запись не переносится: чья и почему — без слов людей и имён. */
+export type Refusal = { readonly id: string; readonly why: string };
+
+export type OpenInput = InputOf<typeof OpenRoundUcDef>;
+type SaveInput = InputOf<typeof SaveAnswerUcDef>;
+
+/** Сказанное на один вопрос и когда. */
+export type MovedSaid = Omit<SaveInput, 'askedId' | 'said'> & {
+  readonly said: NonNullable<SaveInput['said']>;
+  readonly at: number;
+};
+
+export type MovedAnswer = {
+  readonly askedId: string;
+  readonly said: readonly MovedSaid[];
+  /** Нет — черновик. */
+  readonly finishedAt?: number;
+};
+
+/** Чем и когда круг кончился. */
+export type MovedClosed =
+  | { readonly by: 'all' | 'expired'; readonly at: number }
+  | { readonly by: 'app'; readonly at: number; readonly reason: string };
+
+/** Прежняя задача спрошенного: polis узнаёт её по виду и ключу. */
+export type MovedTask = { readonly kind: string; readonly key: string };
+
+/** Круг в файле переноса: вход `openRound` без слов задачи, и чем он стал. */
+export type MovedRound = Omit<OpenInput, 'asked'> & {
+  readonly app: string;
+  readonly openedAt: number;
+  /** Нет — круг идёт. */
+  readonly closed?: MovedClosed;
+  readonly asked: readonly (Omit<OpenInput['asked'][number], 'task'> & {
+    readonly task?: MovedTask;
+  })[];
+  readonly answers: readonly MovedAnswer[];
+};
+
+export type MovedFile = { readonly rounds: readonly MovedRound[] };
+
+/** Что вышло из прежних записей одного рода. */
+export type Moved = {
+  readonly rounds: readonly MovedRound[];
+  readonly refusals: readonly Refusal[];
+};
+
+/** Ключ круга о судьбе студента. */
+export type FateKey = {
+  readonly scopeId: string;
+  readonly subjectId: string;
+  readonly fateKind: 'completed' | 'left';
+};
+
+/** Откуда id кругов и полисов: те же классы, что у новых. */
+export type RoundPlaces = {
+  readonly schoolPolisId: string;
+  polisOf(streamId: string): string;
+  reviewIds(key: FateKey): {
+    readonly roundId: string;
+    askedId(role: ReviewRoundRole): string;
+  };
+  courseIds(questionnaireId: string): {
+    readonly roundId: string;
+    readonly askedId: string;
+  };
+};
+
+export type RoundsMovePorts = {
+  readonly io: ScriptIo;
+  readonly now: () => number;
+  readonly places: RoundPlaces;
+};
+
+export type RoundsMoveArgs = {
+  readonly mode: 'export';
+  readonly file: string;
+};

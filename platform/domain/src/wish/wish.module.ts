@@ -1,5 +1,6 @@
 import { CourseModuleDef } from '@o-scl/domain/course/contract';
 import { QuestionnaireModuleDef } from '@o-scl/domain/questionnaire/contract';
+import { QuestionnairesModuleDef } from '@o-scl/domain/questionnaires/contract';
 import { StreamModuleDef } from '@o-scl/domain/stream/contract';
 import { UserModuleDef } from '@o-scl/domain/user/contract';
 import { ModuleDef } from 'dmg-core';
@@ -26,6 +27,7 @@ export const WishModuleDef = ModuleDef.define({
     UserModuleDef,
     CourseModuleDef,
     QuestionnaireModuleDef,
+    QuestionnairesModuleDef,
     StreamModuleDef,
   ],
   aggregates: [

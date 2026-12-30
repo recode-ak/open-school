@@ -1,5 +1,6 @@
 // Domain слой модуля wish (@o-scl/domain/wish)
 export * from './contract';
+export * from './round';
 export * from './state';
 export { AbandonWishErDef } from './wish/er/abandon-wish.er';
 export { ConfirmWishErDef } from './wish/er/confirm-wish.er';
