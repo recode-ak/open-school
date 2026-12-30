@@ -4,7 +4,7 @@ import {
   GetStreamUcDef,
   StreamErrors,
 } from '@o-scl/domain/stream/contract';
-import { F } from 'dmg-core';
+import { CoreErrors, F } from 'dmg-core';
 import { type AnyScreenDef, fieldLong, ScreenDef } from 'dmg-ui';
 import * as v from 'valibot';
 import { StreamCardFields } from '../shared/stream-data';
@@ -36,7 +36,9 @@ const EDIT = {
  * пока поток идёт); срок без занятий — свой экран (в наборе и пока поток
  * идёт). Карточка ведёт сюда одной кнопкой «✏️ Изменить»; после правки —
  * снова карточка. Права — из ответа `GetStreamUcDef`, версия потока — во всех
- * формах.
+ * формах. Ответ правки потерян — отказ на форме, введённое цело: значений
+ * экран не показывает, и текст шлёт на карточку; у «Убрать слово» формы нет —
+ * то же заметкой.
  *
  * @see ../../../../../frontend/streams/logic/src/view-stream/stream-edit.scode.test.ts
  */
@@ -135,7 +137,22 @@ export const StreamEditScreenDef = ScreenDef.define({
     StreamErrors.ENROLLMENT_FIELDS_LOCKED,
     StreamErrors.ENROLLMENT_KEY_CLOSED,
     StreamErrors.ARCHIVED_READONLY,
+    { error: CoreErrors.SERVICE_UNAVAILABLE, form: true },
+    { error: CoreErrors.SERVER_INTERNAL, form: true },
   ],
+  notes: {
+    unsure: {
+      label: '{reason}',
+      description:
+        'Ответ «Убрать слово» потерян: убрано ли слово, неизвестно. Экран перечитан, проверить — на карточке потока.',
+      data: v.object({
+        reason: v.pipe(
+          v.string(),
+          v.description('Что случилось и где посмотреть, изменился ли поток'),
+        ),
+      }),
+    },
+  },
   examples: {
     enrolling: {
       label: 'Идёт набор',

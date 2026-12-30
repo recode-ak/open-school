@@ -7,7 +7,7 @@ import {
 } from '@o-scl/domain/stream/contract';
 import { movedTo } from '@o-scl/fe-app/testing';
 import { StreamCreateScreenDef } from '@o-scl/ui';
-import { ok } from 'dmg-core';
+import { CoreErrors, ok } from 'dmg-core';
 import { RuntimeKit, requestTrace } from 'dmg-ui/testing/fixtures';
 import {
   MENTOR,
@@ -250,6 +250,31 @@ describe('форма потока — отказы', () => {
       refusal: { code: 'STREAM_TITLE_TAKEN', field: 'title' },
     });
   });
+
+  test.each([
+    [
+      'SERVICE_UNAVAILABLE',
+      CoreErrors.SERVICE_UNAVAILABLE.make({ service: 'polis' }),
+    ],
+    ['SERVER_INTERNAL', CoreErrors.SERVER_INTERNAL.make()],
+  ] as const)(
+    '%s (создан ли поток, неизвестно) — на форме, текст экрана: введённое цело, перехода нет',
+    async (code, error) => {
+      const kit = kitWith();
+      kit.ucs.answer(CreateStreamUcDef, refuse(error));
+      const screen = await open(kit);
+
+      const outcome = await create(screen, {
+        title: 'Поток',
+        startDate: START_ISO,
+      });
+
+      expect(outcome).toMatchObject({
+        kind: 'refused',
+        refusal: { code, caught: true },
+      });
+    },
+  );
 
   test('пустое название — замечание схемы у поля title, UC не зван', async () => {
     const kit = kitWith();

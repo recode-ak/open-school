@@ -113,6 +113,7 @@ import {
   WishConfirmedNotificationDef,
   WishInvitedNotificationDef,
 } from '@o-scl/ui';
+import { CoreErrors } from 'dmg-core';
 import {
   type AnyNotificationDef,
   type AnyScreenDef,
@@ -1499,6 +1500,47 @@ describe('«✅ Выполнено» — тексты отказов в бесе
       }),
     ).toBe('Текст домена');
   });
+});
+
+describe('поток: ответ команды потерян — текст отказа в беседе', () => {
+  const composer = () =>
+    new ScreenComposer(OpenSchoolBotViews.ofSet(), TELEGRAM_CAPABILITIES);
+
+  test.each([
+    [
+      StreamCreateScreenDef,
+      'full',
+      CoreErrors.SERVICE_UNAVAILABLE.code,
+      'Сервис недоступен. Создан ли поток, неизвестно — посмотри в «Мои потоки», прежде чем повторять.',
+    ],
+    [
+      StreamCreateScreenDef,
+      'full',
+      CoreErrors.SERVER_INTERNAL.code,
+      'Внутренняя ошибка. Создан ли поток, неизвестно — посмотри в «Мои потоки», прежде чем повторять.',
+    ],
+    [
+      StreamEditScreenDef,
+      'enrolling',
+      CoreErrors.SERVICE_UNAVAILABLE.code,
+      'Сервис недоступен. Изменился ли поток, неизвестно — посмотри на его карточке («⬅️ К потоку»), прежде чем повторять.',
+    ],
+    [
+      StreamEditScreenDef,
+      'enrolling',
+      CoreErrors.SERVER_INTERNAL.code,
+      'Внутренняя ошибка. Изменился ли поток, неизвестно — посмотри на его карточке («⬅️ К потоку»), прежде чем повторять.',
+    ],
+  ])(
+    '%p, пример %s, %s: неизвестный исход и где посмотреть',
+    async (def, example, code, text) => {
+      const view = await viewOf(def, example);
+
+      expect(
+        composer().refusal(view, { code, text: 'Текст ядра', caught: true }),
+      ).toBe(text);
+    },
+  );
 });
 
 /**

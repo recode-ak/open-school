@@ -578,6 +578,53 @@ describe('правка потока — формы: поля, версия, вы
     expect(outcome).toEqual({ kind: 'stayed', revision: 2 });
   });
 
+  describe.each([
+    [
+      'SERVICE_UNAVAILABLE',
+      CoreErrors.SERVICE_UNAVAILABLE.make({ service: 'polis' }),
+    ],
+    ['SERVER_INTERNAL', CoreErrors.SERVER_INTERNAL.make()],
+  ] as const)('%s — изменился ли поток, неизвестно', (code, error) => {
+    test.each([
+      ['editDescription', { title: 'Новое название' }],
+      ['editStart', { startDate: '2099-01-01T14:00:00.000Z' }],
+      ['editKey', { enrollmentKey: KEY }],
+    ] as const)(
+      'форма %s: отказ на форме, введённое цело',
+      async (action, input) => {
+        const kit = full();
+        kit.ucs.answer(EditStreamUcDef, refuse(error));
+        const screen = await open(kit);
+
+        const outcome = await screen.act({ action, input, revision: 1, trace });
+
+        expect(outcome).toMatchObject({
+          kind: 'refused',
+          refusal: { code, caught: true },
+        });
+      },
+    );
+
+    test('«🗑️ Убрать слово»: экран перечитан, заметка с причиной', async () => {
+      const kit = full();
+      kit.ucs.answer(EditStreamUcDef, refuse(error));
+      const screen = await open(kit);
+
+      const outcome = await screen.act({
+        action: 'clearKey',
+        confirmed: true,
+        revision: 1,
+        trace,
+      });
+
+      expect(outcome).toMatchObject({
+        kind: 'stayed',
+        revision: 2,
+        note: `${error.label}. Изменился ли поток, неизвестно — посмотри на его карточке («⬅️ К потоку»), прежде чем повторять.`,
+      });
+    });
+  });
+
   test('«⬅️ К потоку» — карточка этого потока', async () => {
     const screen = await open(withKeyQuery(editable()));
 
