@@ -123,16 +123,16 @@ export type {
  * Кто: UI «На мне» (карточка вида), реакции задач потоков; сборка
  * приложения — зависимость модуля задач `selfTouchedKinds`.
  * Зачем: вид задачи потоков и форма её `refs` — UI разбирает по ним задачу;
- * виды со своей цепочкой касаний не входят в утреннюю сводку.
+ * виды со своей цепочкой касаний не входят в утреннюю сводку. Тест сборки
+ * сверяет `REVIEW_ROUND_TASKS` со словарём отзывов.
  */
 export {
+  REVIEW_ROUND_TASKS,
   STREAM_SELF_TOUCHED_TASK_KINDS,
   STREAM_TASK_KINDS,
   STREAM_WAIT_TASK_KINDS,
   StreamTaskRefs,
 } from './stream-tasks.const';
-/** Кто: тест сборки. Зачем: сверить со словарём отзывов виды задач кругов, которых ждёт поток. */
-export { REVIEW_ROUND_TASKS } from './stream-tasks.const';
 /** Кто: Job-реализация (`backend/stream`), её тест и тест сборки. Зачем: реализация по Def разбора оборванных действий (ARC-04: снаружи только через контракт). */
 export { FinishPolisStepsJobDef } from './student/job/finish-polis-steps.job';
 export { InactivitySweepJobDef } from './student/job/inactivity-sweep.job';

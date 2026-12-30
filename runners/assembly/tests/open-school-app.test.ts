@@ -1129,11 +1129,13 @@ const LONG_AGO: Timestamp = Date.UTC(2026, 0, 1);
 const JOBS = [
   'announceTopicRemovals',
   'checkStudentGroup',
+  'closeReturnedRounds',
   'finishPolisSteps',
   'inactivitySweep',
   'noticeLingeringRequests',
   'openMissedWindows',
   'remindIdleQuestionnaires',
+  'remindLastDay',
   'removeStreamTopics',
   'requestGroupReview',
   'sendDaySummaries',
@@ -1145,6 +1147,7 @@ const JOBS = [
   'syncStreamTasks',
   'syncStudentTasks',
   'syncStudyLessons',
+  'tellNightRounds',
 ] as const;
 
 /**
@@ -1154,8 +1157,10 @@ const JOBS = [
  */
 const RUN_AT_START_JOBS = [
   'checkStudentGroup',
+  'closeReturnedRounds',
   'finishPolisSteps',
   'openMissedWindows',
+  'remindLastDay',
   'sessionSweep',
   'syncOrganizerTasks',
   'syncQuestionnaireTasks',
@@ -1163,6 +1168,7 @@ const RUN_AT_START_JOBS = [
   'syncStreamTasks',
   'syncStudentTasks',
   'syncStudyLessons',
+  'tellNightRounds',
 ] as const;
 
 /** Файл истории прогонов приложения (`<dbDir>/jobs/last-runs.json`). */
