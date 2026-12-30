@@ -1,9 +1,8 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
 import { CoreErrors, type DomainError, ok, type Result } from 'dmg-core';
-import type { JobRun } from 'dmg-core/app';
-import { testAppContext, testTrace } from 'dmg-core/testing';
+import { testAppContext } from 'dmg-core/testing';
 import { PolisWalk } from './polis-walk';
-import { silent } from './round-mark.fixture';
+import { jobRun, silent } from './round-mark.fixture';
 
 // Обход заданий по кругам: молчание polis, сбой одной записи, передышка.
 
@@ -14,19 +13,8 @@ let walk: PolisWalk;
 let paused: number;
 let asked: Answer[];
 
-/** `forEach` настоящего задания без записи: считает сбои. */
-const job: JobRun = {
-  trace: testTrace(),
-  forEach: async (items, step) => {
-    let failed = 0;
-    for (const item of items) {
-      if (!(await step(item, undefined as never)).ok) failed++;
-    }
-    return { processed: items.length - failed, failed };
-  },
-};
 const go = (...answers: Answer[]) =>
-  walk.over(job, ok(answers), async (answer) => {
+  walk.over(jobRun(), ok(answers), async (answer) => {
     asked.push(answer);
     return answer;
   });
@@ -61,7 +49,7 @@ describe('PolisWalk', () => {
       ...{ processed: 1, failed: 0 },
     });
     expect(asked).toHaveLength(2);
-    await walk.over(job, silent(), async () => ok(true));
+    await walk.over(jobRun(), silent(), async () => ok(true));
     const line = ['warn', 'polis не отвечает: скажет следующий'];
     expect(said()).toEqual([line]);
 
@@ -73,10 +61,10 @@ describe('PolisWalk', () => {
   it('прочитать не вышло: молчание — не сбой, другой отказ — сбой', async () => {
     const step = async () => ok(true);
 
-    expect(await walk.over(job, silent(), step)).toEqual({
+    expect(await walk.over(jobRun(), silent(), step)).toEqual({
       ...{ processed: 0, failed: 0 },
     });
-    expect(await walk.over(job, broken(), step)).toEqual({
+    expect(await walk.over(jobRun(), broken(), step)).toEqual({
       ...{ processed: 0, failed: 1 },
     });
   });

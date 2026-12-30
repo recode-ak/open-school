@@ -3,7 +3,8 @@ import type {
   ListRoundProgressUcDef,
 } from '@o-scl/domain/questionnaires/contract';
 import { CoreErrors, type OutputOf } from 'dmg-core';
-import { testUuid } from 'dmg-core/testing';
+import type { JobRun } from 'dmg-core/app';
+import { testTrace, testUuid } from 'dmg-core/testing';
 
 /** Полдень и половина двенадцатого ночи по школе (Алматы). */
 export const NOON = Date.UTC(2026, 11, 30, 7);
@@ -68,3 +69,15 @@ export const leftRound = (over: Partial<Progress> = {}): Progress =>
 /** polis молчит. */
 export const silent = () =>
   CoreErrors.SERVICE_UNAVAILABLE.err({ service: 'questionnaires' });
+
+/** Прогон задания для класса, который зовут из него: только счёт. */
+export const jobRun = (): JobRun => ({
+  trace: testTrace(),
+  forEach: async (items, step) => {
+    let failed = 0;
+    for (const item of items) {
+      if (!(await step(item, undefined as never)).ok) failed++;
+    }
+    return { processed: items.length - failed, failed };
+  },
+});
