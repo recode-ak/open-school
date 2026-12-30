@@ -37,6 +37,12 @@ describe('DATA_FILES', () => {
     expect(Object.keys(DATA_FILES).filter((k) => !names.has(k))).toEqual([]);
   });
 
+  // Два агрегата в одном файле затёрли бы записи друг друга.
+  test('у каждого агрегата свой файл', () => {
+    const files = Object.values(DATA_FILES);
+    expect(files.filter((file, i) => files.indexOf(file) !== i)).toEqual([]);
+  });
+
   // Бэкап берёт всё в `data/`, кроме перечисленных каталогов: файл агрегата
   // входит в него без правки скрипта, пока лежит в подкаталоге вне списка.
   test('файлы данных лежат в подкаталогах, которые бэкап берёт целиком', () => {
