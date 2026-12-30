@@ -8,9 +8,9 @@
 
 ## Связи
 
-- → Проверяет правило: [Меняет приложение-хозяин](../polis/polis.md#sentByPolisOwner) (внешний модуль), [Принимающий — организатор или участник полиса](project.md#acceptorIsHere) (внешний модуль)
+- → Проверяет правило: [Меняет приложение-хозяин](../polis/polis.md#sentByPolisOwner) (внешний модуль), [Принимающий — организатор или участник полиса](project.md#acceptorIsHere) (внешний модуль), [Делает человек, а не агент](project.md#byPerson) (внешний модуль)
 - → Публикует: [Назван, сменён или снят принимающий](events.md#project/acceptorAssigned) (внешний модуль), [Сменился принимающий](events.md#project/acceptorChanged) (внешний модуль)
-- → Отказывает ошибкой: [Полиса нет](../polis/errors.md#polis/POLIS_NOT_FOUND) (внешний модуль), [Полис ведёт другое приложение](../polis/errors.md#polis/POLIS_OWNER_APP_OTHER) (внешний модуль), [Принимающий не из этого полиса](errors.md#project/PROJECT_ACCEPTOR_NOT_IN_POLIS) (внешний модуль), [Проект закрыт](errors.md#project/PROJECT_CLOSED) (внешний модуль), [Ничего не меняется](errors.md#project/PROJECT_NOTHING_CHANGED) (внешний модуль), [Проекта нет](errors.md#project/PROJECT_NOT_FOUND) (внешний модуль)
+- → Отказывает ошибкой: [Полиса нет](../polis/errors.md#polis/POLIS_NOT_FOUND) (внешний модуль), [Полис ведёт другое приложение](../polis/errors.md#polis/POLIS_OWNER_APP_OTHER) (внешний модуль), [Принимающий не из этого полиса](errors.md#project/PROJECT_ACCEPTOR_NOT_IN_POLIS) (внешний модуль), [Это делает человек](errors.md#project/PROJECT_BY_PERSON_ONLY) (внешний модуль), [Проект закрыт](errors.md#project/PROJECT_CLOSED) (внешний модуль), [Ничего не меняется](errors.md#project/PROJECT_NOTHING_CHANGED) (внешний модуль), [Проекта нет](errors.md#project/PROJECT_NOT_FOUND) (внешний модуль)
 - → Работает с агрегатом: [Проект](project.md) (внешний модуль)
 
 ## Свойства

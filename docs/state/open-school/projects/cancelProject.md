@@ -8,9 +8,9 @@
 
 ## Связи
 
-- → Проверяет правило: [День события называет хозяин](../polis/polis.md#polisOwnerNamed) (внешний модуль), [Меняет приложение-хозяин](../polis/polis.md#sentByPolisOwner) (внешний модуль), [Внутри дела всё закрыто](project.md#insideClosed) (внешний модуль)
+- → Проверяет правило: [День события называет хозяин](../polis/polis.md#polisOwnerNamed) (внешний модуль), [Меняет приложение-хозяин или агент](../polis/polis.md#sentByOwnerOrAgent) (внешний модуль), [Агент — только вложенную цель](project.md#agentInNested) (внешний модуль), [Внутри дела всё закрыто](project.md#insideClosed) (внешний модуль)
 - → Публикует: [Проект закрыт](events.md#project/closed) (внешний модуль), [Вложенная цель закрыта](events.md#project/nestedClosed) (внешний модуль), [Проект остановлен или отменён](events.md#project/stopped) (внешний модуль)
-- → Отказывает ошибкой: [Полиса нет](../polis/errors.md#polis/POLIS_NOT_FOUND) (внешний модуль), [Хозяин полиса не назван](../polis/errors.md#polis/POLIS_OWNER_APP_ABSENT) (внешний модуль), [Полис ведёт другое приложение](../polis/errors.md#polis/POLIS_OWNER_APP_OTHER) (внешний модуль), [Проект закрыт](errors.md#project/PROJECT_CLOSED) (внешний модуль), [Внутри дела ещё открыто](errors.md#project/PROJECT_INSIDE_OPEN) (внешний модуль), [Проекта нет](errors.md#project/PROJECT_NOT_FOUND) (внешний модуль)
+- → Отказывает ошибкой: [Полиса нет](../polis/errors.md#polis/POLIS_NOT_FOUND) (внешний модуль), [Хозяин полиса не назван](../polis/errors.md#polis/POLIS_OWNER_APP_ABSENT) (внешний модуль), [Полис ведёт другое приложение](../polis/errors.md#polis/POLIS_OWNER_APP_OTHER) (внешний модуль), [Это делает человек](errors.md#project/PROJECT_BY_PERSON_ONLY) (внешний модуль), [Проект закрыт](errors.md#project/PROJECT_CLOSED) (внешний модуль), [Внутри дела ещё открыто](errors.md#project/PROJECT_INSIDE_OPEN) (внешний модуль), [Проекта нет](errors.md#project/PROJECT_NOT_FOUND) (внешний модуль)
 - → Работает с агрегатом: [Проект](project.md) (внешний модуль)
 
 ## Свойства

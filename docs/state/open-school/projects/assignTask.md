@@ -8,9 +8,9 @@
 
 ## Связи
 
-- → Проверяет правило: [Меняет приложение-хозяин](../polis/polis.md#sentByPolisOwner) (внешний модуль), [Названные — члены или участники полиса](task.md#assigneeIsHere) (внешний модуль)
+- → Проверяет правило: [Меняет приложение-хозяин](../polis/polis.md#sentByPolisOwner) (внешний модуль), [Делает человек, а не агент](project.md#byPerson) (внешний модуль), [Названные — члены или участники полиса](task.md#assigneeIsHere) (внешний модуль)
 - → Публикует: [Задачу поручили заново](events.md#task/assigned) (внешний модуль), [Задача досталась человеку](events.md#task/opened) (внешний модуль)
-- → Отказывает ошибкой: [Полиса нет](../polis/errors.md#polis/POLIS_NOT_FOUND) (внешний модуль), [Полис ведёт другое приложение](../polis/errors.md#polis/POLIS_OWNER_APP_OTHER) (внешний модуль), [Задача закрыта](errors.md#task/TASK_CLOSED) (внешний модуль), [Ничего не изменилось](errors.md#task/TASK_NOTHING_CHANGED) (внешний модуль), [Задачи нет](errors.md#task/TASK_NOT_FOUND) (внешний модуль), [Задача приложения](errors.md#task/TASK_OF_APP) (внешний модуль), [Человека нет в полисе](errors.md#task/TASK_PERSON_NOT_HERE) (внешний модуль)
+- → Отказывает ошибкой: [Полиса нет](../polis/errors.md#polis/POLIS_NOT_FOUND) (внешний модуль), [Полис ведёт другое приложение](../polis/errors.md#polis/POLIS_OWNER_APP_OTHER) (внешний модуль), [Это делает человек](errors.md#project/PROJECT_BY_PERSON_ONLY) (внешний модуль), [Задача закрыта](errors.md#task/TASK_CLOSED) (внешний модуль), [Ничего не изменилось](errors.md#task/TASK_NOTHING_CHANGED) (внешний модуль), [Задачи нет](errors.md#task/TASK_NOT_FOUND) (внешний модуль), [Задача приложения](errors.md#task/TASK_OF_APP) (внешний модуль), [Человека нет в полисе](errors.md#task/TASK_PERSON_NOT_HERE) (внешний модуль)
 - → Работает с агрегатом: [Задача](task.md) (внешний модуль)
 
 ## Свойства

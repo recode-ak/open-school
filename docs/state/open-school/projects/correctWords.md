@@ -8,8 +8,9 @@
 
 ## Связи
 
+- → Проверяет правило: [Делает человек, а не агент](project.md#byPerson) (внешний модуль)
 - → Публикует: [Слова исправлены](events.md#project/wordsCorrected) (внешний модуль)
-- → Отказывает ошибкой: [Ничего не меняется](errors.md#project/PROJECT_NOTHING_CHANGED) (внешний модуль), [Проекта нет](errors.md#project/PROJECT_NOT_FOUND) (внешний модуль), [Записи нет](errors.md#project/PROJECT_RECORD_NOT_FOUND) (внешний модуль), [У этой записи нет таких слов](errors.md#project/PROJECT_WORDS_ABSENT) (внешний модуль)
+- → Отказывает ошибкой: [Это делает человек](errors.md#project/PROJECT_BY_PERSON_ONLY) (внешний модуль), [Ничего не меняется](errors.md#project/PROJECT_NOTHING_CHANGED) (внешний модуль), [Проекта нет](errors.md#project/PROJECT_NOT_FOUND) (внешний модуль), [Записи нет](errors.md#project/PROJECT_RECORD_NOT_FOUND) (внешний модуль), [У этой записи нет таких слов](errors.md#project/PROJECT_WORDS_ABSENT) (внешний модуль)
 - → Работает с агрегатом: [Проект](project.md) (внешний модуль)
 
 ## Свойства

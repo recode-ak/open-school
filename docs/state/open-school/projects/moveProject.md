@@ -8,9 +8,9 @@
 
 ## Связи
 
-- → Проверяет правило: [Меняет приложение-хозяин](../polis/polis.md#sentByPolisOwner) (внешний модуль), [Цель верхняя](project.md#goalTop) (внешний модуль), [Это цель](project.md#noOwnPolis) (внешний модуль)
+- → Проверяет правило: [Меняет приложение-хозяин](../polis/polis.md#sentByPolisOwner) (внешний модуль), [Делает человек, а не агент](project.md#byPerson) (внешний модуль), [Цель верхняя](project.md#goalTop) (внешний модуль), [Это цель](project.md#noOwnPolis) (внешний модуль)
 - → Публикует: [Проект изменён](events.md#project/changed) (внешний модуль)
-- → Отказывает ошибкой: [Полиса нет](../polis/errors.md#polis/POLIS_NOT_FOUND) (внешний модуль), [Полис ведёт другое приложение](../polis/errors.md#polis/POLIS_OWNER_APP_OTHER) (внешний модуль), [Проект закрыт](errors.md#project/PROJECT_CLOSED) (внешний модуль), [У проекта свой полис](errors.md#project/PROJECT_HAS_OWN_POLIS) (внешний модуль), [Цель вложенная](errors.md#project/PROJECT_INSIDE_GOAL) (внешний модуль), [Ничего не меняется](errors.md#project/PROJECT_NOTHING_CHANGED) (внешний модуль), [Проекта нет](errors.md#project/PROJECT_NOT_FOUND) (внешний модуль)
+- → Отказывает ошибкой: [Полиса нет](../polis/errors.md#polis/POLIS_NOT_FOUND) (внешний модуль), [Полис ведёт другое приложение](../polis/errors.md#polis/POLIS_OWNER_APP_OTHER) (внешний модуль), [Это делает человек](errors.md#project/PROJECT_BY_PERSON_ONLY) (внешний модуль), [Проект закрыт](errors.md#project/PROJECT_CLOSED) (внешний модуль), [У проекта свой полис](errors.md#project/PROJECT_HAS_OWN_POLIS) (внешний модуль), [Цель вложенная](errors.md#project/PROJECT_INSIDE_GOAL) (внешний модуль), [Ничего не меняется](errors.md#project/PROJECT_NOTHING_CHANGED) (внешний модуль), [Проекта нет](errors.md#project/PROJECT_NOT_FOUND) (внешний модуль)
 - → Работает с агрегатом: [Проект](project.md) (внешний модуль)
 
 ## Свойства

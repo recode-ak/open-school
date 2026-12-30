@@ -8,7 +8,7 @@
 
 ## Связи
 
-- → Проверяет правило: [Меняет приложение-хозяин](../polis/polis.md#sentByPolisOwner) (внешний модуль), [Цель вложенная](project.md#goalNested) (внешний модуль)
+- → Проверяет правило: [Меняет приложение-хозяин или агент](../polis/polis.md#sentByOwnerOrAgent) (внешний модуль), [Цель вложенная](project.md#goalNested) (внешний модуль)
 - → Публикует: [Вложенная цель возвращена](events.md#project/goalReturned) (внешний модуль), [Вложенную цель вернули](events.md#project/nestedBack) (внешний модуль)
 - → Отказывает ошибкой: [Полиса нет](../polis/errors.md#polis/POLIS_NOT_FOUND) (внешний модуль), [Полис ведёт другое приложение](../polis/errors.md#polis/POLIS_OWNER_APP_OTHER) (внешний модуль), [Принимающий говорит сам](errors.md#project/PROJECT_ACCEPTOR_DECIDES) (внешний модуль), [Проект закрыт](errors.md#project/PROJECT_CLOSED) (внешний модуль), [У проекта нет заказчика](errors.md#project/PROJECT_CUSTOMER_ABSENT) (внешний модуль), [Вложенная цель не в том состоянии](errors.md#project/PROJECT_GOAL_WRONG_STATE) (внешний модуль), [Проекта нет](errors.md#project/PROJECT_NOT_FOUND) (внешний модуль), [Цель верхняя](errors.md#project/PROJECT_NOT_NESTED) (внешний модуль)
 - → Работает с агрегатом: [Проект](project.md) (внешний модуль)
