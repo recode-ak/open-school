@@ -100,12 +100,13 @@
 
 ## Фаза 6. Перенос, замок, возврат — polis 6
 
-- **Файлы:** `scripts/rounds-move*`, `scripts/deploy.sh`, `runners/assembly/src/{data-layout.ts,infra/data-dir-guard.ts}`
+- **Файлы:** `scripts/{rounds-move,rehearsal}*`, `scripts/deploy.sh`, `runners/assembly/src/{data-layout.ts,infra/data-dir-guard.ts}`
 - **Листы:** `docs/guides/ops/{rounds-move,data,index}.md`
-- [ ] Бриф (служебная)
+- [x] Бриф (служебная)
 - [ ] Красные тесты фазы (US-9, US-22)
 - [ ] `check`, `mark`, замок старта, гейт отката (US-9, US-22)
 - [ ] `plan`, `back --write`, `unmark` (US-22)
+- [ ] Команда репетиции `scripts/rehearsal.ts`: бот на копии данных с пробным polis, ни одного сообщения людям; умеет и `v0.43.1`. Нужна к вечеру 2026-12-31, раньше гайда (US-9, US-22)
 - [ ] Перенесённая идущая анкета: карточка, старая кнопка, без напоминаний и сирот (US-9)
 - [ ] Перенесённый круг узнаётся по `imported: true` в `getRound`, `listPersonAnswers`, `listRoundProgress` (фаза 6 polis); `roundsMovedAt` убрать (US-9)
 - [ ] Гайд; запись долга об уборке после переноса (служебная)
