@@ -59,11 +59,14 @@ export class CloseReturnedRoundsJob extends JobFromDef<
       this.call(CloseRoundUcDef, input, caller, trace),
     );
     const members: Members = new Map();
-    return this.walk.over(job, left, async ({ roundId, refs }) => {
-      const back = await this.hasReturned(refs, members, trace);
-      if (!back.ok || !back.value) return back;
-      const res = await closing.close(roundId);
-      return res.ok ? ok(res.value === 'closed') : res;
+    return this.walk.over(job, left, {
+      keyOf: ({ roundId }) => roundId,
+      step: async ({ roundId, refs }) => {
+        const back = await this.hasReturned(refs, members, trace);
+        if (!back.ok || !back.value) return back;
+        const res = await closing.close(roundId);
+        return res.ok ? ok(res.value === 'closed') : res;
+      },
     });
   }
 

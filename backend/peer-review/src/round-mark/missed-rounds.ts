@@ -44,15 +44,18 @@ export class MissedRounds {
     const unknown = endings.ok
       ? ok(endings.value.filter((it) => !this.known.has(MissedRounds.key(it))))
       : endings;
-    return this.walk.over(job, unknown, async (ending) => {
-      const res = await port.open(ending, at);
-      if (!res.ok) return res;
-      // Вернувшийся может уйти снова, остальное уже не изменится
-      if (res.value !== 'returned') this.known.add(MissedRounds.key(ending));
-      if (res.value === 'no_stream') {
-        this.onNoStream(StudentFateDqs.keyOf(ending));
-      }
-      return ok(res.value === 'opened');
+    return this.walk.over(job, unknown, {
+      keyOf: MissedRounds.key,
+      step: async (ending) => {
+        const res = await port.open(ending, at);
+        if (!res.ok) return res;
+        // Вернувшийся может уйти снова, остальное уже не изменится
+        if (res.value !== 'returned') this.known.add(MissedRounds.key(ending));
+        if (res.value === 'no_stream') {
+          this.onNoStream(StudentFateDqs.keyOf(ending));
+        }
+        return ok(res.value === 'opened');
+      },
     });
   }
 

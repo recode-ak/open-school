@@ -24,6 +24,7 @@ type Port = {
   readonly marks: RoundMarkRepo;
   readonly rounds: OwnRounds;
   readonly hours: ExpiryHours;
+  now(): Timestamp;
 };
 
 /**
@@ -41,7 +42,6 @@ export class RoundTelling {
   /** Сказано ли сейчас. */
   async tell(
     roundId: string,
-    at: Timestamp,
     uow: UnitOfWork,
   ): Promise<Result<boolean, DomainError>> {
     const { marks, rounds, hours } = this.port;
@@ -50,6 +50,8 @@ export class RoundTelling {
     const view = new ToldInRoundDqs(round.value);
     if (!rounds.has(round.value) || !view.isClosed()) return ok(false);
 
+    // После ответа polis: ждали его, может быть, до ночи
+    const at = this.port.now();
     const known = await marks.findById(roundId);
     const mark = known ? ok(known) : RoundMarkAr.create(roundId, at);
     if (!mark.ok) return mark;

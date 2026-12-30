@@ -54,9 +54,10 @@ export class RemindLastDayJob extends JobFromDef<
       job.trace,
     );
     const rounds = open.ok ? ok(this.ending(open.value.items, at)) : open;
-    return this.walk.over(job, rounds, (round, uow) =>
-      this.remind(round, at, uow),
-    );
+    return this.walk.over(job, rounds, {
+      keyOf: ({ roundId }) => roundId,
+      step: (round, uow) => this.remind(round, uow),
+    });
   }
 
   /** Свои круги, у которых идут последние сутки. */
@@ -79,10 +80,12 @@ export class RemindLastDayJob extends JobFromDef<
 
   private async remind(
     round: Unfinished,
-    at: Timestamp,
     uow: UnitOfWork,
   ): Promise<Result<boolean, DomainError>> {
-    const { roundMarks } = this.resolve;
+    const { roundMarks, expiryHours } = this.resolve;
+    const at = this.now();
+    // Прогон бывает долгим: день мог кончиться посреди него
+    if (!expiryHours.has(at)) return ok(false);
     const known = await roundMarks.findById(round.roundId);
     const mark = known ? ok(known) : RoundMarkAr.create(round.roundId, at);
     if (!mark.ok) return mark;

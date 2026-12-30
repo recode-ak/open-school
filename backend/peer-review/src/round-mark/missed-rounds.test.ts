@@ -26,6 +26,8 @@ let ctx: ReturnType<typeof testAppContext>;
 let rounds: MissedRounds;
 let endings: Result<readonly StudyEnding[], DomainError>;
 let answer: Result<RoundOpeningResult, DomainError>;
+/** Свой ответ о ком-то одном — вместо общего. */
+let answers: Record<string, typeof answer>;
 let since: number[];
 let opened: StudyEnding[];
 
@@ -39,7 +41,7 @@ const run = async () => {
     open: async (ending, at) => {
       expect(at).toBe(NOON);
       opened.push(ending);
-      return answer;
+      return answers[ending.userId] ?? answer;
     },
   });
   return report;
@@ -53,6 +55,7 @@ beforeEach(() => {
   );
   endings = ok([ANNA, BORIS]);
   answer = ok('opened');
+  answers = {};
   since = [];
 });
 
@@ -100,11 +103,19 @@ describe('MissedRounds', () => {
 
   it('polis молчит — остальные ждут; ответил — открыты все', async () => {
     answer = silent();
-    expect(await run()).toEqual({ processed: 0, failed: 0 });
+    expect(await run()).toEqual({ processed: 0, failed: 1 });
     expect(opened).toEqual([ANNA]);
 
     answer = ok('opened');
     expect(await run()).toEqual({ processed: 2, failed: 0 });
+  });
+
+  it('об одном молчит всегда — следующий прогон открывает остальных', async () => {
+    answers = { [ANNA.userId]: silent() };
+    await run();
+
+    expect(await run()).toEqual({ processed: 1, failed: 1 });
+    expect(opened).toEqual([BORIS, ANNA]);
   });
 
   it('другой отказ — сбой этого круга, в следующий раз спрашивает снова', async () => {

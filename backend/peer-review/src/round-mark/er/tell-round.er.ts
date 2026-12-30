@@ -44,9 +44,10 @@ export class TellRoundEr extends ReactionFromDef<Def, PeerReviewDeps> {
     const telling = new RoundTelling({
       ...{ marks: roundMarks, hours: expiryHours },
       rounds: new OwnRounds(roundsMovedAt()),
+      now: () => this.now(),
       getRound: (input) => this.call(GetRoundUcDef, input, caller, trace),
     });
-    const res = await telling.tell(roundId, this.now(), uow);
+    const res = await telling.tell(roundId, uow);
     return res.ok ? ok() : res;
   }
 }

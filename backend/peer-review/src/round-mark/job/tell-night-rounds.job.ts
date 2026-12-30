@@ -32,18 +32,22 @@ export class TellNightRoundsJob extends JobFromDef<
   }
 
   protected async run(job: JobRun): Promise<JobReport> {
-    const at = this.now();
     const { roundMarks, expiryHours, roundsMovedAt } = this.resolve;
-    if (!expiryHours.has(at)) return { processed: 0, failed: 0 };
+    const isDay = () => expiryHours.has(this.now());
+    if (!isDay()) return { processed: 0, failed: 0 };
     const telling = new RoundTelling({
       ...{ marks: roundMarks, hours: expiryHours },
       rounds: new OwnRounds(roundsMovedAt()),
+      now: () => this.now(),
       getRound: (input) =>
         this.call(GetRoundUcDef, input, this.caller, job.trace),
     });
     const marks = await roundMarks.findUntold();
-    return this.walk.over(job, ok(marks), ({ uuid }, uow) =>
-      telling.tell(uuid, at, uow),
-    );
+    return this.walk.over(job, ok(marks), {
+      keyOf: ({ uuid }) => uuid,
+      // Прогон бывает долгим: настала ночь — и polis спрашивать незачем
+      step: async ({ uuid }, uow) =>
+        isDay() ? telling.tell(uuid, uow) : ok(false),
+    });
   }
 }

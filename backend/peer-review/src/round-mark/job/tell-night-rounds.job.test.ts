@@ -29,6 +29,7 @@ import { TellNightRoundsJob } from './tell-night-rounds.job';
 // Круги, о которых ночью промолчали: утром — один раз. Кому что сказать — в тестах
 // `ToldInRoundDqs`, ночь самой вести — в тестах реакции.
 
+const HOUR_MS = 3_600_000;
 const OPEN = testUuid('ещё открыт');
 const untold = (uuid: string, remindedAt?: number) => ({
   ...{ uuid, createdAt: NIGHT, updatedAt: NIGHT, version: 0 },
@@ -88,6 +89,22 @@ describe('TellNightRoundsJob', () => {
 
     expect(polis.received).toEqual([]);
     expect(ctx.published).toEqual([]);
+  });
+
+  it('21:00 настало посреди прогона — не пишет и не спрашивает дальше', async () => {
+    const at = NIGHT - 2.5 * HOUR_MS - 1;
+    ctx = testAppContext({ at });
+    roundMarks.seed(untold(ROUND), untold(OPEN));
+    polis.answer(GetRoundUcDef, ({ roundId }) => {
+      ctx.setNow(at + 1);
+      return ok(closedRound({ roundId }));
+    });
+
+    expect(await run()).toEqual({ processed: 0, failed: 0 });
+
+    expect(polis.received).toHaveLength(1);
+    expect(ctx.published).toEqual([]);
+    expect(await roundMarks.findUntold()).toHaveLength(2);
   });
 
   it('о круге напоминали, а он открыт — ждём; о соседнем закрытом сказано', async () => {

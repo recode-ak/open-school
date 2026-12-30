@@ -8,7 +8,7 @@ import {
   ListRoundProgressUcDef,
   QuestionnairesModuleDef,
 } from '@o-scl/domain/questionnaires/contract';
-import { ok } from 'dmg-core';
+import { CoreErrors, ok } from 'dmg-core';
 import { Trace } from 'dmg-core/app';
 import {
   expectOk,
@@ -31,12 +31,14 @@ import { RemindLastDayJob } from './remind-last-day.job';
 // Какие круги и сколько раз. Последний ли день — `RoundTerm`, кто не закончил —
 // `UnfinishedInRoundDqs`.
 
+const HOUR_MS = 3_600_000;
 const LAST_DAY = { expiresAt: NOON + DAY_MS };
 
 let ctx: ReturnType<typeof testAppContext>;
 let roundMarks: RoundMarkRepoFake;
 let polis: StubFacade<typeof QuestionnairesModuleDef>;
 let movedAt: number | undefined;
+let pause: () => Promise<void>;
 
 const open = (...items: ReturnType<typeof openRound>[]) =>
   polis.answer(ListRoundProgressUcDef, () => ok({ items }));
@@ -46,6 +48,7 @@ beforeEach(() => {
   roundMarks = new RoundMarkRepoFake();
   polis = new StubFacade(QuestionnairesModuleDef);
   movedAt = undefined;
+  pause = async () => {};
   open(openRound(LAST_DAY));
 });
 
@@ -55,6 +58,7 @@ const run = async () =>
       reviewDeps({
         ...{ app: ctx.app, facades: [polis], roundMarks },
         roundsMovedAt: () => movedAt,
+        pause: () => pause(),
       }),
       PeerReviewModuleDef,
     ).handle(Trace.forJob(RemindLastDayJobDef)),
@@ -109,6 +113,29 @@ describe('RemindLastDayJob', () => {
     expect(await run()).toEqual({ processed: 0, failed: 0 });
 
     expect(roundMarks.saved).toEqual([]);
+  });
+
+  it('21:00 настало посреди прогона — остальным не пишет', async () => {
+    const at = NIGHT - 2.5 * HOUR_MS - 1;
+    ctx = testAppContext({ at });
+    const expiresAt = at + DAY_MS;
+    open(
+      openRound({ expiresAt }),
+      openRound({ expiresAt, roundId: testUuid('второй') }),
+    );
+    pause = async () => ctx.setNow(at + 1);
+
+    expect(await run()).toEqual({ processed: 1, failed: 0 });
+
+    expect(roundMarks.saved).toHaveLength(1);
+  });
+
+  it('круги не прочитать — это сбой', async () => {
+    polis.answer(ListRoundProgressUcDef, () =>
+      CoreErrors.SERVER_INTERNAL.err(),
+    );
+
+    expect(await run()).toEqual({ processed: 0, failed: 1 });
   });
 
   it('негодный круг — его сбой, соседнему напомнили', async () => {
