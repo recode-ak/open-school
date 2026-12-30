@@ -19,6 +19,7 @@ import {
   type UserStudyRow,
   type UserStudySummary,
 } from '@o-scl/domain/stream/contract';
+import { streamPolisOf } from '@o-scl/domain/stream/testing';
 import {
   GetUsersByIdsUcDef,
   RenameUserUcDef,
@@ -149,6 +150,7 @@ export const mentoringRow = (
   extra: Partial<UserMentoringRow> = {},
 ): UserMentoringRow => ({
   streamId: streamIdOf(n),
+  polisId: streamPolisOf(streamIdOf(n)),
   title: `Поток ${n}`,
   status: 'completed',
   startDate: STREAM_START,
@@ -197,6 +199,7 @@ const streamViewOf = (n: number, extra: Partial<StreamWithRights> = {}) => {
   const id = idOf('00000011', n);
   return {
     uuid: id,
+    polisId: streamPolisOf(id),
     schoolId: idOf('00000012', 1),
     mentorId: MENTOR,
     moduleId: idOf('00000013', 1),

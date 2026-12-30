@@ -7,6 +7,7 @@ import {
   STREAM_TASK_KINDS,
   StreamErrors,
 } from '@o-scl/domain/stream/contract';
+import { streamMembersOf } from '@o-scl/domain/stream/testing';
 import { ServiceSilent } from '@o-scl/fe-app';
 import { movedTo, TaskCaseHost } from '@o-scl/fe-app/testing';
 import {
@@ -95,15 +96,17 @@ const kitOf = (refs: Readonly<Record<string, string>> = REFS) => {
     ),
   );
   kit.ucs.answer(GetStreamMembersUcDef, () =>
-    ok({
-      mentorId: MENTOR,
-      students: [
-        member(1, 'advanced'),
-        member(2, 'advanced'),
-        member(3, 'advanced'),
-        member(4, 'abandoned'),
-      ],
-    }),
+    ok(
+      streamMembersOf({
+        mentorId: MENTOR,
+        students: [
+          member(1, 'advanced'),
+          member(2, 'advanced'),
+          member(3, 'advanced'),
+          member(4, 'abandoned'),
+        ],
+      }),
+    ),
   );
   kit.ucs.answer(CompleteStreamUcDef, () => {
     running = false;

@@ -9,8 +9,11 @@ import type {
   StudentOutcome,
 } from '../shared/campaign-fields';
 
-/** Состав потока (ответ `GetStreamMembersUcDef`, поток найден). */
-export type FateMembers = NonNullable<StreamMembersView>;
+/** Состав потока — из ответа `GetStreamMembersUcDef`, поток найден. */
+export type FateMembers = Pick<
+  NonNullable<StreamMembersView>,
+  'mentorId' | 'students'
+>;
 
 /**
  * Проекция судьбы студента: исход субъекта, адресуемые соученики и снимок

@@ -16,6 +16,7 @@ import {
   type StreamWithRights,
   type StudentView,
 } from '@o-scl/domain/stream/contract';
+import { streamPolisOf } from '@o-scl/domain/stream/testing';
 import { WishModuleDef, type WishState } from '@o-scl/domain/wish';
 import { CoreErrors, type Identified, ok, UserCaller } from 'dmg-core';
 import { ModuleFacades } from 'dmg-core/app';
@@ -81,6 +82,7 @@ const studentOf = (
 /** Поток из `getStream`: идёт, ментор — `mentorId`. */
 const streamOf = (uuid = STREAM, mentorId = MENTOR): StreamWithRights => ({
   uuid,
+  polisId: streamPolisOf(uuid),
   schoolId: '1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d',
   mentorId,
   moduleId: MODULE,

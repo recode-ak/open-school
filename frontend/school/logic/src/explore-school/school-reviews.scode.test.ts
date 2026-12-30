@@ -4,6 +4,7 @@ import {
   ListScopeReviewsUcDef,
 } from '@o-scl/domain/peer-review/contract';
 import { ListStreamsUcDef } from '@o-scl/domain/stream/contract';
+import { streamPolisOf } from '@o-scl/domain/stream/testing';
 import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
 import { userOf, usersFound } from '@o-scl/fe-app/testing';
 import { SchoolReviewsScreenDef } from '@o-scl/ui';
@@ -36,6 +37,7 @@ const STARTED = Date.UTC(2026, 7, 1, 4, 0);
 /** Поток школы в ответе `listStreams`: полная запись, как отдаёт домен. */
 const streamOf = (uuid: string, title: string) => ({
   uuid,
+  polisId: streamPolisOf(uuid),
   schoolId: SCHOOL_FACTS.id,
   mentorId: MENTOR_1,
   moduleId: '77777777-7777-4777-8777-777777777777',

@@ -11,6 +11,7 @@ import {
   StreamModuleDef,
   StudentEvents,
 } from '@o-scl/domain/stream/contract';
+import { streamMembersOf } from '@o-scl/domain/stream/testing';
 import { CoreErrors, ok } from 'dmg-core';
 import type { EnvelopeOf } from 'dmg-core/app';
 import {
@@ -45,16 +46,17 @@ const member = (userId: string, status: Status, neverStarted = false) => ({
   neverStarted,
   inProgress: status === 'active' || status === 'enrolled',
 });
-const fullMembers = (subject = member(SUBJECT, 'advanced')) => ({
-  mentorId: MENTOR,
-  students: [
-    subject,
-    member(LIVE, 'active'),
-    member(DONE, 'not_advanced'),
-    member(DROP, 'abandoned'),
-    member(NEVER, 'abandoned', true),
-  ],
-});
+const fullMembers = (subject = member(SUBJECT, 'advanced')) =>
+  streamMembersOf({
+    mentorId: MENTOR,
+    students: [
+      subject,
+      member(LIVE, 'active'),
+      member(DONE, 'not_advanced'),
+      member(DROP, 'abandoned'),
+      member(NEVER, 'abandoned', true),
+    ],
+  });
 
 let campaigns: ReviewCampaignRepoFake;
 let streams: StubFacade<typeof StreamModuleDef>;

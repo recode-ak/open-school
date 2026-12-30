@@ -1,5 +1,6 @@
 import {
   type FateKey,
+  type FateMembers,
   ReviewRound,
   type ReviewRoundRole,
   type RoundTerm,
@@ -9,10 +10,7 @@ import {
   type OpenRoundUcDef,
   PolisErrors,
 } from '@o-scl/domain/questionnaires/contract';
-import type {
-  StreamMembersView,
-  StudyEnding,
-} from '@o-scl/domain/stream/contract';
+import type { StudyEnding } from '@o-scl/domain/stream/contract';
 import {
   type DomainError,
   type InputOf,
@@ -36,7 +34,9 @@ export type RoundOpeningResult =
 
 /** Чем открывает тот, кто зовёт: его вызовы потока и polis, id из ключей. */
 type Port = {
-  members(streamId: string): Promise<Result<StreamMembersView, DomainError>>;
+  members(
+    streamId: string,
+  ): Promise<Result<FateMembers | undefined, DomainError>>;
   openRound(
     input: InputOf<typeof OpenRoundUcDef>,
   ): Promise<Result<OutputOf<typeof OpenRoundUcDef>, DomainError>>;
@@ -82,7 +82,7 @@ export class RoundOpening {
       },
       polisId: this.port.polisOf(key.scopeId),
       mentorId: members.value.mentorId,
-      fate: fates.of(ending),
+      ...{ fate: fates.of(ending), settledAt: at },
       expiresAt: this.port.term.endsAt(at),
     });
     const res = await this.port.openRound(round.input());

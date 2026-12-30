@@ -7,6 +7,7 @@ import {
   type StudentOutcome,
 } from '@o-scl/domain/peer-review/contract';
 import { GetStreamMembersUcDef } from '@o-scl/domain/stream/contract';
+import { streamMembersOf } from '@o-scl/domain/stream/testing';
 import { ScopeReviewsScreenDef } from '@o-scl/ui';
 import { CoreErrors, ok } from 'dmg-core';
 import type { DataOf } from 'dmg-ui';
@@ -136,17 +137,19 @@ const kitOf = (
       });
     })
     .answer(GetStreamMembersUcDef, () =>
-      ok({
-        mentorId: MENTOR,
-        students: members.map((member, i) => ({
-          studentId: `00000000-0000-4000-8000-0000000f${String(i + 1).padStart(4, '0')}`,
-          userId: member.userId,
-          status: member.status,
-          neverStarted: member.neverStarted === true,
-          inProgress:
-            member.status === 'active' || member.status === 'enrolled',
-        })),
-      }),
+      ok(
+        streamMembersOf({
+          mentorId: MENTOR,
+          students: members.map((member, i) => ({
+            studentId: `00000000-0000-4000-8000-0000000f${String(i + 1).padStart(4, '0')}`,
+            userId: member.userId,
+            status: member.status,
+            neverStarted: member.neverStarted === true,
+            inProgress:
+              member.status === 'active' || member.status === 'enrolled',
+          })),
+        }),
+      ),
     );
   return kit;
 };

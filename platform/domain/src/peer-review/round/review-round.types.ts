@@ -14,6 +14,8 @@ export type ReviewRoundAbout = {
   readonly key: FateKey;
   readonly mentorId: string;
   readonly fate: StudentFate;
+  /** Когда кончилась учёба: день, которым карточка отзыва закрывает «Учёба: с — по». */
+  readonly settledAt: Timestamp;
   /** Когда polis закроет круг сам; нет — срока у круга не будет. */
   readonly expiresAt?: Timestamp;
 };

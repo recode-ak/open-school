@@ -26,6 +26,7 @@ export class ReviewRound {
 
   input(): Input {
     const { roundId, polisId, key, mentorId, fate, expiresAt } = this.about;
+    const { settledAt } = this.about;
     const { scopeId: streamId, subjectId, fateKind } = key;
     const { kind, label } = REVIEW_ROUND_OCCASIONS[fateKind];
     const { outcome, moduleOutcome, leftBy, participantIds } = fate;
@@ -42,6 +43,8 @@ export class ReviewRound {
         ...{ streamId, subjectId, mentorId, subjectOutcome: outcome },
         ...(moduleOutcome && { moduleOutcome }),
         ...(leftBy && { leftBy }),
+        // polis хранит в `refs` только строки; обратно читает `ReviewRoundRefs`
+        settledAt: String(settledAt),
       },
       ...(expiresAt !== undefined && { expiresAt }),
       sheets: [

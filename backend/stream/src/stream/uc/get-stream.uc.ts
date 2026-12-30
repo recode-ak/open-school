@@ -13,6 +13,7 @@ import {
   type UnitOfWork,
   UseCaseFromDef,
 } from 'dmg-core/app';
+import { DerivedPolisIds } from '../../polis/derived-polis-ids';
 import type { StreamDeps, StreamUser } from '../../stream.module';
 
 type Loaded = { readonly stream: StreamAr };
@@ -75,6 +76,7 @@ export class GetStreamUc extends UseCaseFromDef<
       : undefined;
     return ok({
       ...view,
+      polisId: new DerivedPolisIds(this.resolve.polis.id, stream.uuid).polisId,
       ...(topicRemovalDay === undefined ? {} : { topicRemovalDay }),
       canManage,
       canActivate: canManage && stream.canActivate(),

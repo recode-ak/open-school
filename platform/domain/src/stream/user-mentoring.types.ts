@@ -7,6 +7,7 @@ import { StreamProgressSummaryVo } from './stream-progress.types';
 export const UserMentoringRowVo = v.pipe(
   v.object({
     streamId: F.uuid('потока'),
+    polisId: F.uuid('полиса потока'),
     title: F.string('Название потока'),
     status: StreamState.entries.status,
     startDate: F.timestamp('начала потока'),

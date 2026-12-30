@@ -15,6 +15,7 @@ import {
   StreamErrors,
   type StreamWithRights,
 } from '@o-scl/domain/stream/contract';
+import { streamPolisOf } from '@o-scl/domain/stream/testing';
 import { GetUsersByIdsUcDef, type UserView } from '@o-scl/domain/user/contract';
 import { userOf as personOf, usersFound } from '@o-scl/fe-app/testing';
 import { CoreErrors, type DomainError, ErrorDef, err, ok } from 'dmg-core';
@@ -256,6 +257,7 @@ export const streamOf = (
   title: string,
 ): StreamWithRights => ({
   uuid: streamId,
+  polisId: streamPolisOf(streamId),
   schoolId: '00000000-0000-4000-8000-0000000f0001',
   mentorId: MENTOR,
   moduleId: '00000000-0000-4000-8000-0000000f0002',

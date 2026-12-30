@@ -13,6 +13,7 @@ import {
   GetStreamMembersUcDef,
   StreamModuleDef,
 } from '@o-scl/domain/stream/contract';
+import { streamMembersOf } from '@o-scl/domain/stream/testing';
 import { CoreErrors, ok } from 'dmg-core';
 import { Trace } from 'dmg-core/app';
 import {
@@ -50,15 +51,16 @@ let paused: number;
 const open = (...items: ReturnType<typeof openRound>[]) =>
   polis.answer(ListRoundProgressUcDef, () => ok({ items }));
 type Status = FateMembers['students'][number]['status'];
-const membersOf = (status: Status): FateMembers => ({
-  mentorId: MENTOR,
-  students: [
-    {
-      ...{ studentId: testUuid('запись'), userId: SUBJECT, status },
-      ...{ neverStarted: false, inProgress: status === 'active' },
-    },
-  ],
-});
+const membersOf = (status: Status) =>
+  streamMembersOf({
+    mentorId: MENTOR,
+    students: [
+      {
+        ...{ studentId: testUuid('запись'), userId: SUBJECT, status },
+        ...{ neverStarted: false, inProgress: status === 'active' },
+      },
+    ],
+  });
 const now = (status: Status) =>
   streams.answer(GetStreamMembersUcDef, () => ok(membersOf(status)));
 /** Круг другого потока о том же студенте. */

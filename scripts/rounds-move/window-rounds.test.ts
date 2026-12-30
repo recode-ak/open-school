@@ -1,4 +1,11 @@
 import { describe, expect, it } from 'bun:test';
+import { RoundOpening } from '@o-scl/be-peer-review';
+import { ExpiryHours, RoundTerm } from '@o-scl/domain/peer-review/contract';
+import type { OpenRoundUcDef } from '@o-scl/domain/questionnaires/contract';
+import type { StudyEnding } from '@o-scl/domain/stream/contract';
+import { LocalZone } from '@o-scl/kernel';
+import { type InputOf, ok } from 'dmg-core';
+import { expectOk, testUuid } from 'dmg-core/testing';
 import { RoundsMoveRun } from '../rounds-move';
 import {
   day,
@@ -8,8 +15,9 @@ import {
   oldWindow,
   person,
   SCHOOL_POLIS,
+  STREAM,
 } from './rounds-move.test-kit';
-import type { OldReview } from './rounds-move.types';
+import type { OldReview, OldWindow } from './rounds-move.types';
 import { WindowRounds } from './window-rounds';
 
 const [ME, MATE] = [person('студент'), person('соученик')];
@@ -172,4 +180,67 @@ describe('WindowRounds', () => {
       { id: WINDOW.uuid, why: 'polis не примет: ответ на text: said.words' },
     ]);
   });
+});
+
+describe('перенесённое окно и новый круг о той же учёбе', () => {
+  const places = RoundsMoveRun.placesOf(SCHOOL_POLIS);
+  const RECORD = testUuid('запись студента');
+  const about = { streamId: STREAM, userId: ME, studentId: RECORD };
+
+  /** Круг, который открыла бы школа, кончись эта учёба сегодня. */
+  const opened = async (ending: StudyEnding, at: number) => {
+    const asked: InputOf<typeof OpenRoundUcDef>[] = [];
+    const student = { neverStarted: false, inProgress: false };
+    const opening = new RoundOpening({
+      members: async () =>
+        ok({
+          mentorId: MENTOR,
+          students: [
+            {
+              ...{ ...student, studentId: RECORD, userId: ME },
+              status: ending.kind === 'abandoned' ? 'abandoned' : 'advanced',
+            },
+          ],
+        }),
+      openRound: async (input) => {
+        asked.push(input);
+        return ok({ opened: true });
+      },
+      polisOf: places.polisOf,
+      idsOf: places.reviewIds,
+      term: new RoundTerm(new ExpiryHours(LocalZone.of('Asia/Almaty'))),
+    });
+    expect(expectOk(await opening.open(ending, at))).toBe('opened');
+    return asked[0];
+  };
+
+  it.each<[string, StudyEnding, OldWindow['payload']]>([
+    [
+      'закончил',
+      {
+        ...{ ...about, kind: 'completed', outcome: 'advanced' },
+      },
+      {
+        ...{ subjectOutcome: 'completed_passed', mentorId: MENTOR },
+        moduleOutcome: 'advanced',
+      },
+    ],
+    [
+      'ушёл',
+      { ...about, kind: 'abandoned', who: 'self' },
+      { subjectOutcome: 'dropped', mentorId: MENTOR, leftBy: 'self' },
+    ],
+  ])(
+    '%s — `refs` одинаковые: день учёбы — миг открытия окна',
+    async (_, ending, payload) => {
+      const window = oldWindow('то же', 'студент', { payload });
+      const { rounds } = moved([], [window]);
+      const [{ round } = { round: undefined }] = rounds;
+      const fresh = await opened(ending, window.createdAt);
+
+      expect(round?.refs).toEqual({ ...fresh?.refs });
+      expect(round?.refs?.settledAt).toBe(String(window.createdAt));
+      expect(round?.roundId).toBe(fresh?.roundId ?? '');
+    },
+  );
 });

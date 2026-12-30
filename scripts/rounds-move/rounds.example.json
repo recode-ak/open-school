@@ -13,7 +13,8 @@
         "subjectId": "44bde3b0-106d-4b69-a513-734acaaab45e",
         "mentorId": "aff454dd-c709-47bf-b5cf-a047434fd228",
         "subjectOutcome": "completed_passed",
-        "moduleOutcome": "advanced"
+        "moduleOutcome": "advanced",
+        "settledAt": "1790935200000"
       },
       "sheets": [
         {
@@ -180,7 +181,8 @@
         "streamId": "9dc82890-486e-431b-bced-4b855e6de76f",
         "subjectId": "2e17a250-f045-4478-aaf6-6003a2db78f0",
         "mentorId": "aff454dd-c709-47bf-b5cf-a047434fd228",
-        "subjectOutcome": "completed_not_passed"
+        "subjectOutcome": "completed_not_passed",
+        "settledAt": "1791712800000"
       },
       "sheets": [
         {
@@ -315,7 +317,8 @@
         "subjectId": "c27afba8-a7fe-4d2c-ba78-e44daf98284f",
         "mentorId": "aff454dd-c709-47bf-b5cf-a047434fd228",
         "subjectOutcome": "dropped",
-        "leftBy": "self"
+        "leftBy": "self",
+        "settledAt": "1792576800000"
       },
       "sheets": [
         {
@@ -407,7 +410,8 @@
         "subjectId": "89347c19-c0f9-4b6c-a808-eca10686e3d2",
         "mentorId": "aff454dd-c709-47bf-b5cf-a047434fd228",
         "subjectOutcome": "never_started",
-        "leftBy": "stopped"
+        "leftBy": "stopped",
+        "settledAt": "1793440800000"
       },
       "sheets": [
         {

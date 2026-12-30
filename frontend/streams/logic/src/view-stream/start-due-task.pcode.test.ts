@@ -6,6 +6,7 @@ import {
   STREAM_TASK_KINDS,
   StreamErrors,
 } from '@o-scl/domain/stream/contract';
+import { streamMembersOf } from '@o-scl/domain/stream/testing';
 import { ServiceSilent } from '@o-scl/fe-app';
 import { movedTo, TaskCaseHost } from '@o-scl/fe-app/testing';
 import {
@@ -94,14 +95,16 @@ const kitOf = (
     ),
   );
   kit.ucs.answer(GetStreamMembersUcDef, () =>
-    ok({
-      mentorId: MENTOR,
-      students: [
-        member(1, 'enrolled'),
-        member(2, 'enrolled'),
-        member(3, 'abandoned'),
-      ],
-    }),
+    ok(
+      streamMembersOf({
+        mentorId: MENTOR,
+        students: [
+          member(1, 'enrolled'),
+          member(2, 'enrolled'),
+          member(3, 'abandoned'),
+        ],
+      }),
+    ),
   );
   kit.ucs.answer(ActivateStreamUcDef, () => {
     enrolling = false;
@@ -179,7 +182,12 @@ describe('задача «пора запустить» в «На мне» — п
   test('записанных нет — 0, признака «есть записанные» нет, итог запуска без «студенты получили…»', async () => {
     const kit = kitOf();
     kit.ucs.answer(GetStreamMembersUcDef, () =>
-      ok({ mentorId: MENTOR, students: [member(3, 'abandoned')] }),
+      ok(
+        streamMembersOf({
+          mentorId: MENTOR,
+          students: [member(3, 'abandoned')],
+        }),
+      ),
     );
 
     const screen = await open(kit);
@@ -308,7 +316,10 @@ describe('задача «пора запустить» в «На мне» — п
           }),
         ),
       )
-      .answer(GetStreamMembersUcDef, ok({ mentorId: MENTOR, students: [] }));
+      .answer(
+        GetStreamMembersUcDef,
+        ok(streamMembersOf({ mentorId: MENTOR, students: [] })),
+      );
 
     const loaded = await new StartDueTaskPlugCode(SCHOOL_ZONE).load({
       host: 'notification',
@@ -354,7 +365,7 @@ describe('задача «пора запустить» в «На мне» — в
   test('записанных нет — заметка итога без «студенты получили…»', async () => {
     const kit = kitOf();
     kit.ucs.answer(GetStreamMembersUcDef, () =>
-      ok({ mentorId: MENTOR, students: [] }),
+      ok(streamMembersOf({ mentorId: MENTOR, students: [] })),
     );
     const screen = await open(kit);
 

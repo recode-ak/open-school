@@ -31,7 +31,11 @@ import {
   STREAM_TASK_KINDS,
   type StreamWithRights,
 } from '@o-scl/domain/stream/contract';
-import { NO_PAUSE } from '@o-scl/domain/stream/testing';
+import {
+  NO_PAUSE,
+  streamMembersOf,
+  streamPolisOf,
+} from '@o-scl/domain/stream/testing';
 import { ListMyTasksUcDef, TaskMarkEvents } from '@o-scl/domain/task/contract';
 import { GetUsersByIdsUcDef, type UserView } from '@o-scl/domain/user/contract';
 import { GetRequestQuestionnaireUcDef } from '@o-scl/domain/wish/contract';
@@ -118,6 +122,7 @@ const replyPeople = (kit: RuntimeKit, people: readonly UserView[]): void => {
 /** Идущий поток мира: так его отдаёт `getStream`. */
 const STREAM_VIEW: StreamWithRights = {
   uuid: STREAM,
+  polisId: streamPolisOf(STREAM),
   schoolId: '00000000-0000-4000-8000-0000000a0201',
   mentorId: MENTOR,
   moduleId: '00000000-0000-4000-8000-0000000a0101',
@@ -431,10 +436,14 @@ const answerStartDue =
       canActivate: true,
       startDue,
     });
-    reply(kit, GetStreamMembersUcDef, {
-      mentorId: MENTOR,
-      students: enrolledOf(count),
-    });
+    reply(
+      kit,
+      GetStreamMembersUcDef,
+      streamMembersOf({
+        mentorId: MENTOR,
+        students: enrolledOf(count),
+      }),
+    );
   };
 
 // — поток можно завершить (ментор) —
@@ -458,10 +467,14 @@ const answerCompletable = (count: number) => (kit: RuntimeKit) => {
     canComplete: true,
     completionBlockers: { withoutOutcome: [], requests: 0 },
   });
-  reply(kit, GetStreamMembersUcDef, {
-    mentorId: MENTOR,
-    students: settledOf(count),
-  });
+  reply(
+    kit,
+    GetStreamMembersUcDef,
+    streamMembersOf({
+      mentorId: MENTOR,
+      students: settledOf(count),
+    }),
+  );
 };
 
 // — отзывы после потока (ментор о подопечном, студент о себе) —

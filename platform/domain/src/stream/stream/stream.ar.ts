@@ -145,6 +145,15 @@ export const StreamView = v.object({
 
 export type StreamView = v.InferOutput<typeof StreamView>;
 
+/**
+ * Поток в чтениях: вместе с его полисом — по нему экраны спрашивают polis о
+ * кругах. Агрегат его не знает: id выводит сервер.
+ */
+export const StreamInPolis = v.object({
+  ...StreamView.entries,
+  polisId: F.uuid('полиса потока'),
+});
+
 /** Карточка потока: кто, что и когда — без программы и описания. */
 export const StreamCardVo = v.pick(StreamState, [
   'uuid',

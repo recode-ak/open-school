@@ -9,6 +9,11 @@
 /** Миры бота: запись потока на диске (`streams.json`). */
 export type { GroupParticipantState } from './group-participant/group-participant.state';
 export type { StreamState } from './stream/stream.state';
+/** Тесты потребителей: полис потока и состав потока целиком (`getStreamMembers`). */
+export {
+  streamMembersOf,
+  streamPolisOf,
+} from './stream/stream-members.fixture';
 /** Тесты сборки: школьная половина потока на диске (`stream-records.json`). */
 export type { StreamRecordState } from './stream/stream-record.types';
 /**

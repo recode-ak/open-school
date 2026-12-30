@@ -30,7 +30,11 @@ import {
   type StreamWithRights,
   StudentErrors,
 } from '@o-scl/domain/stream/contract';
-import { NO_PAUSE } from '@o-scl/domain/stream/testing';
+import {
+  NO_PAUSE,
+  streamMembersOf,
+  streamPolisOf,
+} from '@o-scl/domain/stream/testing';
 import { GetUsersByIdsUcDef, type UserView } from '@o-scl/domain/user/contract';
 import { userOf, usersFound } from '@o-scl/fe-app/testing';
 import {
@@ -116,6 +120,7 @@ export const streamOf = (
   extra: Partial<StreamWithRights> = {},
 ): StreamWithRights => ({
   uuid: streamId(n),
+  polisId: streamPolisOf(streamId(n)),
   schoolId: '00000000-0000-4000-8000-0000000a0201',
   mentorId: MENTOR,
   moduleId: MODULE,
@@ -676,16 +681,23 @@ export class StreamsWorld {
     kit.ucs.answer(GetStreamMembersUcDef, (call) => {
       const id = (call.input as { streamId: string }).streamId;
       const statuses = this.members.get(id) ?? [];
-      return ok({
-        mentorId: MENTOR,
-        students: statuses.map((status, i) => ({
-          studentId: `00000000-0000-4000-8000-0000000c${String(i).padStart(4, '0')}`,
-          userId: memberUserId(i),
-          status,
-          neverStarted: false,
-          inProgress: status === 'enrolled' || status === 'active',
-        })),
-      });
+      const stream = this.streams.get(id);
+      return ok(
+        streamMembersOf({
+          ...(stream && {
+            ...{ polisId: stream.polisId, title: stream.title },
+            startDate: stream.startDate,
+          }),
+          mentorId: MENTOR,
+          students: statuses.map((status, i) => ({
+            studentId: `00000000-0000-4000-8000-0000000c${String(i).padStart(4, '0')}`,
+            userId: memberUserId(i),
+            status,
+            neverStarted: false,
+            inProgress: status === 'enrolled' || status === 'active',
+          })),
+        }),
+      );
     });
     kit.ucs.answer(GetUsersByIdsUcDef, (call) => {
       const ids = (call.input as { userIds: readonly string[] }).userIds;

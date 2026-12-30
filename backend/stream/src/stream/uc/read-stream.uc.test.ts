@@ -7,6 +7,7 @@ import {
 import type { Caller } from 'dmg-core';
 import type { ParsedInputOf } from 'dmg-core/app';
 import { expectErr, expectOk } from 'dmg-core/testing';
+import { DerivedPolisIds } from '../../polis/derived-polis-ids';
 import type { StreamUser } from '../../stream.module';
 import { GetStreamUc } from './get-stream.uc';
 import { GetStreamMembersUc } from './get-stream-members.uc';
@@ -41,6 +42,8 @@ beforeEach(() => {
 const U1 = '11111111-1111-4111-8111-111111111111';
 const U2 = '22222222-2222-4222-8222-222222222222';
 const U3 = '33333333-3333-4333-8333-333333333334';
+const polisOf = (streamId: string) =>
+  new DerivedPolisIds(env.deps.polis.id, streamId).polisId;
 
 describe('GetStreamUc', () => {
   const uc = () => new GetStreamUc(env.deps, StreamModuleDef);
@@ -59,6 +62,7 @@ describe('GetStreamUc', () => {
       status: 'active',
       mentorId: MENTOR_ID,
       schoolId: SCHOOL,
+      polisId: polisOf(STREAM),
     });
     expect(typeof view.startDate).toBe('number');
   });
@@ -180,6 +184,9 @@ describe('ListStreamsUc', () => {
       expect(env.asked.filter).toEqual(filter);
       expect(list.map((s) => s.status)).toEqual(statuses);
       expect(list[0]?.schoolId).toBe(SCHOOL);
+      expect(list.map((s) => s.polisId)).toEqual(
+        seeded.map(({ uuid }) => polisOf(uuid)),
+      );
     },
   );
 });

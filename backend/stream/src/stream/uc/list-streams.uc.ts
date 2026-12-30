@@ -5,6 +5,7 @@ import {
   type UnitOfWork,
   UseCaseFromDef,
 } from 'dmg-core/app';
+import { DerivedPolisIds } from '../../polis/derived-polis-ids';
 import type { StreamDeps, StreamUser } from '../../stream.module';
 
 type Input = ParsedInputOf<typeof ListStreamsUcDef>;
@@ -24,7 +25,13 @@ export class ListStreamsUc extends UseCaseFromDef<
   }
 
   protected async execute(filter: Input, _: undefined, __: UnitOfWork) {
-    const streams = await this.resolve.streams.findAll(filter);
-    return ok(streams.map((stream) => stream.view()));
+    const { polis, streams } = this.resolve;
+    const found = await streams.findAll(filter);
+    return ok(
+      found.map((stream) => ({
+        ...stream.view(),
+        polisId: new DerivedPolisIds(polis.id, stream.uuid).polisId,
+      })),
+    );
   }
 }

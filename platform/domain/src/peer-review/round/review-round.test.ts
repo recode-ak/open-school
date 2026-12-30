@@ -14,6 +14,7 @@ const [SUBJECT, MENTOR] = [testUuid(4), testUuid(5)];
 const [MATE, LEFT_MATE] = [testUuid(6), testUuid(7)];
 const askedIds = { mentor: testUuid(8), student: testUuid(9) };
 const about = { streamId: STREAM, userId: SUBJECT };
+const SETTLED_AT = Date.UTC(2026, 11, 26, 17);
 
 const student = (
   userId: string,
@@ -35,7 +36,7 @@ const ABANDONED: StudyEnding = {
 const inputOf = (ending: StudyEnding, students: FateMembers['students']) => {
   const input = new ReviewRound({
     ...{ roundId: ROUND, askedIds, polisId: POLIS, mentorId: MENTOR },
-    key: StudentFateDqs.keyOf(ending),
+    ...{ key: StudentFateDqs.keyOf(ending), settledAt: SETTLED_AT },
     fate: new StudentFateDqs({ mentorId: MENTOR, students }).of(ending),
   }).input();
   expect(v.safeParse(OpenRoundUcDef.input, input).issues).toBeUndefined();
@@ -83,6 +84,7 @@ describe('ReviewRound', () => {
         ...{ streamId: STREAM, subjectId: SUBJECT, mentorId: MENTOR },
         subjectOutcome: 'completed_not_passed',
         moduleOutcome: 'not_advanced',
+        settledAt: String(SETTLED_AT),
       },
       sheets: [
         MENTOR_SHEET,
@@ -139,6 +141,7 @@ describe('ReviewRound', () => {
     expect(input.refs).toEqual({
       ...{ streamId: STREAM, subjectId: SUBJECT, mentorId: MENTOR },
       ...{ subjectOutcome: 'dropped', leftBy: 'self' },
+      settledAt: String(SETTLED_AT),
     });
     expect(input.asked.map((each) => each.task.kind)).toEqual([
       'peer-review.left',
@@ -153,7 +156,7 @@ describe('ReviewRound', () => {
   it('срок назван — polis закроет круг сам; не назван — срока у круга нет', () => {
     const about = {
       ...{ roundId: ROUND, askedIds, polisId: POLIS, mentorId: MENTOR },
-      key: StudentFateDqs.keyOf(ABANDONED),
+      ...{ key: StudentFateDqs.keyOf(ABANDONED), settledAt: SETTLED_AT },
       fate: new StudentFateDqs({ mentorId: MENTOR, students: [] }).of(
         ABANDONED,
       ),

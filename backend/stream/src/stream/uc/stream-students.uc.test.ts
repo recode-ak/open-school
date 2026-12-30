@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
 import { StreamModuleDef } from '@o-scl/domain/stream/contract';
 import { expectErr, expectOk } from 'dmg-core/testing';
+import { DerivedPolisIds } from '../../polis/derived-polis-ids';
 import {
   DAY,
   done,
@@ -143,6 +144,15 @@ describe('GetStreamMembersUc — состав и roster', () => {
     );
 
   beforeEach(() => env.seedStreams(streamOf('active')));
+
+  it('поток назван целиком: полис, название, старт — второго чтения не нужно', async () => {
+    const { uuid, title, startDate, mentorId } = streamOf('active');
+
+    expect(expectOk(await ask())).toMatchObject({
+      ...{ title, startDate, mentorId },
+      polisId: new DerivedPolisIds(env.deps.polis.id, uuid).polisId,
+    });
+  });
 
   it('ментор и факты студентов (без settled)', async () => {
     env.seedStudents(

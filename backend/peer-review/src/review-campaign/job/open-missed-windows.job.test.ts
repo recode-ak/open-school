@@ -15,6 +15,7 @@ import {
   StudentEvents,
   type StudyEnding,
 } from '@o-scl/domain/stream/contract';
+import { streamMembersOf } from '@o-scl/domain/stream/testing';
 import { CoreErrors, ok } from 'dmg-core';
 import { Trace } from 'dmg-core/app';
 import {
@@ -86,7 +87,9 @@ const deps = (over: Partial<PeerReviewDeps> = {}) =>
 const answering = () => {
   streams
     .answer(ListStudyEndingsUcDef, () => ok(endings))
-    .answer(GetStreamMembersUcDef, () => ok({ mentorId: mentor, students }));
+    .answer(GetStreamMembersUcDef, () =>
+      ok(streamMembersOf({ mentorId: mentor, students })),
+    );
 };
 const run = async (it = job) =>
   expectOk(await it.handle(Trace.forJob(OpenMissedWindowsJobDef)));
@@ -294,7 +297,7 @@ describe('OpenMissedWindowsJob: polis молчит', () => {
     streams.answer(GetStreamMembersUcDef, () =>
       calls++ === 0
         ? CoreErrors.SERVER_INTERNAL.err()
-        : ok({ mentorId: mentor, students }),
+        : ok(streamMembersOf({ mentorId: mentor, students })),
     );
 
     expect(await run()).toEqual({ processed: 1, failed: 1 });

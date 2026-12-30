@@ -119,6 +119,8 @@ export class WindowRounds {
         ...(moduleOutcome && { moduleOutcome }),
         ...(leftBy && { leftBy }),
       },
+      // Окно открывалось, когда учёба кончалась: этот день показывала карточка
+      settledAt: window.createdAt,
     }).input();
   }
 

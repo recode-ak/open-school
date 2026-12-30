@@ -9,12 +9,13 @@ import {
   type UnitOfWork,
   UseCaseFromDef,
 } from 'dmg-core/app';
+import { DerivedPolisIds } from '../../polis/derived-polis-ids';
 import type { StreamDeps } from '../../stream.module';
 
 type Input = ParsedInputOf<typeof GetStreamMembersUcDef>;
 
 /**
- * Состав потока: ментор из потока, студенты — факты участников
+ * Состав потока: полис, название, старт и ментор — из потока, студенты — факты участников
  * `StreamMembersDqs` (без заявок) без `settled` (это вопрос правила
  * завершения) и отставание `roster` на момент запроса. Потока нет — `undefined`.
  */
@@ -37,9 +38,11 @@ export class GetStreamMembersUc extends UseCaseFromDef<
     if (!stream) return ok(undefined);
 
     const students = await this.resolve.students.findByStream(streamId);
+    const { mentorId, title, startDate } = stream.view();
+    const { polisId } = new DerivedPolisIds(this.resolve.polis.id, streamId);
     const members = new StreamMembersDqs(stream, students);
     return ok({
-      mentorId: stream.view().mentorId,
+      ...{ polisId, title, startDate, mentorId },
       students: members
         .memberFacts()
         .map(({ studentId, userId, status, neverStarted, inProgress }) => ({

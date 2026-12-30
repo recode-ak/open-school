@@ -60,8 +60,10 @@ const ZERO = {
   paused: 0,
 };
 const SCHOOL_DAY = new SchoolDay(LocalZone.of('Asia/Oral'));
+/** Полис потока — как его выводит сервер. */
+const polisOf = (streamId: string) => testUuid(`полис ${streamId}`);
 const build = (streams: readonly StreamAr[], students: readonly StudentAr[]) =>
-  new UserMentoringDqs(streams, students, SCHOOL_DAY).build(AT);
+  new UserMentoringDqs(streams, students, SCHOOL_DAY, polisOf).build(AT);
 
 describe('UserMentoringDqs.build — строка потока', () => {
   it('поток как есть: название, статус, старт, завершение, breakdown', () => {
@@ -76,7 +78,7 @@ describe('UserMentoringDqs.build — строка потока', () => {
     ).streams;
 
     expect(row).toStrictEqual({
-      streamId: STREAM,
+      ...{ streamId: STREAM, polisId: polisOf(STREAM) },
       title: 'Поток JS-1',
       status: 'completed',
       startDate: completedStream.view().startDate,
@@ -163,7 +165,7 @@ describe('UserMentoringDqs.build — строка потока', () => {
 
     expect(result.streams).toStrictEqual([
       {
-        streamId: STREAM,
+        ...{ streamId: STREAM, polisId: polisOf(STREAM) },
         title: 'Поток JS-1',
         status: 'active',
         startDate: stream().view().startDate,

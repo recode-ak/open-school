@@ -1,6 +1,6 @@
 import { allowAll, F, type OutputOf, UseCaseDef } from 'dmg-core';
 import * as v from 'valibot';
-import { StreamArDef, StreamView } from '../stream.ar';
+import { StreamArDef, StreamInPolis } from '../stream.ar';
 import { StreamErrors } from '../stream.errors';
 
 /**
@@ -26,7 +26,7 @@ export const GetStreamUcDef = UseCaseDef.define({
   policy: allowAll,
   input: v.object({ streamId: F.uuid('потока') }),
   output: v.object({
-    ...StreamView.entries,
+    ...StreamInPolis.entries,
     topicRemovalDay: v.optional(
       v.pipe(
         v.string(),

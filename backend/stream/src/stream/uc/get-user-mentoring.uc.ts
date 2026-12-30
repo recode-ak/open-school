@@ -10,6 +10,7 @@ import {
   type UnitOfWork,
   UseCaseFromDef,
 } from 'dmg-core/app';
+import { DerivedPolisIds } from '../../polis/derived-polis-ids';
 import type { StreamDeps, StreamUser } from '../../stream.module';
 
 type Input = ParsedInputOf<typeof GetUserMentoringUcDef>;
@@ -33,15 +34,20 @@ export class GetUserMentoringUc extends UseCaseFromDef<
   }
 
   protected async execute({ userId }: Input, _: undefined, __: UnitOfWork) {
-    const { students, streams, schoolZone } = this.resolve;
+    const { students, streams, schoolZone, polis } = this.resolve;
+    const polisOf = (streamId: string) =>
+      new DerivedPolisIds(polis.id, streamId).polisId;
     const own = await streams.findAll({ mentorId: userId });
     const records = await students.findByStreams(
       own.map((stream) => stream.uuid),
     );
     return ok(
-      new UserMentoringDqs(own, records, new SchoolDay(schoolZone)).build(
-        this.now(),
-      ),
+      new UserMentoringDqs(
+        own,
+        records,
+        new SchoolDay(schoolZone),
+        polisOf,
+      ).build(this.now()),
     );
   }
 }

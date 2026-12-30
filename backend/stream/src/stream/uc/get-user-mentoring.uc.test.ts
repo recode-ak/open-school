@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, spyOn } from 'bun:test';
 import { StreamAr, UserMentoringDqs } from '@o-scl/domain/stream';
 import { StreamModuleDef } from '@o-scl/domain/stream/contract';
 import { expectOk } from 'dmg-core/testing';
+import { DerivedPolisIds } from '../../polis/derived-polis-ids';
 import {
   MENTOR_ID,
   makeEnv,
@@ -80,6 +81,16 @@ describe('GetUserMentoringUc', () => {
     expect(res.streams.map((row) => row.streamId).sort()).toEqual(
       [MY_STREAM, MY_SECOND_STREAM].sort(),
     );
+  });
+
+  it('у строки — полис её потока', async () => {
+    const res = expectOk(await ask(MENTOR_ID));
+
+    for (const { streamId, polisId } of res.streams) {
+      const ids = new DerivedPolisIds(env.deps.polis.id, streamId);
+      expect(polisId).toBe(ids.polisId);
+    }
+    expect(res.streams).toHaveLength(2);
   });
 
   it('участники каждого потока подгружены: студенты в строках — только из потоков ментора', async () => {

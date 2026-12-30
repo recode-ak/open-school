@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'bun:test';
-import { ExpiryHours, RoundTerm } from '@o-scl/domain/peer-review';
+import {
+  ExpiryHours,
+  type FateMembers,
+  RoundTerm,
+} from '@o-scl/domain/peer-review';
 import {
   type OpenRoundUcDef,
   PolisErrors,
 } from '@o-scl/domain/questionnaires/contract';
-import type {
-  StreamMembersView,
-  StudyEnding,
-} from '@o-scl/domain/stream/contract';
+import type { StudyEnding } from '@o-scl/domain/stream/contract';
 import { LocalZone } from '@o-scl/kernel';
 import {
   CoreErrors,
@@ -31,7 +32,7 @@ const LEFT: StudyEnding = {
 };
 const members = (
   status: 'abandoned' | 'active' = 'abandoned',
-): StreamMembersView => ({
+): FateMembers => ({
   mentorId: MENTOR,
   students: [
     {
@@ -43,12 +44,13 @@ const members = (
 const down = () => CoreErrors.SERVICE_UNAVAILABLE.err({ service: 'polis' });
 
 const local = (text: string) => Date.parse(`${text}+05:00`);
+const SETTLED_AT = local('2026-12-26T22:30');
 
 type Input = InputOf<typeof OpenRoundUcDef>;
 
 const open = async (
   given: {
-    readonly members?: Result<StreamMembersView, DomainError>;
+    readonly members?: Result<FateMembers | undefined, DomainError>;
     readonly answer?: Result<{ opened: boolean }, DomainError>;
   } = {},
 ) => {
@@ -65,12 +67,12 @@ const open = async (
       askedId: (role) => testUuid(`${windowId(key)} ${role}`),
     }),
     term: new RoundTerm(new ExpiryHours(LocalZone.of('Asia/Almaty'))),
-  }).open(LEFT, local('2026-12-26T22:30'));
+  }).open(LEFT, SETTLED_AT);
   return { res, asked };
 };
 
 describe('RoundOpening', () => {
-  it('круг — в полисе потока, id круга и строк — из ключа, конец — днём', async () => {
+  it('круг — в полисе потока, id круга и строк — из ключа, день учёбы — миг открытия, конец — днём', async () => {
     const { res, asked } = await open();
 
     expect(expectOk(res)).toBe('opened');
@@ -80,6 +82,7 @@ describe('RoundOpening', () => {
     expect(asked).toMatchObject([
       {
         ...{ roundId, polisId: polisOf(STREAM) },
+        refs: { settledAt: String(SETTLED_AT) },
         expiresAt: local('2026-12-30T09:00'),
         asked: [
           { askedId: testUuid(`${roundId} mentor`), personId: MENTOR },

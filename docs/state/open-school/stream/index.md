@@ -79,7 +79,7 @@
 | [Поток](getStream.md) `getStream` | Поток по идентификатору с признаками права правки, управления и допустимых переходов. | type: query; callers: user, guest, system |
 | [Кодовое слово потока](getStreamEnrollmentKey.md) `getStreamEnrollmentKey` | Кодовое слово для зачисления в поток; читается тем, кто вправе править поток. | type: query; callers: user |
 | [Шаги уроков потока](getStreamLessonSteps.md) `getStreamLessonSteps` | Шаги уроков из программы потока по порядку прохождения, для его студента, ментора или модератора — независимо от статуса шагов в курсе; урока вне программы в ответе нет. | type: query; callers: user |
-| [Состав потока](getStreamMembers.md) `getStreamMembers` | Ментор потока и его студенты со статусами и признаком «не начинал»; потока нет — пусто. | type: query; callers: system, user, guest |
+| [Состав потока](getStreamMembers.md) `getStreamMembers` | Поток, его ментор и студенты со статусами и признаком «не начинал»; потока нет — пусто. | type: query; callers: system, user, guest |
 | [Наличие потока](getStreamPresence.md) `getStreamPresence` | Существует ли поток с указанным id, — для других модулей. | type: query; callers: system |
 | [Прогресс студентов потока](getStreamProgress.md) `getStreamProgress` | Студенты потока с положением (отстаёт, ждёт итога, на паузе, завершил, ушёл), прогрессом по программе и отставанием, в порядке внимания ментора, и сводка по ним. Список публичен. | type: query; callers: user, guest |
 | [Шаг потока](getStreamStep.md) `getStreamStep` | Шаг из программы потока для его студента, ментора или модератора — независимо от статуса шага в курсе. | type: query; callers: user |

@@ -2,10 +2,11 @@ import { allowAll, F, type OutputOf, UseCaseDef } from 'dmg-core';
 import * as v from 'valibot';
 import { MEMBER_STATUSES } from '../../student/student.state';
 import { RosterEntryVo } from '../../student/student.types';
-import { StreamArDef } from '../stream.ar';
+import { StreamArDef, StreamInPolis } from '../stream.ar';
 
 /**
- * Состав потока для других модулей: ментор и студенты со статусами; `roster` —
+ * Состав потока для других модулей: сам поток (полис, название, старт), ментор и
+ * студенты со статусами; `roster` —
  * отставание по каждому (медиана — по учащимся). Заявок в составе нет: статус
  * — только статус участника. Потока нет — `undefined`.
  * `allowAll`: вызывают система и экраны без прав; виден человеку — статусы
@@ -15,7 +16,7 @@ export const GetStreamMembersUcDef = UseCaseDef.define({
   name: 'getStreamMembers',
   label: 'Состав потока',
   description:
-    'Ментор потока и его студенты со статусами и признаком «не начинал»; потока нет — пусто.',
+    'Поток, его ментор и студенты со статусами и признаком «не начинал»; потока нет — пусто.',
   type: 'query',
   aggregate: StreamArDef,
   callers: ['system', 'user', 'guest'],
@@ -26,6 +27,7 @@ export const GetStreamMembersUcDef = UseCaseDef.define({
   }),
   output: v.optional(
     v.object({
+      ...v.pick(StreamInPolis, ['polisId', 'title', 'startDate']).entries,
       mentorId: F.uuid('ментора потока'),
       students: v.pipe(
         v.array(

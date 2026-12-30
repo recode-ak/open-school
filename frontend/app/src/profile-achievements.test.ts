@@ -4,6 +4,7 @@ import {
   GetUserStudyUcDef,
   ListStreamsUcDef,
 } from '@o-scl/domain/stream/contract';
+import { streamPolisOf } from '@o-scl/domain/stream/testing';
 import { CoreErrors, err, ok } from 'dmg-core';
 import { ReadStub } from 'dmg-ui/testing';
 import { ProfileAchievements } from './profile-achievements';
@@ -27,6 +28,7 @@ const studyRow = (n: number) => ({
 /** Поток для ответа `listStreams`: пакетный `ReadStub` требует полный выход UC. */
 const streamOf = (uuid: string) => ({
   uuid,
+  polisId: streamPolisOf(uuid),
   schoolId: '00000000-0000-4000-8000-0000000a0201',
   mentorId: OWNER,
   moduleId: '00000000-0000-4000-8000-0000000b0001',

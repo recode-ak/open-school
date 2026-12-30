@@ -27,7 +27,7 @@ import {
   type StudentStatus,
   type StudentView,
 } from '@o-scl/domain/stream/contract';
-import { NO_PAUSE } from '@o-scl/domain/stream/testing';
+import { NO_PAUSE, streamPolisOf } from '@o-scl/domain/stream/testing';
 import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
 import { userOf, usersFound } from '@o-scl/fe-app/testing';
 import {
@@ -143,6 +143,7 @@ export const streamOf = (
   extra: Partial<StreamWithRights> = {},
 ): StreamWithRights => ({
   uuid: streamId(n),
+  polisId: streamPolisOf(streamId(n)),
   schoolId: '00000000-0000-4000-8000-0000000a0201',
   mentorId: MENTOR,
   moduleId: MODULE,

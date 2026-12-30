@@ -1,4 +1,5 @@
 import type { StreamWithRights } from '@o-scl/domain/stream/contract';
+import { streamPolisOf } from '@o-scl/domain/stream/testing';
 import type { UserView } from '@o-scl/domain/user/contract';
 import { userOf as personOf } from '@o-scl/fe-app/testing';
 import { MODULE_ID } from './courses-wishes.test-kit';
@@ -16,6 +17,7 @@ export const streamOf = (
   extra: Partial<StreamWithRights> = {},
 ): StreamWithRights => ({
   uuid: STREAM_ID,
+  polisId: streamPolisOf(STREAM_ID),
   schoolId: '1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d',
   mentorId: MENTOR_ID,
   moduleId: MODULE_ID,

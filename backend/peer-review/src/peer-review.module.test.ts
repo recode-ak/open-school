@@ -5,6 +5,7 @@ import {
   StreamModuleDef,
   StudentEvents,
 } from '@o-scl/domain/stream/contract';
+import { streamMembersOf } from '@o-scl/domain/stream/testing';
 import { type Identified, ok, UserCaller } from 'dmg-core';
 import {
   AwaitingBus,
@@ -39,18 +40,20 @@ function makeModule(at = T0) {
   const streams = new StubFacade(StreamModuleDef).answer(
     GetStreamMembersUcDef,
     () =>
-      ok({
-        mentorId: IDS.mentor,
-        students: [
-          {
-            studentId: STUDENT,
-            userId: IDS.alice,
-            status: 'advanced',
-            neverStarted: false,
-            inProgress: false,
-          },
-        ],
-      }),
+      ok(
+        streamMembersOf({
+          mentorId: IDS.mentor,
+          students: [
+            {
+              studentId: STUDENT,
+              userId: IDS.alice,
+              status: 'advanced',
+              neverStarted: false,
+              inProgress: false,
+            },
+          ],
+        }),
+      ),
   );
   const module = createPeerReviewModule(
     reviewDeps({

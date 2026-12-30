@@ -1,6 +1,6 @@
 import { allowAll, UseCaseDef } from 'dmg-core';
 import * as v from 'valibot';
-import { StreamArDef, StreamView } from '../stream.ar';
+import { StreamArDef, StreamInPolis } from '../stream.ar';
 import { StreamState } from '../stream.state';
 
 const { entries } = StreamState;
@@ -29,6 +29,6 @@ export const ListStreamsUcDef = UseCaseDef.define({
       v.description('Только потоки этой школы'),
     ),
   }),
-  output: v.pipe(v.array(StreamView), v.description('Потоки')),
+  output: v.pipe(v.array(StreamInPolis), v.description('Потоки')),
   errors: [],
 });

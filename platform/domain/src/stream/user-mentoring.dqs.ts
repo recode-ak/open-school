@@ -19,12 +19,13 @@ export class UserMentoringDqs {
   /**
    * `streams` — потоки ментора; `students` — записи этих потоков (статус
    * любой, записи чужих потоков не считаются); `day` — день школы для
-   * `StreamProgressDqs`.
+   * `StreamProgressDqs`; `polisOf` — полис потока, его выводит сервер.
    */
   constructor(
     private readonly streams: readonly Stream[],
     private readonly students: readonly Student[],
     private readonly day: SchoolDay,
+    private readonly polisOf: (streamId: string) => string,
   ) {}
 
   /**
@@ -52,6 +53,7 @@ export class UserMentoringDqs {
   ): UserMentoringRow {
     return {
       streamId: uuid,
+      polisId: this.polisOf(uuid),
       title,
       status,
       startDate,

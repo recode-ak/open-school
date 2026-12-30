@@ -91,6 +91,8 @@ export { ReviewRound } from './round/review-round';
 /** Кто: тесты сборки. Зачем: виды задач круга отзывов в polis. */
 export { REVIEW_ROUND_TASK_KINDS } from './round/review-round.const';
 export type { ReviewRoundRole } from './round/review-round.types';
+/** Кто: карточка отзыва и экраны окна (UI). Зачем: поток, студент, исход и день учёбы — из `refs` круга, одним разбором. */
+export { ReviewRoundRefs } from './round/review-round-refs';
 /** Кто: тесты сборки. Зачем: срок круга — тем же правилом, что у школы. */
 export { RoundTerm } from './round/round-term';
 /** Кто: тесты сборки (`runners/assembly`) и Job-реализации. Зачем: прогнать задания кругов (ARC-04: снаружи только через контракт). */
