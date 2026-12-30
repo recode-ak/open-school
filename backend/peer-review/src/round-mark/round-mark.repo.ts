@@ -5,4 +5,6 @@ import type { Repository } from 'dmg-core/app';
 export type RoundMarkRepo = Repository<RoundMarkAr> & {
   /** Отметка о круге: её id — id круга. */
   findById(roundId: string): Promise<RoundMarkAr | undefined>;
+  /** Отметки кругов, о которых ещё не сказано. */
+  findUntold(): Promise<RoundMarkAr[]>;
 };

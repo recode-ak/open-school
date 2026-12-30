@@ -4,7 +4,7 @@ import {
   PeerReviewModuleDef,
 } from '@o-scl/domain/peer-review';
 import type { TaskTurns } from '@o-scl/domain/projects/contract';
-import type { Identified } from 'dmg-core';
+import type { Identified, Timestamp } from 'dmg-core';
 import { type ModuleDeps, ModuleFromDef, type ModuleMap } from 'dmg-core/app';
 import type { ReviewRepo } from './review/review.repo';
 import { CreateReviewUc } from './review/uc/create-review.uc';
@@ -23,6 +23,9 @@ import { GetReviewOccasionsUc } from './review-campaign/uc/get-review-occasions.
 import { GetWindowMissUc } from './review-campaign/uc/get-window-miss.uc';
 import { ListWindowMissersUc } from './review-campaign/uc/list-window-missers.uc';
 import { TellRoundEr } from './round-mark/er/tell-round.er';
+import { CloseReturnedRoundsJob } from './round-mark/job/close-returned-rounds.job';
+import { RemindLastDayJob } from './round-mark/job/remind-last-day.job';
+import { TellNightRoundsJob } from './round-mark/job/tell-night-rounds.job';
 import type { RoundMarkRepo } from './round-mark/round-mark.repo';
 // gen:defs:imports
 
@@ -42,8 +45,15 @@ export type PeerReviewDeps = ModuleDeps & {
   polisOf(streamId: string): string;
   /** id окна — всегда тот же у ключа: повтор узнаёт в polis своё дело. */
   windowId(key: FateKey): string;
-  /** Часы, в которые сверка закрывает истёкшие дела. */
+  /** Дневные часы школы: ночью людям об отзывах не пишут. */
   readonly expiryHours: ExpiryHours;
+  /**
+   * Миг, когда прежние окна стали кругами polis; нет — ещё не переносили. Круг,
+   * открытый раньше, школа не закрывает и ничего о нём не говорит (`OwnRounds`).
+   */
+  roundsMovedAt(): Timestamp | undefined;
+  /** Передышка между кругами: подряд они заняли бы у polis файл целиком. */
+  pause(): Promise<void>;
   // gen:deps
 };
 
@@ -71,6 +81,9 @@ export const peerReviewMap = {
   jobs: {
     openMissedWindows: OpenMissedWindowsJob,
     syncReviewTasks: SyncReviewTasksJob,
+    tellNightRounds: TellNightRoundsJob,
+    remindLastDay: RemindLastDayJob,
+    closeReturnedRounds: CloseReturnedRoundsJob,
     // gen:defs:jobs
   },
 } satisfies ModuleMap<typeof PeerReviewModuleDef, PeerReviewDeps, Identified>;

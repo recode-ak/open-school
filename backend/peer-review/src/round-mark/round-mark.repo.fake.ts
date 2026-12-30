@@ -6,7 +6,10 @@ import {
 import { MemoryRepo } from 'dmg-core/testing';
 import type { RoundMarkRepo } from './round-mark.repo';
 
-/** Фейк порта `RoundMarkRepo` для тестов: запись — память базы. */
+/**
+ * Фейк порта `RoundMarkRepo` для тестов: запись — память базы, выборка — как у
+ * `RoundMarkJsonRepo` (сверяет `RepoContract`).
+ */
 export class RoundMarkRepoFake
   extends MemoryRepo<RoundMarkAr, RoundMarkState>
   implements RoundMarkRepo
@@ -16,4 +19,5 @@ export class RoundMarkRepoFake
   }
 
   findById = async (roundId: string) => this.restored(roundId);
+  findUntold = async () => this.where((s) => s.toldAt === undefined);
 }

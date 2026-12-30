@@ -168,6 +168,23 @@ describe('StudentFateDqs.stillLeft — запись события всё ещё
   });
 });
 
+describe('StudentFateDqs.hasReturned — ушедший снова в потоке', () => {
+  it.each([
+    ['зачислен снова', ['enrolled'], true],
+    ['учится', ['active'], true],
+    ['старая запись «ушёл», новая учится', ['abandoned', 'active'], true],
+    ['ушёл', ['abandoned'], false],
+    ['записей нет', [], false],
+  ] as const)('%s', (_, statuses, isBack) => {
+    const rows = statuses.map((status) => student(SUBJECT, status));
+    const other = student(crypto.randomUUID(), 'active');
+
+    const view = { mentorId: MENTOR, students: [...rows, other] };
+
+    expect(new StudentFateDqs(view).hasReturned(SUBJECT)).toBe(isBack);
+  });
+});
+
 describe('StudentFateDqs: исход даёт вид судьбы кампании', () => {
   const kindOf = (
     outcome: ReturnType<StudentFateDqs['forCompleted']>['outcome'],

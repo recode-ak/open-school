@@ -93,7 +93,11 @@ export { REVIEW_ROUND_TASK_KINDS } from './round/review-round.const';
 export type { ReviewRoundRole } from './round/review-round.types';
 /** Кто: тесты сборки. Зачем: срок круга — тем же правилом, что у школы. */
 export { RoundTerm } from './round/round-term';
-/** Кто: тесты сборки, потом уведомление о новых отзывах. Зачем: о человеке сказали в круге. */
+/** Кто: тесты сборки (`runners/assembly`) и Job-реализации. Зачем: прогнать задания кругов (ARC-04: снаружи только через контракт). */
+export { CloseReturnedRoundsJobDef } from './round-mark/job/close-returned-rounds.job';
+export { RemindLastDayJobDef } from './round-mark/job/remind-last-day.job';
+export { TellNightRoundsJobDef } from './round-mark/job/tell-night-rounds.job';
+/** Кто: тесты сборки, потом уведомление о новых отзывах. Зачем: о человеке сказали в круге; у круга последний день. */
 export { RoundMarkEvents } from './round-mark/round-mark.events';
 /** Кто: описание UI отзывов. Зачем: схемы данных экранов. */
 export {

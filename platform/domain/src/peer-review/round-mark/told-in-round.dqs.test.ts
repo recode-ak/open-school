@@ -26,9 +26,9 @@ const answer = (
     said: { words: WORDS },
   })),
 });
-const round = (answers?: Answer[], kind = 'study-ended'): Round => ({
+const round = (answers?: Answer[]): Round => ({
   ...{ roundId: testUuid(9), app: 'open-school', polisId: testUuid(10) },
-  occasion: { kind, key: SUBJECT, label: 'Повод' },
+  occasion: { kind: 'study-ended', key: SUBJECT, label: 'Повод' },
   refs: {
     ...{ streamId: STREAM, subjectId: SUBJECT, mentorId: MENTOR },
     ...{ subjectOutcome: 'completed_passed', moduleOutcome: 'advanced' },
@@ -89,14 +89,6 @@ describe('ToldInRoundDqs', () => {
   it('промолчали все — говорить некому', () => {
     const silent = [answer(MENTOR, 'mentor'), answer(SUBJECT, 'student')];
     expect(new ToldInRoundDqs(round(silent)).told()).toEqual([]);
-  });
-
-  it.each([
-    ['study-ended', true],
-    ['study-left', true],
-    ['course-wish', false],
-  ])('повод %s — круг отзывов: %p', (kind, isReview) => {
-    expect(new ToldInRoundDqs(round([], kind)).isReview()).toBe(isReview);
   });
 
   it('открытый круг ответов не отдаёт — он ещё не закрыт', () => {

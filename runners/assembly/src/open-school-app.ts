@@ -158,6 +158,9 @@ import { createSchool, type School } from './school';
 import { SchoolRoster } from './school/school-roster';
 import { WordlessQuestionnaires } from './wordless-questionnaires';
 
+/** Передышка между записями о кругах: очереди у файла polis нет, люди ждут. */
+const ROUND_PAUSE_MS = 50;
+
 /**
  * Приложение open-school — корень сборки (D-50): по окружению строит
  * репозитории `<dbDir>/…`, приложение DMG (все модули по `dependsOn` на своих
@@ -716,6 +719,9 @@ export class OpenSchoolApp {
             polisOf: (streamId) =>
               new DerivedPolisIds(repos.polis.id, streamId).polisId,
             windowId: (key) => new ReviewRoundIds(key).roundId,
+            // Прежние окна ещё не переносили: миг назовёт файл отметки переноса
+            roundsMovedAt: () => undefined,
+            pause: () => Bun.sleep(ROUND_PAUSE_MS),
           }),
       },
       {

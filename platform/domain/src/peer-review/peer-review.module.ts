@@ -22,6 +22,9 @@ import { GetReviewOccasionsUcDef } from './review-campaign/uc/get-review-occasio
 import { GetWindowMissUcDef } from './review-campaign/uc/get-window-miss.uc';
 import { ListWindowMissersUcDef } from './review-campaign/uc/list-window-missers.uc';
 import { TellRoundErDef } from './round-mark/er/tell-round.er';
+import { CloseReturnedRoundsJobDef } from './round-mark/job/close-returned-rounds.job';
+import { RemindLastDayJobDef } from './round-mark/job/remind-last-day.job';
+import { TellNightRoundsJobDef } from './round-mark/job/tell-night-rounds.job';
 import { RoundMarkArDef } from './round-mark/round-mark.ar';
 
 /**
@@ -29,8 +32,9 @@ import { RoundMarkArDef } from './round-mark/round-mark.ar';
  * окна по судьбе и закрытие окна «ушёл» при возврате; 2 Job — окна, пропущенные
  * реакцией, и сверка задач; чтения сообщения о закрытом окне — кому и что не
  * написано), отзывы (агрегат, 5 UC) и отметки о кругах (агрегат, 1 ER: круг
- * отзывов в polis закрылся — сказать тем, о ком написали; кругов приложение
- * пока не открывает). Дела окна лежат в polis (D-OS-19), их
+ * отзывов в polis закрылся — сказать тем, о ком написали; 3 Job: сказать утром
+ * о закрытом ночью, напомнить в последний день, закрыть круг вернувшегося;
+ * кругов приложение пока не открывает). Дела окна лежат в polis (D-OS-19), их
  * пишут эти же операции: ментору «Отзыв о подопечном», субъекту «Отзывы после
  * потока». Уведомления адресату — `NotificationDef` UI на
  * `ReviewEvents.created` и `ReviewEvents.rewritten`, не ER модуля.
@@ -65,5 +69,11 @@ export const PeerReviewModuleDef = ModuleDef.define({
     CloseLeftCampaignErDef,
     TellRoundErDef,
   ],
-  jobs: [OpenMissedWindowsJobDef, SyncReviewTasksJobDef],
+  jobs: [
+    OpenMissedWindowsJobDef,
+    SyncReviewTasksJobDef,
+    TellNightRoundsJobDef,
+    RemindLastDayJobDef,
+    CloseReturnedRoundsJobDef,
+  ],
 });

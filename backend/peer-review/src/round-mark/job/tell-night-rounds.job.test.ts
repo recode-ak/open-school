@@ -1,0 +1,101 @@
+import { beforeEach, describe, expect, it } from 'bun:test';
+import {
+  PeerReviewModuleDef,
+  TellNightRoundsJobDef,
+} from '@o-scl/domain/peer-review';
+import {
+  GetRoundUcDef,
+  QuestionnairesModuleDef,
+} from '@o-scl/domain/questionnaires/contract';
+import { ok } from 'dmg-core';
+import { Trace } from 'dmg-core/app';
+import {
+  expectOk,
+  StubFacade,
+  testAppContext,
+  testUuid,
+} from 'dmg-core/testing';
+import { reviewDeps } from '../../peer-review.fixture';
+import {
+  closedRound,
+  NIGHT,
+  NOON,
+  ROUND,
+  SUBJECT,
+} from '../round-mark.fixture';
+import { RoundMarkRepoFake } from '../round-mark.repo.fake';
+import { TellNightRoundsJob } from './tell-night-rounds.job';
+
+// Круги, о которых ночью промолчали: утром — один раз. Кому что сказать — в тестах
+// `ToldInRoundDqs`, ночь самой вести — в тестах реакции.
+
+const OPEN = testUuid('ещё открыт');
+const untold = (uuid: string, remindedAt?: number) => ({
+  ...{ uuid, createdAt: NIGHT, updatedAt: NIGHT, version: 0 },
+  ...(remindedAt !== undefined && { remindedAt }),
+});
+
+let ctx: ReturnType<typeof testAppContext>;
+let roundMarks: RoundMarkRepoFake;
+let polis: StubFacade<typeof QuestionnairesModuleDef>;
+
+beforeEach(() => {
+  ctx = testAppContext({ at: NOON });
+  roundMarks = new RoundMarkRepoFake();
+  polis = new StubFacade(QuestionnairesModuleDef).answer(
+    GetRoundUcDef,
+    ({ roundId }) =>
+      ok(
+        closedRound({
+          roundId,
+          ...(roundId === OPEN && { closed: undefined, answers: undefined }),
+        }),
+      ),
+  );
+});
+
+const run = async () =>
+  expectOk(
+    await new TellNightRoundsJob(
+      reviewDeps({ app: ctx.app, facades: [polis], roundMarks }),
+      PeerReviewModuleDef,
+    ).handle(Trace.forJob(TellNightRoundsJobDef)),
+  );
+
+describe('TellNightRoundsJob', () => {
+  it('утром — событие о человеке; второй прогон polis не спрашивает', async () => {
+    roundMarks.seed(untold(ROUND));
+
+    expect(await run()).toEqual({ processed: 1, failed: 0 });
+
+    expect(ctx.published).toMatchObject([
+      {
+        name: 'peer-review.round-mark.told',
+        payload: { roundId: ROUND, recipientId: SUBJECT },
+      },
+    ]);
+    const asked = polis.received.length;
+    expect(await run()).toEqual({ processed: 0, failed: 0 });
+    expect(polis.received).toHaveLength(asked);
+    expect(ctx.published).toHaveLength(1);
+  });
+
+  it('ночью — ничего, и polis не спрашивают', async () => {
+    ctx = testAppContext({ at: NIGHT });
+    roundMarks.seed(untold(ROUND));
+
+    expect(await run()).toEqual({ processed: 0, failed: 0 });
+
+    expect(polis.received).toEqual([]);
+    expect(ctx.published).toEqual([]);
+  });
+
+  it('о круге напоминали, а он открыт — ждём; о соседнем закрытом сказано', async () => {
+    roundMarks.seed(untold(OPEN, NOON - 1), untold(ROUND, NOON - 1));
+
+    expect(await run()).toEqual({ processed: 1, failed: 0 });
+
+    expect(ctx.published).toMatchObject([{ payload: { roundId: ROUND } }]);
+    expect(await roundMarks.findUntold()).toHaveLength(1);
+  });
+});

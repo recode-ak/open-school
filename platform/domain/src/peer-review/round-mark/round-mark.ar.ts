@@ -7,7 +7,7 @@ import {
 } from 'dmg-core';
 import { RoundMarkEvents } from './round-mark.events';
 import { RoundMarkState } from './round-mark.state';
-import type { RoundTold } from './round-mark.types';
+import type { RoundReminder, RoundTold } from './round-mark.types';
 
 export const RoundMarkArDef = AggregateDef.define({
   name: 'round-mark',
@@ -20,7 +20,8 @@ export const RoundMarkArDef = AggregateDef.define({
 });
 
 /**
- * Отметка: держит правило «о круге сказано один раз». События уходят одной
+ * Отметка: держит правило «о круге сказано один раз» — и о закрытом, и о
+ * последнем дне. События уходят одной
  * записью с ней, поэтому повтор вести второго сообщения не даёт.
  *
  * @see ./round-mark.ar.test.ts
@@ -55,6 +56,27 @@ export class RoundMarkAr extends Aggregate<typeof RoundMarkArDef> {
         emit(RoundMarkEvents.told.make({ roundId: this.uuid, ...each }));
       }
       return ok('told');
+    });
+  }
+
+  /**
+   * Напомнить в последний день: по событию на каждого, кто не закончил.
+   * Напоминали или о закрытом круге уже сказали — `unchanged`.
+   */
+  remind(
+    people: readonly RoundReminder[],
+    at: Timestamp,
+  ): Result<'reminded' | 'unchanged', never> {
+    const { remindedAt, toldAt } = this.state;
+    if (remindedAt !== undefined || toldAt !== undefined) {
+      return ok('unchanged');
+    }
+    return this.change(at, (draft, emit) => {
+      draft.remindedAt = at;
+      for (const each of people) {
+        emit(RoundMarkEvents.lastDay.make({ roundId: this.uuid, ...each }));
+      }
+      return ok('reminded');
     });
   }
 }

@@ -30,6 +30,12 @@ export class RoundMarkJsonRepo
     return row && RoundMarkAr.restore(row);
   }
 
+  async findUntold(): Promise<RoundMarkAr[]> {
+    return (await this.rows())
+      .filter(({ toldAt }) => toldAt === undefined)
+      .map((row) => RoundMarkAr.restore(row));
+  }
+
   protected async stored(uuid: string): Promise<RoundMarkState | undefined> {
     return (await this.rows()).find((r) => r.uuid === uuid);
   }

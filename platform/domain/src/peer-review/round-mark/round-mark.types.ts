@@ -1,8 +1,14 @@
 import type { EventOf } from 'dmg-core';
 import type { RoundMarkEvents } from './round-mark.events';
 
-/** Что сказать одному человеку: событие без id круга — его знает отметка. */
+/** Что сказать о круге одному человеку: событие без id круга — его знает отметка. */
 export type RoundTold = Omit<
   EventOf<typeof RoundMarkEvents.told>['payload'],
+  'roundId'
+>;
+
+/** Кому напомнить в последний день; id круга, как и выше, знает отметка. */
+export type RoundReminder = Omit<
+  EventOf<typeof RoundMarkEvents.lastDay>['payload'],
   'roundId'
 >;

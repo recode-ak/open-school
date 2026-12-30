@@ -29,4 +29,21 @@ export const RoundMarkEvents = EventDef.define('peer-review.round-mark', {
       subjectOutcome: StudentOutcomeSchema,
     }),
   },
+  lastDay: {
+    label: 'Последний день круга отзывов',
+    description:
+      'До конца круга отзывов осталось не больше суток, а этот человек ещё не нажал «Готово»: не писал или написал, но не отправил. Одно событие на человека за круг, только днём; самих слов в событии нет. Потребителя пока нет: будет сообщение «Последний день».',
+    payload: v.object({
+      roundId: F.uuid('круга в polis'),
+      askedId: F.uuid('строки спрошенного: по ней открывают его ответ'),
+      personId: F.uuid('того, кто не закончил'),
+      progress: F.picklist(
+        ['not_written', 'not_sent'],
+        'Докуда дошёл: ещё не писал или написал, но не отправил',
+      ),
+      expiresAt: F.timestamp('когда круг закроется'),
+      streamId: F.uuid('потока'),
+      subjectId: F.uuid('студента, о чьей учёбе круг'),
+    }),
+  },
 });

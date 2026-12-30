@@ -41,3 +41,44 @@ describe('RoundMarkAr.tell', () => {
     expect(mark.pullEvents()).toEqual([]);
   });
 });
+
+describe('RoundMarkAr.remind', () => {
+  const reminder = (person: number) => ({
+    ...{ askedId: testUuid(20 + person), personId: testUuid(person) },
+    ...{ progress: 'not_sent' as const, expiresAt: T0 + 9 },
+    ...{ streamId: testUuid(7), subjectId: testUuid(8) },
+  });
+
+  it('событие на каждого, кто не закончил; второй раз — ничего', () => {
+    const mark = expectOk(RoundMarkAr.create(ROUND, T0));
+
+    expect(expectOk(mark.remind([reminder(2), reminder(3)], T0 + 1))).toBe(
+      'reminded',
+    );
+    expect(mark.pullEvents()).toEqual(
+      [reminder(2), reminder(3)].map((payload) => ({
+        name: 'peer-review.round-mark.lastDay',
+        payload: { roundId: ROUND, ...payload },
+      })),
+    );
+    expect(mark.snapshot()).toMatchObject({ remindedAt: T0 + 1 });
+
+    expect(expectOk(mark.remind([reminder(2)], T0 + 2))).toBe('unchanged');
+    expect(mark.pullEvents()).toEqual([]);
+  });
+
+  it('напомнили — о закрытом круге скажут всё равно', () => {
+    const mark = expectOk(RoundMarkAr.create(ROUND, T0));
+    expectOk(mark.remind([reminder(2)], T0 + 1));
+
+    expect(expectOk(mark.tell([told(2)], T0 + 2))).toBe('told');
+  });
+
+  it('о закрытом круге уже сказали — напоминать не о чем', () => {
+    const mark = expectOk(RoundMarkAr.create(ROUND, T0));
+    expectOk(mark.tell([], T0 + 1));
+
+    expect(expectOk(mark.remind([reminder(2)], T0 + 2))).toBe('unchanged');
+    expect(mark.snapshot().remindedAt).toBeUndefined();
+  });
+});
