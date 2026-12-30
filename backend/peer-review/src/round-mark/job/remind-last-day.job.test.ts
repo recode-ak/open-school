@@ -78,6 +78,7 @@ describe('RemindLastDayJob', () => {
 
     expect(await run()).toEqual({ processed: 0, failed: 0 });
     expect(ctx.published).toHaveLength(2);
+    expect(roundMarks.saved).toHaveLength(1);
   });
 
   it('ночью — ничего, и polis не спрашивают', async () => {

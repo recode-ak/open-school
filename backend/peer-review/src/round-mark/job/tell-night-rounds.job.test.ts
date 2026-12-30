@@ -39,10 +39,12 @@ const untold = (uuid: string, remindedAt?: number) => ({
 let ctx: ReturnType<typeof testAppContext>;
 let roundMarks: RoundMarkRepoFake;
 let polis: StubFacade<typeof QuestionnairesModuleDef>;
+let movedAt: number | undefined;
 
 beforeEach(() => {
   ctx = testAppContext({ at: NOON });
   roundMarks = new RoundMarkRepoFake();
+  movedAt = undefined;
   polis = new StubFacade(QuestionnairesModuleDef).answer(
     GetRoundUcDef,
     ({ roundId }) =>
@@ -58,7 +60,10 @@ beforeEach(() => {
 const run = async () =>
   expectOk(
     await new TellNightRoundsJob(
-      reviewDeps({ app: ctx.app, facades: [polis], roundMarks }),
+      reviewDeps({
+        ...{ app: ctx.app, facades: [polis], roundMarks },
+        roundsMovedAt: () => movedAt,
+      }),
       PeerReviewModuleDef,
     ).handle(Trace.forJob(TellNightRoundsJobDef)),
   );
@@ -105,6 +110,15 @@ describe('TellNightRoundsJob', () => {
     expect(polis.received).toHaveLength(1);
     expect(ctx.published).toEqual([]);
     expect(await roundMarks.findUntold()).toHaveLength(2);
+  });
+
+  it('о перенесённом круге не говорит', async () => {
+    movedAt = closedRound().openedAt + 1;
+    roundMarks.seed(untold(ROUND));
+
+    expect(await run()).toEqual({ processed: 0, failed: 0 });
+
+    expect(ctx.published).toEqual([]);
   });
 
   it('о круге напоминали, а он открыт — ждём; о соседнем закрытом сказано', async () => {
