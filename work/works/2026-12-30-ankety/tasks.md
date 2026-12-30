@@ -4,65 +4,82 @@
 
 ## План
 
-- [ ] Заключительный круг плана отдельной комнатой, «Вердикты» в spec и plan (служебная)
+- [x] Заключительный круг плана отдельной комнатой, «Вердикты» в spec и plan (служебная)
 - [ ] Саммари spec и plan приняты Нурболатом (служебная)
 
 ## Фаза 1. Окно «закончил» насквозь — polis 1
 
-- **Файлы:** `package.json`, `platform/domain/src/{questionnaires,peer-review}`, `open-school.app.ts`, `backend/peer-review`, `runners/assembly`
+- **Файлы:** `package.json`, `bun.lock`, `biome.json`, `platform/domain/src/{questionnaires,peer-review,open-school.app.ts}`, `backend/peer-review`, `runners/assembly`
 - **Листы:** `platform/domain/docs/peer-review.md`
-- [ ] Бриф; спайк: команда внешнего договора в действии экрана и `arch:check` (служебная)
-- [ ] Красные тесты фазы (US-1, US-3)
+- [x] Бриф — [1-okno-naskvoz.md](./briefs/1-okno-naskvoz.md) (служебная)
+- [ ] Спайк: гейт на новом polis до своего кода; команда внешнего договора в действии экрана и `arch:check` (служебная)
 - [ ] Подключение `open-polis/questionnaires` на коммит договора (служебная)
+- [ ] Красные тесты фазы (US-1, US-3)
 - [ ] Домен: `ReviewRound`, `RoundMarkAr` (US-1, US-3)
-- [ ] Прикладной слой: открыть круг, весть → одно сообщение (US-1)
-- [ ] Сборка: вести в `polis-feed.ts` и в мире без сервиса (US-1)
+- [ ] Прикладной слой: открыть круг, весть → отметка и события (US-1)
+- [ ] Сборка: `ReviewRoundIds`, обёртка вестей мира без сервиса (US-1)
 - [ ] Сдача: `docs:gen`, `check`, раздел «Сдача» брифа (служебная)
 - [ ] Ревью другой комнатой (служебная)
 - [ ] spec, план и листы приведены к сдаче (служебная)
 
 ## Фаза 2. Анкета желающего — polis 2, 3
 
-- **Файлы:** `platform/domain/src/{wish,questionnaire,task}`, `backend/{wish,questionnaire,task}`, `frontend/{questionnaire,courses}`, `runners`
-- **Листы:** `platform/domain/docs/{wish,questionnaire,index}.md`
+- **Файлы:** `platform/domain/src/{wish,questionnaire,task,processes,open-school.agent.ts,open-school.app.ts}`, `backend/{wish,questionnaire,task}`, `platform/ui`, `frontend/{questionnaire,courses,streams,app}`, `runners`, `scripts/{rounds-move,tasks-move,test-audit,_app.test.ts}`
+- **Листы:** `platform/domain/docs/{wish,questionnaire,index}.md`, `docs/guides/ops/tasks-move.md`
 - [ ] Бриф (служебная)
 - [ ] Красные тесты фазы (US-7, US-21)
+- [ ] `rounds-move.ts export` со своими копиями схем — до удаления модуля; образец файла отдать polis, без живых данных (US-9)
 - [ ] Домен: `CourseRound`, лист с ветками, `WishState.roundId?` (US-7)
 - [ ] Прикладной слой: «Хочу», «Готово», «Прервать» (US-7, US-21)
-- [ ] Задания: напоминания, сироты, пропущенная весть (US-7, US-21)
-- [ ] «Новая задача» об анкете не приходит (US-7)
+- [ ] Весть и сверка: закреплено ответом, снято приложением (US-7, US-21)
+- [ ] Задания: напоминания, сироты; перенесённую анкету не трогают (US-7, US-9, US-21)
+- [ ] «Новая задача» и утренняя сводка об анкете молчат (US-7)
 - [ ] Экран анкеты и чтение из заявки (US-7, US-8)
-- [ ] Модуль `questionnaire` удалён; C-DEBT-113, D-DEBT-47 закрыты (служебная)
+- [ ] Модуль `questionnaire` удалён, вид и карточка `questionnaire.complete` остались; C-DEBT-113, D-DEBT-47 закрыты (служебная)
+- [ ] `tasks-move` удалён, имя `moved-to-polis` в `runners` на месте; D-DEBT-73 сужен (служебная)
 - [ ] Сдача: `docs:gen`, `check`, раздел «Сдача» брифа (служебная)
 - [ ] Ревью другой комнатой (служебная)
 - [ ] spec, план и листы приведены к сдаче (служебная)
 
-## Фаза 3. Окна отзывов — polis 3
+## Фаза 3. Правила окон — polis 3
 
-- **Файлы:** `platform/domain/src/{peer-review,stream}`, `backend/peer-review`, `frontend/peer-review`, `runners`
-- **Листы:** `platform/domain/docs/{peer-review,stream,task}.md`
+- **Файлы:** `platform/domain/src/{peer-review,stream}`, `backend/peer-review`, `runners/assembly`
+- **Листы:** `platform/domain/docs/{peer-review,stream}.md`
 - [ ] Бриф (служебная)
 - [ ] Красные тесты фазы (US-1, US-3, US-20)
 - [ ] Открытие «ушёл» и пропущенных, дневной срок (US-1, US-3)
 - [ ] Закрытие при возврате и его сверка (US-20)
-- [ ] Напоминание последнего дня, «Окно закрылось», утреннее «Новый отзыв» (US-1)
-- [ ] `StreamHoldsDqs`: задачи кругов ждём, но не закрываем (US-3)
-- [ ] Экраны письма с «Готово» (US-1, US-3)
-- [ ] Прежние запись отзыва и `syncReviewTasks` удалены; D-DEBT-16, п. 2 закрыт (служебная)
+- [ ] Напоминание последнего дня всем без «Готово»; ночь → утро (US-1)
+- [ ] `StreamHoldsDqs.outcomeOf`: задачи кругов ждём, но не закрываем (US-3)
+- [ ] Обёртка мира без сервиса: `closeRound` и прогон срока (US-1)
 - [ ] Сдача: `docs:gen`, `check`, раздел «Сдача» брифа (служебная)
 - [ ] Ревью другой комнатой (служебная)
 - [ ] spec, план и листы приведены к сдаче (служебная)
 
-## Фаза 4. Чтение — polis 4
+## Фаза 4. Отзывы переключаются — polis 4
 
-- **Файлы:** `frontend/{peer-review,profile,streams,school,learning,mentoring}`, `platform/domain/src/{peer-review,open-school.agent.ts}`, `backend/peer-review`, `runners/assembly`
-- **Листы:** `platform/domain/docs/{peer-review,dossier,index}.md`
-- [ ] Бриф (служебная)
-- [ ] Красные тесты фазы (US-8)
-- [ ] Профиль, отзывы потока и школы, карточки, счётчики (US-8)
-- [ ] Заявка и агент (US-8)
+- **Файлы:** `platform/ui`, `frontend/{peer-review,profile,streams,school,learning,mentoring,app}`, `platform/domain/src/{peer-review,processes,open-school.agent.ts}`, `backend/peer-review`, `runners/assembly`, `runners/bot/tests` (в том числе `helpers/student-fate.ts`)
+- **Листы:** `platform/domain/docs/{peer-review,task,dossier,index}.md`
+- [ ] Бриф, на обе сдачи (служебная)
+
+### 4а. Переключение
+
+- [ ] Красные тесты сдачи (US-1, US-3, US-8, US-20)
+- [ ] Круги подключены к судьбе студента, прежние окна не открываются, `syncReviewTasks` снята (US-1, US-3, US-20)
+- [ ] Экраны письма с «Готово»; D-DEBT-16, п. 2 закрыт (US-1, US-3)
+- [ ] Хаб, профиль, отзывы потока и школы, карточки, счётчики, заявка (US-8)
+- [ ] Карточки новых задач, `kinds` и `selfTouchedKinds` (US-1)
+- [ ] «Новый отзыв», «Последний день», «Окно закрылось» (US-1)
+- [ ] Сдача: `docs:gen`, `check`, раздел «Сдача» брифа (служебная)
+- [ ] Ревью другой комнатой (служебная)
+- [ ] spec, план и листы приведены к сдаче (служебная)
+
+### 4б. Уборка и сверка
+
+- [ ] Красные тесты сдачи (US-1, US-8)
+- [ ] Агент на новых чтениях (US-8)
 - [ ] Сверка пропущенных вестей и `resync` (US-1)
-- [ ] Остаток прежних отзывов и окон удалён из кода (служебная)
+- [ ] Прежние отзывы и окна удалены из кода (служебная)
 - [ ] Сдача: `docs:gen`, `check`, раздел «Сдача» брифа (служебная)
 - [ ] Ревью другой комнатой (служебная)
 - [ ] spec, план и листы приведены к сдаче (служебная)
@@ -81,13 +98,13 @@
 
 ## Фаза 6. Перенос, замок, возврат — polis 6
 
-- **Файлы:** `scripts/rounds-move*`, `scripts/deploy.sh`, `scripts/tasks-move/kinds.const.ts`, `runners/assembly/src/{data-layout.ts,infra/data-dir-guard.ts}`
+- **Файлы:** `scripts/rounds-move*`, `scripts/deploy.sh`, `runners/assembly/src/{data-layout.ts,infra/data-dir-guard.ts}`
 - **Листы:** `docs/guides/ops/{rounds-move,data,index}.md`
 - [ ] Бриф (служебная)
 - [ ] Красные тесты фазы (US-9, US-22)
-- [ ] `export` — сразу после фазы 2: образец файла отдать polis, без живых данных (US-9)
 - [ ] `check`, `mark`, замок старта, гейт отката (US-9, US-22)
 - [ ] `plan`, `back --write`, `unmark` (US-22)
+- [ ] Перенесённая идущая анкета: карточка, старая кнопка, без напоминаний и сирот (US-9)
 - [ ] Гайд; запись долга об уборке после переноса (служебная)
 - [ ] «Да» Нурболата на копию живых данных для репетиции (служебная)
 - [ ] Репетиция с `srv` и `pls`: числа, 0 сообщений, возврат, простой бота (US-9, US-22)
