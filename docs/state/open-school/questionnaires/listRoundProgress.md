@@ -9,6 +9,7 @@
 ## Связи
 
 - → Работает с агрегатом: [Круг](round.md) (внешний модуль)
+- ← Вызывает UC: [Закрыть круги вернувшихся](../peer-review/index.md#closeReturnedRounds), [Напомнить в последний день круга отзывов](../peer-review/index.md#remindLastDay)
 
 ## Свойства
 
