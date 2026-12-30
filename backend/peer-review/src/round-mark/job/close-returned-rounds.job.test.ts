@@ -13,7 +13,7 @@ import {
   GetStreamMembersUcDef,
   StreamModuleDef,
 } from '@o-scl/domain/stream/contract';
-import { ok } from 'dmg-core';
+import { CoreErrors, ok } from 'dmg-core';
 import { Trace } from 'dmg-core/app';
 import {
   expectOk,
@@ -27,7 +27,9 @@ import {
   MENTOR,
   openRound,
   ROUND,
+  STREAM,
   SUBJECT,
+  silent,
 } from '../round-mark.fixture';
 import { CloseReturnedRoundsJob } from './close-returned-rounds.job';
 
@@ -35,6 +37,9 @@ import { CloseReturnedRoundsJob } from './close-returned-rounds.job';
 // закрытия — `RoundClosing`.
 
 const SECOND = testUuid('второй круг');
+const OTHER_STREAM = testUuid('другой поток');
+
+const broken = () => CoreErrors.SERVER_INTERNAL.err();
 
 let ctx: ReturnType<typeof testAppContext>;
 let polis: StubFacade<typeof QuestionnairesModuleDef>;
@@ -44,18 +49,24 @@ let paused: number;
 
 const open = (...items: ReturnType<typeof openRound>[]) =>
   polis.answer(ListRoundProgressUcDef, () => ok({ items }));
-const now = (status: FateMembers['students'][number]['status']) =>
-  streams.answer(GetStreamMembersUcDef, () =>
-    ok({
-      mentorId: MENTOR,
-      students: [
-        {
-          ...{ studentId: testUuid('запись'), userId: SUBJECT, status },
-          ...{ neverStarted: false, inProgress: status === 'active' },
-        },
-      ],
-    }),
-  );
+type Status = FateMembers['students'][number]['status'];
+const membersOf = (status: Status): FateMembers => ({
+  mentorId: MENTOR,
+  students: [
+    {
+      ...{ studentId: testUuid('запись'), userId: SUBJECT, status },
+      ...{ neverStarted: false, inProgress: status === 'active' },
+    },
+  ],
+});
+const now = (status: Status) =>
+  streams.answer(GetStreamMembersUcDef, () => ok(membersOf(status)));
+/** Круг другого потока о том же студенте. */
+const elsewhere = () =>
+  leftRound({
+    roundId: SECOND,
+    refs: { ...leftRound().refs, streamId: OTHER_STREAM },
+  });
 const closed = () =>
   polis.received
     .filter(({ def }) => def === CloseRoundUcDef)
@@ -103,6 +114,47 @@ describe('CloseReturnedRoundsJob', () => {
 
     expect(streams.received).toHaveLength(1);
     expect(paused).toBe(1);
+  });
+
+  it('вернулся в один поток из двух — закрыт только его круг', async () => {
+    open(elsewhere(), leftRound());
+    streams.answer(GetStreamMembersUcDef, ({ streamId }) =>
+      ok(membersOf(streamId === STREAM ? 'active' : 'abandoned')),
+    );
+
+    expect(await run()).toEqual({ processed: 1, failed: 0 });
+
+    expect(closed()).toMatchObject([{ roundId: ROUND }]);
+  });
+
+  it('круг кончился раньше — закрытым не считает', async () => {
+    polis.answer(CloseRoundUcDef, () => ok({ closed: false }));
+
+    expect(await run()).toEqual({ processed: 0, failed: 0 });
+
+    expect(closed()).toHaveLength(1);
+  });
+
+  it.each([
+    ['закрыть', () => polis.answer(CloseRoundUcDef, () => broken())],
+    ['закрыть: молчит', () => polis.answer(CloseRoundUcDef, () => silent())],
+    ['прочитать круги', () => polis.answer(ListRoundProgressUcDef, broken)],
+  ])('не вышло %s — это сбой', async (_, refuse) => {
+    refuse();
+
+    expect(await run()).toEqual({ processed: 0, failed: 1 });
+  });
+
+  it('состав не прочитать — сбой; следующий круг потока спрашивает снова', async () => {
+    open(leftRound(), leftRound({ roundId: SECOND }));
+    let asked = 0;
+    streams.answer(GetStreamMembersUcDef, () =>
+      asked++ === 0 ? broken() : ok(membersOf('active')),
+    );
+
+    expect(await run()).toEqual({ processed: 1, failed: 1 });
+
+    expect(closed()).toMatchObject([{ roundId: SECOND }]);
   });
 
   it('ушёл и не вернулся — круг открыт', async () => {
