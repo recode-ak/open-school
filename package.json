@@ -61,7 +61,7 @@
   "catalog": {
     "dmg-core": "git+ssh://git@github.com/recode-ak/dmg-core.git#v0.35.2",
     "dmg-ui": "git+ssh://git@github.com/recode-ak/dmg-ui.git#v0.67.1",
-    "open-polis": "git+file:///home/nur/dev/worktrees/polis/ankety#fd22d6684d8c0b04222fe49e2376469010b2c98a",
+    "open-polis": "git+file:///home/nur/dev/worktrees/polis/ankety#1ad8bac528b35aec196b529379faecfa31a54eb8",
     "open-users": "git+ssh://git@github.com/recode-ak/open-users.git#v0.3.2"
   },
   "workspaces": [

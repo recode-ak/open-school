@@ -1,6 +1,6 @@
 # План: анкеты и отзывы школы — в polis
 
-Модель — [spec.md](./spec.md). Договор — `plan.md` работы `2026-12-30-ankety` в репо polis, ветка `ankety`, коммит `fd22d6684d8c0b04222fe49e2376469010b2c98a` (фазы polis 1 и 2); ниже — «договор». Порядок выкатки — `~/dev/agora/work/2026-12-30-ankety/release.md`; ниже — «лист».
+Модель — [spec.md](./spec.md). Договор — `plan.md` работы `2026-12-30-ankety` в репо polis, ветка `ankety`, коммит `1ad8bac528b35aec196b529379faecfa31a54eb8` (фазы polis 1–3); ниже — «договор». Порядок выкатки — `~/dev/agora/work/2026-12-30-ankety/release.md`; ниже — «лист».
 
 ## Саммари
 
