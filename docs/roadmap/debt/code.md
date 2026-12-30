@@ -186,7 +186,7 @@
 
 ### C-DEBT-133: токен бота попадает в лог при обрыве связи с Telegram
 
-`runners/bot/src/infra/logger/telegram-logger.ts:131` печатает ошибку `sendMessage` объектом. У сетевого отказа внутри лежит причина от `fetch` с полем `path` — адрес Bot API вместе с токеном. Так он попал в `logs/o-school-bot-error.log` на сервере 2026-12-30 в 16:01.
+`runners/bot/src/infra/logger/telegram-logger.ts:131` печатает ошибку `sendMessage` объектом. У сетевого отказа внутри лежит причина от `fetch` с полем `path` — адрес Bot API вместе с токеном. Так токен служебного бота (`LOGGER_BOT_TOKEN`) попал в `logs/o-school-bot-error.log` на сервере 2026-12-30 в 16:01.
 
 **Гасить:** сразу, ветка `log-token`: печатать только слова отказа, без объекта; проверить остальные места, где ошибка Telegram уходит в лог, и `moved-bot`. Затем токен сменить — Нурболат, через @BotFather.
 
