@@ -26,6 +26,18 @@ describe('TokenMask — токен бота в тексте лога', () => {
     },
   );
 
+  // Лог пишется синхронно: медленная маска остановила бы бота.
+  test('200 тысяч цифр — быстро, секрет за ними скрыт', () => {
+    const digits = '1'.repeat(200_000);
+    const secret = TOKEN.slice(TOKEN.indexOf(':') + 1);
+
+    const startedAt = performance.now();
+    const text = TokenMask.hide(`${digits} ${digits}${TOKEN}`);
+
+    expect(performance.now() - startedAt).toBeLessThan(1_000);
+    expect(text).not.toContain(secret);
+  });
+
   test.each([
     '2026-12-30T16:01:00.000Z',
     '550e8400-e29b-41d4-a716-446655440001:550e8400-e29b-41d4-a716-446655440002',
