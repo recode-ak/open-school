@@ -63,6 +63,7 @@ export class OpenSchoolWorld {
       dev,
       silent,
       silentPolis,
+      polis,
       model,
     } = options;
     const people = OpenSchoolWorld.persons(world);
@@ -84,6 +85,12 @@ export class OpenSchoolWorld {
       let assemble: (openPolis?: ReturnType<typeof polisSource>) => TestApp;
       let nodes = 0;
       const closed = polisSource(CLOSED_PORT);
+      const memory = polis && {
+        ...polisSource(undefined),
+        get down() {
+          return polis.down;
+        },
+      };
       const users =
         silent &&
         (await OpenSchoolWorld.silentService(
@@ -116,7 +123,7 @@ export class OpenSchoolWorld {
             apps.push(app);
             return app;
           };
-          const app = assemble(silentPolis === 'always' ? closed : undefined);
+          const app = assemble(silentPolis === 'always' ? closed : memory);
           return app;
         },
         bot: (app, ports) => {

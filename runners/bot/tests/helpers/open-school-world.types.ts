@@ -38,6 +38,12 @@ export type SchoolWorldOptions = {
    * `after-restart` — после `world.restart()`: экран открыт ещё при живом polis.
    */
   readonly silentPolis?: 'always' | 'after-restart';
+  /**
+   * polis в памяти, который тест глушит и оживляет посреди сценария: `down`
+   * читается при каждом вызове. Бот не перезапускается — экран остаётся открыт.
+   * Не вместе с `silentPolis`: там у школы сервис, а не память.
+   */
+  readonly polis?: { readonly down: boolean };
   /** Администраторы `/log_level`. */
   readonly adminTelegramIds?: readonly number[];
   /** Dev-аккаунт (`DevMode`): `/persona` и `/clock`; человек мира с этим id — в `guests`. */
