@@ -59,9 +59,9 @@ export class RemindCourseQuestionnairesJob extends JobFromDef<
     at: Timestamp,
     job: JobRun,
   ): Promise<JobReport> {
-    const { wishes, isMovedRound } = this.resolve;
+    const { wishes } = this.resolve;
     const known = new WishSelectionDqs(await wishes.findAllByKind('course'));
-    const due = rounds.own(isMovedRound).flatMap((round) => {
+    const due = rounds.own().flatMap((round) => {
       const wish = known.awaiting(round);
       return wish?.needsReminder(at, round.idleSince) ? [{ wish, round }] : [];
     });

@@ -6,11 +6,7 @@ import {
   ListRoundsUcDef,
   RoundErrors,
 } from '@o-scl/domain/questionnaires/contract';
-import {
-  type IsMovedRound,
-  SyncCourseRoundsJobDef,
-  WishModuleDef,
-} from '@o-scl/domain/wish';
+import { SyncCourseRoundsJobDef, WishModuleDef } from '@o-scl/domain/wish';
 import { ok } from 'dmg-core';
 import { Trace } from 'dmg-core/app';
 import { expectOk, testUuid } from 'dmg-core/testing';
@@ -42,9 +38,8 @@ beforeEach(() => {
     .answer(CloseRoundUcDef, () => ok({ closed: true }));
 });
 
-const run = async (isMovedRound: IsMovedRound = () => false) => {
-  const deps = world.deps({ isMovedRound });
-  const job = new SyncCourseRoundsJob(deps, WishModuleDef);
+const run = async () => {
+  const job = new SyncCourseRoundsJob(world.deps(), WishModuleDef);
   return expectOk(await job.handle(Trace.forJob(SyncCourseRoundsJobDef)));
 };
 const closedRounds = () =>
@@ -96,8 +91,8 @@ describe('SyncCourseRoundsJob: круг без желания', () => {
   it('моложе часа — желание ещё пишется; перенесённый — не трогаем', async () => {
     items = [progress({ openedAt: NOW - HOUR + 1 })];
     await run();
-    items = [progress()];
-    await run(({ roundId }) => roundId === ROUND);
+    items = [progress({ imported: true })];
+    await run();
 
     expect(closedRounds()).toEqual([]);
   });

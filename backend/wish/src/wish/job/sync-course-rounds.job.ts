@@ -59,7 +59,7 @@ export class SyncCourseRoundsJob extends JobFromDef<
 
   protected async run(job: JobRun): Promise<JobReport> {
     const { trace } = job;
-    const { wishes, isMovedRound } = this.resolve;
+    const { wishes } = this.resolve;
     const progress = await this.call(
       ListRoundProgressUcDef,
       {},
@@ -74,7 +74,7 @@ export class SyncCourseRoundsJob extends JobFromDef<
     const known = await wishes.findAllByKind('course');
     const selection = new WishSelectionDqs(known);
     const orphans = rounds
-      .olderThanHour(this.now(), isMovedRound)
+      .olderThanHour(this.now())
       .filter((round) => !selection.awaiting(round));
     const ended = known.flatMap((wish) => {
       const roundId = wish.awaitedRoundId();

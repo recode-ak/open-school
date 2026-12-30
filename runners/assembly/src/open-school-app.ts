@@ -690,7 +690,6 @@ export class OpenSchoolApp {
             taskTurns: repos.taskTurns,
             schoolPolisId: repos.polis.id,
             roundIdsOf: CourseRoundIds.attempt,
-            isMovedRound: CourseRoundIds.isMoved,
           }),
       },
       {
