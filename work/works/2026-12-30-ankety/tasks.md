@@ -26,7 +26,7 @@
 
 - **Файлы:** `platform/domain/src/{wish,questionnaire,task,processes,open-school.agent.ts,open-school.app.ts}`, `backend/{wish,questionnaire,task}`, `platform/ui`, `frontend/{questionnaire,courses,streams,app}`, `runners`, `scripts/{rounds-move,tasks-move,test-audit,_app.test.ts}`
 - **Листы:** `platform/domain/docs/{wish,questionnaire,index}.md`, `docs/guides/ops/tasks-move.md`
-- [ ] Бриф (служебная)
+- [x] Бриф — [2-anketa-zhelayushchego.md](./briefs/2-anketa-zhelayushchego.md) (служебная)
 - [ ] Красные тесты фазы (US-7, US-21)
 - [ ] `rounds-move.ts export` со своими копиями схем — до удаления модуля; образец файла отдать polis, без живых данных (US-9)
 - [ ] Домен: `CourseRound`, лист с ветками, `WishState.roundId?` (US-7)
