@@ -53,7 +53,7 @@ data/backup/
   старше срока — нужный для расследования день скопировать заранее
   (`bun run backup:adhoc <причина> data/oplog/<день>.jsonl`). Данные в записи
   открыты (D-124 пакета): скрыто только `F.sensitive` — кодовое слово
-  потока и ответ на вопрос анкеты с флагом `sensitive` (в `changes`). Чтение — `bun run oplog --request <id>`
+  потока; ответов анкеты в журнале нет: они в polis. Чтение — `bun run oplog --request <id>`
   (`--aggregate`, `--subject`, `--module`, `--op`, `--failed`, `--since`,
   `--until`, `--json`; каталог — `${DB_DIR:-./data}/oplog`, только чтение);
 - `data/replay/` — записи отсева повторов команд DMG (D-56 пакета `dmg-core`):

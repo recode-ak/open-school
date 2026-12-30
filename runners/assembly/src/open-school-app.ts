@@ -25,11 +25,6 @@ import {
   type RoundMarkRepo,
 } from '@o-scl/be-peer-review';
 import {
-  createQuestionnaireModule,
-  QuestionnaireJsonRepo,
-  type QuestionnaireRepo,
-} from '@o-scl/be-questionnaire';
-import {
   createStreamModule,
   DerivedPolisIds,
   EnrollmentAttemptJsonRepo,
@@ -69,7 +64,6 @@ import {
   PeerReviewModuleDef,
 } from '@o-scl/domain/peer-review/contract';
 import type { TaskTurns } from '@o-scl/domain/projects/contract';
-import { QuestionnaireModuleDef } from '@o-scl/domain/questionnaire/contract';
 import {
   ListOwnStudentsUcDef,
   STREAM_SELF_TOUCHED_TASK_KINDS,
@@ -312,9 +306,6 @@ export class OpenSchoolApp {
       steps: new StepJsonRepo(`${dbDir}/${DATA_FILES.step}`),
       wishes: new WishJsonRepo(`${dbDir}/${DATA_FILES.wish}`),
       taskMarks: new TaskMarkJsonRepo(`${dbDir}/${DATA_FILES['task-mark']}`),
-      questionnaires: new QuestionnaireJsonRepo(
-        `${dbDir}/${DATA_FILES.questionnaire}`,
-      ),
       campaigns: reviewCampaignRepo,
       reviews: reviewRepo,
       roundMarks: new RoundMarkJsonRepo(`${dbDir}/${DATA_FILES['round-mark']}`),
@@ -587,7 +578,7 @@ export class OpenSchoolApp {
 
   /**
    * Приложение DMG: все модули по `dependsOn` — `user`, `member`, `course`,
-   * `wish`, `peer-review` (кампании), `questionnaire`, `stream`, `dossier`, `task` —
+   * `wish`, `peer-review` (кампании), `stream`, `dossier`, `task` —
    * на своих репозиториях, собранные `ApiApp` пакета (D-50); `user` — внешний,
    * из пакета `open-users` по источнику `people`; `polis`, `projects`,
    * `reports` и `questionnaires` — тоже, из `open-polis` по источнику `openPolis`. `modules` — их
@@ -605,7 +596,6 @@ export class OpenSchoolApp {
       readonly steps: StepRepo;
       readonly wishes: WishRepo;
       readonly taskMarks: TaskMarkRepo;
-      readonly questionnaires: QuestionnaireRepo;
       readonly campaigns: ReviewCampaignRepo;
       readonly reviews: ReviewRepo;
       readonly roundMarks: RoundMarkRepo;
@@ -664,16 +654,6 @@ export class OpenSchoolApp {
             modules: repos.modules,
             lessons: repos.lessons,
             steps: repos.steps,
-          }),
-      },
-      {
-        def: QuestionnaireModuleDef,
-        create: (deps) =>
-          createQuestionnaireModule({
-            ...deps,
-            questionnaires: repos.questionnaires,
-            taskTurns: repos.taskTurns,
-            schoolPolisId: repos.polis.id,
           }),
       },
       {

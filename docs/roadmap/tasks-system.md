@@ -6,7 +6,7 @@
 > **Что есть** — концепции доменного модуля [task](../../platform/domain/docs/task.md) и
 > UI-модуля [tasks](../../platform/ui/docs/tasks.md): задача — конверт повода, открывает и
 > закрывает владелец, повтор и сверка, карточка и кнопки на ней; анкета-задача —
-> [questionnaire](../../platform/domain/docs/questionnaire.md) § 6; задачи потоков — заявка,
+> [wish](../../platform/domain/docs/wish.md) § 3; задачи потоков — заявка,
 > простой, «Пора поставить итог», «Учёба стоит» — [stream](../../platform/domain/docs/stream.md) § 2,
 > § 4, § 6; задачи отзывов — [peer-review](../../platform/domain/docs/peer-review.md) § 7;
 > вклады владельцев в «На мне» — [tasks](../../platform/ui/docs/tasks.md) § 5; связь с

@@ -57,9 +57,6 @@ describe('OpenSchoolAgentManifest: открытые чтения', () => {
     expect(
       readable.filter((def) => !open.has(def)).map(({ name }) => name),
     ).toEqual([
-      'getQuestionnaire',
-      'getRespondentView',
-      'getQuestionnairesByUser',
       'getCompletionHolds',
       'listStreams',
       'getOpenCourseQuestionnaire',

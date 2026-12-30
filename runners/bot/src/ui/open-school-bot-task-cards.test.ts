@@ -1467,8 +1467,11 @@ describe('у каждого вида задачи есть вклад', () => {
         ),
       )
       .map(({ name }) => name);
-    // Вид — `<модуль>.<имя>`
-    const known = new Set(kinds.map((kind) => kind.replace(/\..*/, '')));
+    // Вид — `<модуль>.<имя>`; перенесённых анкет школа не заводит
+    const opened = kinds.filter(
+      (kind) => kind !== COURSE_QUESTIONNAIRE_TASK_KINDS.moved,
+    );
+    const known = new Set(opened.map((kind) => kind.replace(/\..*/, '')));
     expect(owners.toSorted()).toEqual([...known].toSorted());
   });
 });

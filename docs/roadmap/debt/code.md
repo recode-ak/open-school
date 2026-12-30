@@ -98,7 +98,6 @@
 
 ### C-DEBT-112: комментарии и описания Def говорят то, чего в коде нет
 - **Место:**
-  - `platform/domain/src/questionnaire/questionnaire/likert/likert-question.ts` — «полная валидация словаря — в модуле peer-review»: схемы словаря навыков — в `dossier`, проверки ответа по словарю нет нигде
   - `platform/ui/src/learning/view-program/view-program.story.ts` — JSDoc, описание и `goal`: из программы студент входит в занятие; переходов в `studyStep` нет с ручной проверки 0.10.0 (P2)
   - `platform/ui/src/peer-review/read-scope-reviews/scope-reviews.screen.ts` — JSDoc: выход «К потоку» принимает мост старого механизма — моста нет (D-OS-14), «К потоку» — действие `toStream`; и код экрана S07
   - `platform/ui/src/streams/new-stream/stream-module-pick.screen.ts` — JSDoc: выход «Мои потоки» принимает мост старого механизма — моста нет, выход — действие `myStreams` на хаб ментора
@@ -107,9 +106,9 @@
   - `frontend/peer-review/logic/src/read-scope-reviews/scope-reviews.scode.test.ts` — код экрана несуществующей ui-spec (S02–S07)
   - `backend/peer-review/src/review-campaign/uc/get-campaign-recipients.uc.ts` — то же
   - `backend/peer-review/src/review/uc/get-my-review.uc.test.ts` — то же
-- **Признак:** `Полная валидация словаря|войти в занятие с нужного шага|мост старого механизма|мост ведёт её|GetStreamLessonStepsUcDef.+остальные — только заголовки|\bS0[2-7]\b`
+- **Признак:** `войти в занятие с нужного шага|мост старого механизма|мост ведёт её|GetStreamLessonStepsUcDef.+остальные — только заголовки|\bS0[2-7]\b`
 - **Корень:** `{platform,backend,frontend}/**`
-- **Причина:** найдено сверкой концепций модулей с кодом (работа `module-concepts`, 2026-12-15; листы `platform/domain/docs/dossier.md` § 3, `platform/ui/docs/learning.md` § 3, `platform/ui/docs/peer-review.md`, `platform/ui/docs/streams.md`). Источники: словарь — `backend/dossier/README.md`; вход карточки студента — `frontend/streams/logic/src/view-stream-students/student-card.scode.ts:173`; программа без занятия — коммит `e6508f414` и JSDoc `platform/ui/src/learning/shared/program-step.screen.ts`; закрытие долга — коммит `363c90069`; ui-spec в репо нет (`git ls-files | grep -i ui-spec` пусто). Правка кода, описаний и снимков состояния — вне рамки работы документов.
+- **Причина:** найдено сверкой концепций модулей с кодом (работа `module-concepts`, 2026-12-15; листы `platform/ui/docs/learning.md` § 3, `platform/ui/docs/peer-review.md`, `platform/ui/docs/streams.md`). Источники: вход карточки студента — `frontend/streams/logic/src/view-stream-students/student-card.scode.ts:173`; программа без занятия — коммит `e6508f414` и JSDoc `platform/ui/src/learning/shared/program-step.screen.ts`; закрытие долга — коммит `363c90069`; ui-spec в репо нет (`git ls-files | grep -i ui-spec` пусто). Правка кода, описаний и снимков состояния — вне рамки работы документов.
 - **Триггер:** правка файла из Места — его комментарий или описание чинится тем же коммитом, glob снимается
 - **Критерий снятия:** комментарии и описания говорят то, что делает код; страницы состояния пересобраны (`bun run docs:gen`); признака в Месте нет
 

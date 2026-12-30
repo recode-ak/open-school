@@ -3,15 +3,15 @@ import {
   SyncReviewTasksJobDef,
 } from '@o-scl/domain/peer-review/contract';
 import {
-  QuestionnaireModuleDef,
-  SyncQuestionnaireTasksJobDef,
-} from '@o-scl/domain/questionnaire/contract';
-import {
   StreamModuleDef,
   SyncOrganizerTasksJobDef,
   SyncStreamTasksJobDef,
   SyncStudentTasksJobDef,
 } from '@o-scl/domain/stream/contract';
+import {
+  SyncCourseRoundsJobDef,
+  WishModuleDef,
+} from '@o-scl/domain/wish/contract';
 import {
   type AnyJobDef,
   type AnyModuleDef,
@@ -30,18 +30,18 @@ import {
 import { polisEvents } from 'open-polis/connect';
 import { POLIS_FEED_FILE } from './data-layout';
 
-/** Сверки дел школы с polis: какой модуль и какое задание. */
+/** Сверки школы с polis — дел и анкет курса: какой модуль и какое задание. */
 export const TASK_SYNCS: readonly (readonly [AnyModuleDef, AnyJobDef])[] = [
   [StreamModuleDef, SyncOrganizerTasksJobDef],
   [StreamModuleDef, SyncStudentTasksJobDef],
   [StreamModuleDef, SyncStreamTasksJobDef],
-  [QuestionnaireModuleDef, SyncQuestionnaireTasksJobDef],
+  [WishModuleDef, SyncCourseRoundsJobDef],
   [PeerReviewModuleDef, SyncReviewTasksJobDef],
 ];
 
 /**
  * События polis для школы: читает шину и отдаёт их реакциям. Пропуск (первый
- * запуск, простой, потеря закладки) чинит сверка всех дел: сверки идут по
+ * запуск, простой, потеря закладки) чинят сверки `TASK_SYNCS`: они идут по
  * одной и вне очереди `tasks` — каждая берёт её сама.
  *
  * @see ../tests/open-school-app.polis-feed.test.ts

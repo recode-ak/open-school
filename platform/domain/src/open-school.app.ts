@@ -11,7 +11,6 @@ import { ReviewProcessDef } from './processes/review.process';
 import { StudentPathProcessDef } from './processes/student-path.process';
 import { SurveyProcessDef } from './processes/survey.process';
 import { ProjectsModuleDef } from './projects/contract';
-import { QuestionnaireModuleDef } from './questionnaire/contract';
 import { QuestionnairesModuleDef } from './questionnaires/contract';
 import { ReportsModuleDef } from './reports/contract';
 import { StreamModuleDef } from './stream/contract';
@@ -31,7 +30,6 @@ export const OpenSchoolAppDef = AppDef.define({
     UserModuleDef,
     MemberModuleDef,
     CourseModuleDef,
-    QuestionnaireModuleDef,
     StreamModuleDef,
     WishModuleDef,
     PeerReviewModuleDef,

@@ -2,9 +2,9 @@ import { afterEach, describe, expect, test } from 'bun:test';
 import { readdirSync } from 'node:fs';
 import { ListPolisesUcDef, PolisModuleDef } from '@o-scl/domain/polis/contract';
 import {
-  GetQuestionnairesByUserUcDef,
-  QuestionnaireModuleDef,
-} from '@o-scl/domain/questionnaire/contract';
+  ListGroupOutsidersUcDef,
+  StreamModuleDef,
+} from '@o-scl/domain/stream/contract';
 import { useTempDir } from 'dmg-core/testing';
 import { NUR_UUID, ScriptApp } from './_app';
 
@@ -47,12 +47,8 @@ describe('ScriptApp.create', () => {
       [MEMBERS]: [MODERATOR],
     });
 
-    // Анкеты другого человека открыты только модератору.
-    const res = await app.run(
-      QuestionnaireModuleDef,
-      GetQuestionnairesByUserUcDef,
-      { userId: crypto.randomUUID() },
-    );
+    // Человеку без роли этот список закрыт.
+    const res = await app.run(StreamModuleDef, ListGroupOutsidersUcDef, {});
 
     expect(res.ok).toBe(true);
   });

@@ -44,7 +44,6 @@ describe('очередь `tasks` не берётся из-под неё само
   test('пишущие дела операции в сборке есть', () => {
     expect(writers.map(({ name }) => name)).toEqual(
       expect.arrayContaining([
-        'questionnaire/startQuestionnaire',
         'peer-review/createStudentCampaign',
         'stream/completeStream',
       ]),
