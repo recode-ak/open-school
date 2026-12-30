@@ -83,6 +83,8 @@ describe('OpenSchoolAgentManifest: открытые чтения', () => {
       'listWeeks',
       'getMyAnswer',
       'getRound',
+      'listRounds',
+      'listPersonAnswers',
     ]);
     expect(open.size).toBe(55);
   });
