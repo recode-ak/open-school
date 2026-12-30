@@ -1,12 +1,20 @@
 import type { ProjectsModuleDef } from '@o-scl/domain/projects/contract';
 import {
+  CloseRoundUcDef,
   FinishAnswerUcDef,
   GetMyAnswerUcDef,
+  GetRoundUcDef,
   OpenRoundUcDef,
   QuestionnairesModuleDef,
   RoundNoticeEvents,
 } from '@o-scl/domain/questionnaires/contract';
-import type { Caller, Command, Identified, InputOf } from 'dmg-core';
+import {
+  type Caller,
+  type Command,
+  GuestCaller,
+  type Identified,
+  type InputOf,
+} from 'dmg-core';
 import {
   InProcReplayStore,
   type ModuleClient,
@@ -20,11 +28,14 @@ import { ExampleTaskDiff } from './example-task-diff';
 type Rounds = ModuleClient<typeof QuestionnairesModuleDef, Identified>;
 type Tasks = ModuleClient<typeof ProjectsModuleDef, Identified>;
 type Finish = InputOf<typeof FinishAnswerUcDef>;
+type Close = InputOf<typeof CloseRoundUcDef>;
+/** Чем ответила запись, которая вправе закрыть круг. */
+type Closing = { readonly roundClosed?: boolean; readonly closed?: boolean };
 
 /**
  * Вести о кругах для мира без сервиса polis: polis в памяти их не шлёт. Задачи
  * круга он открывает и закрывает сам, поэтому вести о них тоже отсюда; «круг
- * закрыт» — после «Готово», которое его закрыло.
+ * закрыт» — после «Готово», которое его закрыло, или после `closeRound`.
  *
  * @see ../../tests/open-school-app.rounds.test.ts
  */
@@ -63,7 +74,7 @@ export class ExampleRoundNotices {
             if (command.uc === OpenRoundUcDef.name) {
               return tasks.around(run, trace);
             }
-            if (command.uc !== FinishAnswerUcDef.name) return run();
+            if (!ExampleRoundNotices.canClose(command)) return run();
             const round = await this.openRoundOf(
               rounds,
               command,
@@ -71,10 +82,10 @@ export class ExampleRoundNotices {
               trace,
             );
             const res = await tasks.around(run, trace);
-            const { roundClosed } = (res.ok ? res.value : {}) as {
-              roundClosed?: boolean;
-            };
-            if (round && roundClosed) {
+            const { roundClosed, closed } = (
+              res.ok ? res.value : {}
+            ) as Closing;
+            if (round && (roundClosed || closed)) {
               const { roundId } = round;
               const notice = RoundNoticeEvents.closed.make(round);
               bus.publish(notice, roundId, trace);
@@ -91,25 +102,44 @@ export class ExampleRoundNotices {
     };
   }
 
+  private static canClose({ uc }: Command): boolean {
+    return uc === FinishAnswerUcDef.name || uc === CloseRoundUcDef.name;
+  }
+
   /**
-   * Круг, который «Готово» может закрыть. Уже закрыт — повтор: о круге весть
-   * одна. Чужая строка — отказ скажет сама операция.
+   * Круг, который запись может закрыть. Уже закрыт — повтор: о круге весть
+   * одна. Чужая строка или нет такого круга — отказ скажет сама операция.
    */
   private async openRoundOf(
     rounds: Rounds,
-    { input }: Command,
+    { uc, input }: Command,
     caller: Caller<Identified>,
     trace: Trace,
   ) {
-    const { askedId } = input as Finish;
-    const res = await rounds.dispatch(
-      GetMyAnswerUcDef.command({ askedId }),
-      caller,
-      trace,
-    );
-    if (!res.ok || res.value.round.closed) return undefined;
-    const { app, roundId, polisId } = res.value.round;
+    const round =
+      uc === CloseRoundUcDef.name
+        ? await this.byId(rounds, (input as Close).roundId, trace)
+        : await this.byAnswer(rounds, (input as Finish).askedId, caller, trace);
+    if (!round || round.closed) return undefined;
+    const { app, roundId, polisId } = round;
     return { app, roundId, polisId };
+  }
+
+  private async byId(rounds: Rounds, roundId: string, trace: Trace) {
+    const command = GetRoundUcDef.command({ roundId });
+    const res = await rounds.dispatch(command, new GuestCaller(), trace);
+    return res.ok ? res.value : undefined;
+  }
+
+  private async byAnswer(
+    rounds: Rounds,
+    askedId: string,
+    caller: Caller<Identified>,
+    trace: Trace,
+  ) {
+    const command = GetMyAnswerUcDef.command({ askedId });
+    const res = await rounds.dispatch(command, caller, trace);
+    return res.ok ? res.value.round : undefined;
   }
 
   /**
