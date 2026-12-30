@@ -17,6 +17,7 @@ import {
 import { reviewDeps } from '../../peer-review.fixture';
 import {
   closedRound,
+  MENTOR,
   NIGHT,
   NOON,
   ROUND,
@@ -79,6 +80,25 @@ describe('TellRoundEr', () => {
       {
         name: 'peer-review.round-mark.told',
         payload: { roundId: ROUND, recipientId: SUBJECT },
+      },
+    ]);
+  });
+
+  it('вышел срок, а «Готово» не нажато — событие и тому, кто не успел', async () => {
+    const [mentor] = closedRound().answers ?? [];
+    if (!mentor) throw new Error('В круге нет ответа ментора');
+    const { finishedAt: _, ...unfinished } = mentor;
+    answers({
+      closed: { by: 'expired', at: NOON - 1 },
+      answers: [{ ...unfinished, answered: false, said: [] }],
+    });
+
+    expectOk(await handle(notice()));
+
+    expect(ctx.published).toMatchObject([
+      {
+        name: 'peer-review.round-mark.missed',
+        payload: { personId: MENTOR, closedAt: NOON - 1 },
       },
     ]);
   });

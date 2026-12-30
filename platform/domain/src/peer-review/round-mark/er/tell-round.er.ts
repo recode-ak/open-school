@@ -15,5 +15,5 @@ export const TellRoundErDef = EventReactionDef.define({
   on: [RoundNoticeEvents.closed],
   touches: [RoundMarkArDef],
   calls: [GetRoundUcDef],
-  emits: [RoundMarkEvents.told],
+  emits: [RoundMarkEvents.told, RoundMarkEvents.missed],
 });

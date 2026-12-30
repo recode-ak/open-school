@@ -3,7 +3,7 @@ import type { OutputOf } from 'dmg-core';
 import * as v from 'valibot';
 import { REVIEW_ROUND_PARTS } from '../round/review-round.const';
 import { ReviewRoundRefs } from '../round/review-round-refs';
-import type { RoundTold } from './round-mark.types';
+import type { RoundMissed, RoundTold } from './round-mark.types';
 
 /** Часть круга называет школа; чужой код — круг собран не `ReviewRound`. */
 const PartCode = v.picklist(['student', 'mentor', 'classmates']);
@@ -12,6 +12,8 @@ const PartCode = v.picklist(['student', 'mentor', 'classmates']);
  * DQS: круг из polis → кому и что сказать. Только читает. Слов отзыва не берёт: в
  * проекции — кто сказал и кем он приходится адресату. Промолчавшего среди авторов
  * нет: пропуски polis не отдаёт.
+ *
+ * @see ./told-in-round.dqs.test.ts
  */
 export class ToldInRoundDqs {
   constructor(private readonly round: OutputOf<typeof GetRoundUcDef>) {}
@@ -40,5 +42,20 @@ export class ToldInRoundDqs {
       ...{ recipientId, authors: by },
       ...{ streamId, subjectId, subjectOutcome },
     }));
+  }
+
+  /**
+   * Кто остался без «Готово» в круге, у которого вышел срок. Писал ли — здесь не
+   * видно: черновик polis открывает только автору.
+   */
+  missed(): RoundMissed[] {
+    const { refs, closed, answers = [] } = this.round;
+    if (closed?.by !== 'expired') return [];
+    const { streamId, subjectId } = v.parse(ReviewRoundRefs, refs);
+    return answers.flatMap(({ askedId, personId, finishedAt }) =>
+      finishedAt === undefined
+        ? [{ askedId, personId, closedAt: closed.at, streamId, subjectId }]
+        : [],
+    );
   }
 }

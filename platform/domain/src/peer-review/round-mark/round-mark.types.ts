@@ -7,6 +7,18 @@ export type RoundTold = Omit<
   'roundId'
 >;
 
+/** Кто не успел с «Готово»; id круга, как и выше, знает отметка. */
+export type RoundMissed = Omit<
+  EventOf<typeof RoundMarkEvents.missed>['payload'],
+  'roundId'
+>;
+
+/** Всё, что говорят о закрытом круге. */
+export type RoundNews = {
+  readonly told: readonly RoundTold[];
+  readonly missed: readonly RoundMissed[];
+};
+
 /** Кому напомнить в последний день; id круга, как и выше, знает отметка. */
 export type RoundReminder = Omit<
   EventOf<typeof RoundMarkEvents.lastDay>['payload'],

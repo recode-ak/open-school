@@ -28,7 +28,8 @@ type Port = {
 };
 
 /**
- * Сказать о закрытом круге тем, о ком в нём написали, — один раз и только днём.
+ * Сказать о закрытом круге тем, о ком в нём написали, и тем, кто не успел с
+ * «Готово», — один раз и только днём.
  * Ночью ставит отметку без «сказано»: по ней утром скажет `tellNightRounds`.
  * Открытый и чужой круг пропускает. Не операция: зовут и реакция, и задание, а
  * операций своего модуля они не зовут (MAN-05).
@@ -59,7 +60,10 @@ export class RoundTelling {
       if (!known) uow.register(mark.value, marks);
       return ok(false);
     }
-    const told = mark.value.tell(view.told(), at);
+    const told = mark.value.tell(
+      { told: view.told(), missed: view.missed() },
+      at,
+    );
     if (!told.ok) return told;
     if (told.value === 'told') uow.register(mark.value, marks);
     return ok(told.value === 'told');

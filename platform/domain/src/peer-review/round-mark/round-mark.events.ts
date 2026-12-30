@@ -29,6 +29,19 @@ export const RoundMarkEvents = EventDef.define('peer-review.round-mark', {
       subjectOutcome: StudentOutcomeSchema,
     }),
   },
+  missed: {
+    label: 'Круг отзывов закрылся без «Готово»',
+    description:
+      'У круга отзывов вышел срок, а этот человек «Готово» так и не нажал: не писал или написал, но не отправил — что из двух, polis скажет только ему самому. Одно событие на человека, той же записью, что и `told`; круг, который закрыла школа, его не даёт. Потребителя пока нет: будет сообщение «Окно закрылось».',
+    payload: v.object({
+      roundId: F.uuid('круга в polis'),
+      askedId: F.uuid('строки спрошенного: по ней открывают его ответ'),
+      personId: F.uuid('того, кто не закончил'),
+      closedAt: F.timestamp('когда круг закрылся'),
+      streamId: F.uuid('потока'),
+      subjectId: F.uuid('студента, о чьей учёбе круг'),
+    }),
+  },
   lastDay: {
     label: 'Последний день круга отзывов',
     description:

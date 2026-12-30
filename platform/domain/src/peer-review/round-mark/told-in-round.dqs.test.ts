@@ -91,6 +91,26 @@ describe('ToldInRoundDqs', () => {
     expect(new ToldInRoundDqs(round(silent)).told()).toEqual([]);
   });
 
+  describe('кто остался без «Готово»', () => {
+    const { finishedAt: _, ...unfinished } = answer(SUBJECT, 'student');
+    const answers = [answer(MENTOR, 'mentor'), unfinished];
+    const closedBy = (by: NonNullable<Round['closed']>['by']) =>
+      new ToldInRoundDqs({ ...round(answers), closed: { by, at: 9 } }).missed();
+
+    it('вышел срок — запись на него: чей ответ и когда закрылось', () => {
+      expect(closedBy('expired')).toEqual([
+        {
+          ...{ askedId: unfinished.askedId, personId: SUBJECT, closedAt: 9 },
+          ...{ streamId: STREAM, subjectId: SUBJECT },
+        },
+      ]);
+    });
+
+    it.each(['all', 'app'] as const)('закрыт не сроком (%s) — некому', (by) => {
+      expect(closedBy(by)).toEqual([]);
+    });
+  });
+
   it('открытый круг ответов не отдаёт — он ещё не закрыт', () => {
     expect(new ToldInRoundDqs(round()).isClosed()).toBe(false);
     expect(new ToldInRoundDqs(round([])).isClosed()).toBe(true);

@@ -18,5 +18,5 @@ export const TellNightRoundsJobDef = JobDef.define({
   schedule: { kind: 'interval', intervalMs: HOUR_MS, runAtStart: true },
   scans: [RoundMarkArDef],
   calls: [GetRoundUcDef],
-  emits: [RoundMarkEvents.told],
+  emits: [RoundMarkEvents.told, RoundMarkEvents.missed],
 });

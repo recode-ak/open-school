@@ -88,8 +88,16 @@ export { GetWindowMissUcDef } from './review-campaign/uc/get-window-miss.uc';
 export { ListWindowMissersUcDef } from './review-campaign/uc/list-window-missers.uc';
 /** Кто: `scripts/rounds-move.ts`. Зачем: перенесённое окно — тем же кругом, что и новое. */
 export { ReviewRound } from './round/review-round';
-/** Кто: тесты сборки. Зачем: виды задач круга отзывов в polis. */
-export { REVIEW_ROUND_TASK_KINDS } from './round/review-round.const';
+/**
+ * Кто: экраны окна, «Мои отзывы» и вклады «На мне» (UI), тесты сборки. Зачем:
+ * отличить круг отзывов от чужих по поводу, назвать вопрос в `saveAnswer`,
+ * сделать вклад на каждый вид задачи.
+ */
+export {
+  REVIEW_QUESTION_CODE,
+  REVIEW_ROUND_OCCASIONS,
+  REVIEW_ROUND_TASK_KINDS,
+} from './round/review-round.const';
 export type { ReviewRoundRole } from './round/review-round.types';
 /** Кто: карточка отзыва и экраны окна (UI). Зачем: поток, студент, исход и день учёбы — из `refs` круга, одним разбором. */
 export { ReviewRoundRefs } from './round/review-round-refs';
@@ -99,7 +107,7 @@ export { RoundTerm } from './round/round-term';
 export { CloseReturnedRoundsJobDef } from './round-mark/job/close-returned-rounds.job';
 export { RemindLastDayJobDef } from './round-mark/job/remind-last-day.job';
 export { TellNightRoundsJobDef } from './round-mark/job/tell-night-rounds.job';
-/** Кто: тесты сборки, потом уведомление о новых отзывах. Зачем: о человеке сказали в круге; у круга последний день. */
+/** Кто: тесты сборки и уведомления отзывов (UI). Зачем: о человеке сказали; последний день; круг закрылся без «Готово». */
 export { RoundMarkEvents } from './round-mark/round-mark.events';
 /** Кто: описание UI отзывов. Зачем: схемы данных экранов. */
 export {

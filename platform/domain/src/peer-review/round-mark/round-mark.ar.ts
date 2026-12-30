@@ -7,7 +7,7 @@ import {
 } from 'dmg-core';
 import { RoundMarkEvents } from './round-mark.events';
 import { RoundMarkState } from './round-mark.state';
-import type { RoundReminder, RoundTold } from './round-mark.types';
+import type { RoundNews, RoundReminder } from './round-mark.types';
 
 export const RoundMarkArDef = AggregateDef.define({
   name: 'round-mark',
@@ -42,11 +42,12 @@ export class RoundMarkAr extends Aggregate<typeof RoundMarkArDef> {
   }
 
   /**
-   * Сказать о закрытом круге: по событию на каждого, о ком написали; не написали
-   * ни о ком — только отметка. Уже сказали — `unchanged`.
+   * Сказать о закрытом круге: по событию на каждого, о ком написали, и на
+   * каждого, кто не успел с «Готово»; говорить некому — только отметка. Уже
+   * сказали — `unchanged`.
    */
   tell(
-    told: readonly RoundTold[],
+    { told, missed }: RoundNews,
     at: Timestamp,
   ): Result<'told' | 'unchanged', never> {
     if (this.state.toldAt !== undefined) return ok('unchanged');
@@ -54,6 +55,9 @@ export class RoundMarkAr extends Aggregate<typeof RoundMarkArDef> {
       draft.toldAt = at;
       for (const each of told) {
         emit(RoundMarkEvents.told.make({ roundId: this.uuid, ...each }));
+      }
+      for (const each of missed) {
+        emit(RoundMarkEvents.missed.make({ roundId: this.uuid, ...each }));
       }
       return ok('told');
     });

@@ -26,6 +26,7 @@ const { refs = {} } = new ReviewRound({
 const ABOUT = {
   ...{ streamId: STREAM, subjectId: SUBJECT, mentorId: MENTOR },
   subjectOutcome: 'dropped',
+  leftBy: 'self',
 } as const;
 
 describe('ReviewRoundRefs', () => {
@@ -40,6 +41,22 @@ describe('ReviewRoundRefs', () => {
     'день «%s» не читается — его нет, остальное на месте',
     (settledAt) => {
       expect(v.parse(ReviewRoundRefs, { ...refs, settledAt })).toEqual(ABOUT);
+    },
+  );
+
+  it.each([
+    ['leftBy', 'сосед'],
+    ['moduleOutcome', 'отлично'],
+  ])(
+    '«%s: %s» школе незнакомо — поля нет, остальное на месте',
+    (key, value) => {
+      const { leftBy: _, ...rest } = ABOUT;
+
+      expect(
+        v.parse(ReviewRoundRefs, {
+          ...{ ...refs, leftBy: undefined, [key]: value },
+        }),
+      ).toEqual({ ...rest, settledAt: SETTLED_AT });
     },
   );
 
