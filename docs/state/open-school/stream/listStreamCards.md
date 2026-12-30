@@ -12,11 +12,12 @@
 
 - → Работает с агрегатом: [Поток](stream.md)
 - ← Читает для агента: [Спросить агента](../agent/ask.md)
+- ← Вызывает UC: [Отзывы о человеке](../peer-review/listPersonReviews.md)
 
 ## Свойства
 
 - `type`: query
-- `callers`: user, guest
+- `callers`: user, guest, system
 - `policy`: без ограничений
 
 ### `input`

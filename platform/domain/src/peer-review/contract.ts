@@ -110,6 +110,9 @@ export { TellMissedRoundsJobDef } from './round-mark/job/tell-missed-rounds.job'
 export { TellNightRoundsJobDef } from './round-mark/job/tell-night-rounds.job';
 /** Кто: тесты сборки и уведомления отзывов (UI). Зачем: о человеке сказали; последний день; круг закрылся без «Готово». */
 export { RoundMarkEvents } from './round-mark/round-mark.events';
+/** Кто: паспорт агента. Зачем: отзывы из кругов polis — о человеке и за поток. */
+export { ListPersonReviewsUcDef } from './round-mark/uc/list-person-reviews.uc';
+export { ListStreamReviewsUcDef } from './round-mark/uc/list-stream-reviews.uc';
 /** Кто: описание UI отзывов. Зачем: схемы данных экранов. */
 export {
   type CampaignAuthorRole,

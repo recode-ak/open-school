@@ -10,7 +10,7 @@
 
 ## Связи
 
-- ← Работает с агрегатом: [Напомнить в последний день круга отзывов](index.md#remindLastDay), [Сказать о кругах, весть о конце которых пропала](index.md#tellMissedRounds), [Сказать утром о кругах, закрытых ночью](index.md#tellNightRounds), [Сказать о закрытом круге отзывов](index.md#tellRound)
+- ← Работает с агрегатом: [Отзывы о человеке](listPersonReviews.md), [Отзывы потока](listStreamReviews.md), [Напомнить в последний день круга отзывов](index.md#remindLastDay), [Сказать о кругах, весть о конце которых пропала](index.md#tellMissedRounds), [Сказать утром о кругах, закрытых ночью](index.md#tellNightRounds), [Сказать о закрытом круге отзывов](index.md#tellRound)
 
 ## Состав
 

@@ -9,6 +9,7 @@
 ## Связи
 
 - → Работает с агрегатом: [Ответ](answer.md) (внешний модуль)
+- ← Вызывает UC: [Отзывы о человеке](../peer-review/listPersonReviews.md), [Отзывы потока](../peer-review/listStreamReviews.md)
 
 ## Свойства
 

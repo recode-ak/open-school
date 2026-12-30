@@ -47,3 +47,9 @@ export const REVIEW_ROUND_PARTS = {
     author: 'classmate',
   },
 } as const;
+
+/** Отзывов на странице чтения агента: отзыв бывает до 3500 знаков. */
+export const REVIEWS_PER_PAGE = 10;
+
+/** Скольких людей и полисов polis принимает в одном вопросе о сказанном. */
+export const REVIEWS_SEARCH_LIMIT = 100;

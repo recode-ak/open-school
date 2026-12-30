@@ -15,6 +15,8 @@ import {
   CloseReturnedRoundsJobDef,
   ExpiryHours,
   type FateKey,
+  ListPersonReviewsUcDef,
+  ListStreamReviewsUcDef,
   PeerReviewModuleDef,
   REVIEW_ROUND_TASK_KINDS,
   RemindLastDayJobDef,
@@ -578,6 +580,49 @@ describe.each([
 
     expect(world.told).toEqual(ABOUT_ALL);
     expect(await world.tasks()).toEqual([]);
+  });
+
+  test('чтения агента: пока круг открыт, отзывов нет; закрылся — видит и посторонний', async () => {
+    const read = async () => {
+      const [aboutMentor, ofStream] = await Promise.all([
+        world.ask(
+          PeerReviewModuleDef,
+          ListPersonReviewsUcDef.command({ userId: MENTOR }),
+          MATE,
+        ),
+        world.ask(
+          PeerReviewModuleDef,
+          ListStreamReviewsUcDef.command({ streamId: STREAM }),
+          MATE,
+        ),
+      ]);
+      return [expectOk(aboutMentor), expectOk(ofStream)] as const;
+    };
+    expectOk(await world.openRound());
+    await world.say(MENTOR, 'student', LEARNER);
+    await world.finish(MENTOR);
+    for (const { total } of await read()) expect(total).toBe(0);
+
+    await world.say(LEARNER, 'mentor', MENTOR);
+    await world.say(LEARNER, 'classmates', MATE);
+    await world.finish(LEARNER);
+    const [aboutMentor, ofStream] = await read();
+
+    expect(aboutMentor).toMatchObject({ total: 1, skipped: 0 });
+    expect(aboutMentor.reviews).toMatchObject([
+      {
+        ...{ streamId: STREAM, streamTitle: 'Поток', as: 'mentor' },
+        ...{ authorId: LEARNER, personId: MENTOR, text: `${WORD} о mentor` },
+      },
+    ]);
+    expect(ofStream.reviews.map(({ as, personId }) => [as, personId])).toEqual(
+      expect.arrayContaining([
+        ['student', LEARNER],
+        ['mentor', MENTOR],
+        ['classmate', MATE],
+      ]),
+    );
+    expect(ofStream.total).toBe(3);
   });
 
   test('закончил один — событий нет, даже если весть пришла раньше срока', async () => {

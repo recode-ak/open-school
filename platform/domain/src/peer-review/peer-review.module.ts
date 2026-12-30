@@ -27,6 +27,8 @@ import { RemindLastDayJobDef } from './round-mark/job/remind-last-day.job';
 import { TellMissedRoundsJobDef } from './round-mark/job/tell-missed-rounds.job';
 import { TellNightRoundsJobDef } from './round-mark/job/tell-night-rounds.job';
 import { RoundMarkArDef } from './round-mark/round-mark.ar';
+import { ListPersonReviewsUcDef } from './round-mark/uc/list-person-reviews.uc';
+import { ListStreamReviewsUcDef } from './round-mark/uc/list-stream-reviews.uc';
 
 /**
  * Модуль взаимных проверок: кампании отзывов (агрегат, 5 UC, 2 ER — создание
@@ -35,7 +37,7 @@ import { RoundMarkArDef } from './round-mark/round-mark.ar';
  * написано), отзывы (агрегат, 5 UC) и отметки о кругах (агрегат, 1 ER: круг
  * отзывов в polis закрылся — сказать тем, о ком написали; 4 Job: сказать о
  * закрытом, весть о котором пропала, сказать утром о закрытом ночью, напомнить в последний день, закрыть круг вернувшегося;
- * кругов приложение пока не открывает). Дела окна лежат в polis (D-OS-19), их
+ * 2 чтения отзывов из кругов — для агента; кругов приложение пока не открывает). Дела окна лежат в polis (D-OS-19), их
  * пишут эти же операции: ментору «Отзыв о подопечном», субъекту «Отзывы после
  * потока». Уведомления адресату — `NotificationDef` UI на
  * `ReviewEvents.created` и `ReviewEvents.rewritten`, не ER модуля.
@@ -64,6 +66,8 @@ export const PeerReviewModuleDef = ModuleDef.define({
     ListReviewsAboutUcDef,
     ListScopeReviewsUcDef,
     ListScopeFactsUcDef,
+    ListPersonReviewsUcDef,
+    ListStreamReviewsUcDef,
   ],
   reactions: [
     CreateStudentCampaignErDef,

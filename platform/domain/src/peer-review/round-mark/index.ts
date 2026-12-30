@@ -7,4 +7,6 @@ export * from './round-mark.ar';
 export * from './round-mark.events';
 export * from './round-mark.types';
 export * from './told-in-round.dqs';
+export * from './uc/list-person-reviews.uc';
+export * from './uc/list-stream-reviews.uc';
 export * from './unfinished-in-round.dqs';
