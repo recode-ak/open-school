@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, test } from 'bun:test';
+import { join } from 'node:path';
 import { MemoryLogger } from 'dmg-core/testing';
 import { TELEGRAM_ALLOWED_UPDATES } from 'dmg-ui/tg-bot';
 import { TelegramWebhook } from './telegram-webhook';
@@ -170,3 +171,44 @@ describe('TelegramWebhook', () => {
     expect(dump).not.toContain(sent);
   });
 });
+
+// Отдельный процесс: ошибку из `fetch` сервера Bun печатает сам, мимо консоли.
+test('listen: сетевая ошибка приёмника — 500, запись без токена', async () => {
+  const token = '123456789:FAKE-token_FAKE-token_FAKE-token_00';
+  const child = Bun.spawn(
+    [
+      process.execPath,
+      '-e',
+      `import { ConsoleLogger } from '@o-scl/assembly';
+       import { TelegramWebhook } from ${JSON.stringify(join(import.meta.dir, 'telegram-webhook.ts'))};
+       const webhook = new TelegramWebhook({
+         url: '${URL_PUBLIC}', path: '${PATH}', secret: '${SECRET}',
+         logger: new ConsoleLogger(),
+       });
+       const server = webhook.listen(0, () =>
+         fetch('http://127.0.0.1:9/bot' + process.env.FAKE + '/sendMessage'));
+       const answer = await fetch(new URL('${PATH}', server.url), {
+         method: 'POST', headers: { '${HEADER}': '${SECRET}' }, body: '{}',
+       });
+       console.log('ответ', answer.status);
+       process.exit(0);`,
+    ],
+    {
+      cwd: import.meta.dir,
+      env: { FAKE: token },
+      stdin: 'ignore',
+      stdout: 'pipe',
+      stderr: 'pipe',
+      timeout: 15_000,
+    },
+  );
+  const [stdout, stderr] = await Promise.all([
+    new Response(child.stdout).text(),
+    new Response(child.stderr).text(),
+  ]);
+
+  expect(stdout).toContain('ответ 500');
+  expect(stderr).toContain('[webhook] сбой обработки запроса');
+  expect(stderr).toContain('Unable to connect');
+  expect(stdout + stderr).not.toContain(token);
+}, 20_000);

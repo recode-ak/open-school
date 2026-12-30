@@ -17,6 +17,7 @@ export {
   TASKS_MOVED_FILE,
   USERS_COPY_FILE,
 } from './data-layout';
+export { ErrorText } from './error-text';
 export { feedSource } from './feed-source';
 export type {
   AuditFile,

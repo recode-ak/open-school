@@ -1,34 +1,29 @@
-import { TokenMask } from './token-mask';
+import { ErrorText } from './error-text';
 
 /**
- * Последняя запись процесса о непойманной ошибке. Сам Bun печатает её мимо
- * логгеров, со всеми полями, — у сетевого отказа это адрес Bot API с токеном.
- * Печать та же, но без токена, и процесс падает с кодом 1 тогда же, когда упал
- * бы без обработчика: сорвался сам `main.ts` или старт окончен — сразу,
- * фоновый сбой во время старта — по его концу.
+ * Непойманная ошибка процесса: запись без токена бота и выход с кодом 1, на
+ * старте и после него, — поднимет pm2. Сам Bun печатает такую ошибку мимо
+ * логгеров, со всеми полями: у сетевого отказа это адрес Bot API с токеном.
  */
 export class CrashLog {
-  private isStarted = false;
-  private hasFailed = false;
-
   /** Первая строка точки входа. */
   install(): void {
     process.on('uncaughtException', (error, origin) =>
-      // Bun: `unhandledRejection` здесь — сорвался сам модуль входа
-      this.crash(error, origin === 'unhandledRejection'),
+      this.crash(error, origin),
     );
-    process.on('unhandledRejection', (error) => this.crash(error, false));
+    process.on('unhandledRejection', (error) =>
+      this.crash(error, 'unhandledRejection'),
+    );
   }
 
-  /** Последняя строка точки входа: старт окончен. */
-  started(): void {
-    if (this.hasFailed) process.exit(1);
-    this.isStarted = true;
-  }
-
-  private crash(error: unknown, isEntry: boolean): void {
-    console.error(TokenMask.hide(Bun.inspect(error)));
-    if (isEntry || this.isStarted) process.exit(1);
-    this.hasFailed = true;
+  private crash(error: unknown, origin: string): void {
+    try {
+      // Печать консоли синхронна и в pipe: `exit` запись не обрежет
+      console.error(
+        `Непойманная ошибка (${origin}), процесс завершается: ${ErrorText.of(error)}`,
+      );
+    } finally {
+      process.exit(1);
+    }
   }
 }

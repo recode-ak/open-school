@@ -73,7 +73,7 @@ describe('TelegramLogger.forAdmins', () => {
 });
 
 describe('TelegramLogger — отказ отправки в логе', () => {
-  const TOKEN = '123456:ВЫМЫШЛЕННЫЙ';
+  const TOKEN = '123456789:FAKE-token_FAKE-token_FAKE-token_00';
 
   /** Что напечатал процесс, когда `sendMessage` отказал этой ошибкой. */
   const printedOn = async (refusal: Error): Promise<string> => {
@@ -114,11 +114,23 @@ describe('TelegramLogger — отказ отправки в логе', () => {
     expect(printed).not.toContain(TOKEN);
   });
 
-  test('у причины нет кода — её имя', async () => {
-    const printed = await printedOn(network({}));
+  test('таймаут grammY — его слова', async () => {
+    const printed = await printedOn(
+      new HttpError(
+        "Network request for 'sendMessage' failed!",
+        new Error("Request to 'sendMessage' timed out after 10 seconds"),
+      ),
+    );
 
-    expect(printed).toContain('TypeError');
-    expect(printed).not.toContain(TOKEN);
+    expect(printed).toContain('timed out after 10 seconds');
+  });
+
+  test('адрес в словах причины — без токена', async () => {
+    const printed = await printedOn(
+      new HttpError('Сеть', new Error(`запрос /bot${TOKEN}/sendMessage`)),
+    );
+
+    expect(printed).toContain('запрос /bot***/sendMessage');
   });
 
   test('отказ Telegram — его код и описание', async () => {
@@ -134,10 +146,11 @@ describe('TelegramLogger — отказ отправки в логе', () => {
     expect(printed).toContain('403: Forbidden: blocked');
   });
 
-  test('чужая ошибка — только имя: её текст может нести адрес', async () => {
-    const printed = await printedOn(new RangeError(`bot${TOKEN}`));
+  test('чужая ошибка — целиком, со стеком, без токена', async () => {
+    const printed = await printedOn(new RangeError(`сбой bot${TOKEN}`));
 
-    expect(printed).toContain('RangeError');
+    expect(printed).toContain('RangeError: сбой bot***');
+    expect(printed).toContain('telegram-logger.test.ts');
     expect(printed).not.toContain(TOKEN);
   });
 });

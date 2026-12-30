@@ -1,7 +1,11 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
+import { serializeError } from 'dmg-core';
 import { TELEGRAM_ALLOWED_UPDATES } from 'dmg-ui/tg-bot';
 import { StartGuard } from './start-guard';
 import type { TelegramWebhookSpec, WebhookApi } from './telegram-webhook.types';
+
+/** Потолок тела вебхука: апдейт Telegram много меньше. */
+const MAX_BODY_BYTES = 1024 * 1024;
 
 /**
  * Вебхук Telegram: регистрация адреса с секретом и проверка секрета на входе.
@@ -27,6 +31,23 @@ export class TelegramWebhook {
     );
   }
 
+  /**
+   * Приём на локальном порту. Ошибку приёмника ловит здесь: без этого Bun
+   * печатает её сам, со всеми полями, — у сетевой это адрес с токеном бота.
+   */
+  listen(
+    port: number,
+    receive: (req: Request) => Promise<Response>,
+  ): Bun.Server<undefined> {
+    return Bun.serve({
+      hostname: '127.0.0.1',
+      port,
+      maxRequestBodySize: MAX_BODY_BYTES,
+      fetch: (req) => this.fetch(req, receive),
+      error: (error) => this.failed(error),
+    });
+  }
+
   /** Чужой путь и не POST — 404; нет или неверен секрет — 401; иначе ответ приёмника. */
   async fetch(
     req: Request,
@@ -43,6 +64,14 @@ export class TelegramWebhook {
       return this.refuse('mismatch');
     }
     return receive(req);
+  }
+
+  /** 500 — Telegram пришлёт апдейт ещё раз. */
+  private failed(error: unknown): Response {
+    this.spec.logger.error('webhook', 'сбой обработки запроса', {
+      error: serializeError(error),
+    });
+    return new Response(null, { status: 500 });
   }
 
   private refuse(reason: 'missing' | 'mismatch'): Response {

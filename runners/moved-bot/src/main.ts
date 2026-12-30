@@ -12,11 +12,9 @@ import { MovedBotStart } from './moved-bot-start';
  * удалить каталог и строку `pm2.config.cjs`.
  *
  * Ошибки старта наружу — только `MovedBotStart.failure`: исходная ошибка
- * сети несёт адрес с токеном и попала бы в лог pm2. Непойманное, в том числе
- * сбой последнего `getUpdates` при остановке, печатает `CrashLog`.
+ * сети несёт адрес с токеном и попала бы в лог pm2. Непойманное — `CrashLog`.
  */
-const crash = new CrashLog();
-crash.install();
+new CrashLog().install();
 
 const start = new MovedBotStart(process.env);
 const tokens = start.tokens();
@@ -49,8 +47,15 @@ bot.catch((err) =>
   console.warn(`moved-bot: ответ — ${start.failure(err.error)}`),
 );
 
-process.once('SIGINT', () => void bot.stop());
-process.once('SIGTERM', () => void bot.stop());
+// Последний `getUpdates` из `stop` бывает неудачен. Отказ ловим: непойманный
+// оборвал бы ответы на взятую пачку, а её доводит `bot.start` ниже.
+const stop = () =>
+  void bot.stop().catch((error) => {
+    console.warn(`moved-bot: остановка — ${start.failure(error)}`);
+    process.exitCode = 1;
+  });
+process.once('SIGINT', stop);
+process.once('SIGTERM', stop);
 
 await bot
   .start({
@@ -59,5 +64,3 @@ await bot
       console.info(`moved-bot: @${me.username} → @${target.username}, polling`),
   })
   .catch(startFailure('polling старого бота'));
-
-crash.started();

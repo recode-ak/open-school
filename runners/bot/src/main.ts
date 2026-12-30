@@ -40,12 +40,8 @@ import {
 } from './ui/open-school-bot.const';
 import { UpdateDispatcher } from './ui/update-dispatcher';
 
-/** Потолок тела вебхука: апдейт Telegram много меньше. */
-const WEBHOOK_MAX_BODY_BYTES = 1024 * 1024;
-
 // Первой: непойманную ошибку Bun печатает сам, с адресом Bot API и токеном.
-const crash = new CrashLog();
-crash.install();
+new CrashLog().install();
 
 const config = loadConfig(process.env);
 
@@ -272,14 +268,10 @@ if (config.botMode === 'webhook') {
   await webhook.install(bot.api);
   logger.info('main', `Webhook установлен: ${fullWebhookUrl}`);
 
-  const handler = webhookCallback(bot, 'bun');
-
-  const server = Bun.serve({
-    hostname: '127.0.0.1',
-    port: config.webhookPort,
-    maxRequestBodySize: WEBHOOK_MAX_BODY_BYTES,
-    fetch: (req) => webhook.fetch(req, handler),
-  });
+  const server = webhook.listen(
+    config.webhookPort,
+    webhookCallback(bot, 'bun'),
+  );
   closeIntake = () => server.stop();
 
   logger.info(
@@ -320,5 +312,3 @@ const shutdown = new BotShutdown({
 });
 process.on('SIGINT', () => void shutdown.signal('SIGINT'));
 process.on('SIGTERM', () => void shutdown.signal('SIGTERM'));
-
-crash.started();

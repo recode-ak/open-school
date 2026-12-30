@@ -16,6 +16,16 @@ describe('TokenMask — токен бота в тексте лога', () => {
     );
   });
 
+  test.each(['\n', '\r', '\t', '\f', '\u0001', ' ', 'token='])(
+    'токен после %j — и в тексте, и в JSON',
+    (before) => {
+      const text = `сбой${before}${TOKEN}`;
+
+      expect(TokenMask.hide(text)).toBe(`сбой${before}***`);
+      expect(TokenMask.hide(JSON.stringify({ text }))).not.toContain(TOKEN);
+    },
+  );
+
   test.each([
     '2026-12-30T16:01:00.000Z',
     '550e8400-e29b-41d4-a716-446655440001:550e8400-e29b-41d4-a716-446655440002',

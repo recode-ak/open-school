@@ -6,7 +6,7 @@
 
 - `src/moved-bot.ts` — `MovedBot`: апдейт → ответ (текст здесь же).
 - `src/moved-bot-start.ts` — `MovedBotStart`: токены из окружения (совпадение — отказ) и причины отказа для лога без токена.
-- `src/main.ts` — процесс: `OLD_BOT_TOKEN` (старый бот), `BOT_TOKEN` (новый, username — `getMe`), long polling.
+- `src/main.ts` — процесс: `OLD_BOT_TOKEN` (старый бот), `BOT_TOKEN` (новый, username — `getMe`), long polling. Остановка доводит взятую пачку; последний `getUpdates` не удался — строка в лог и код выхода 1. Настоящий процесс — в `tests/`.
 - `src/old-bot-relay.ts` — `OldBotRelay` (экспорт `@o-scl/moved-bot/relay`): запасная доставка. Работает в процессе основного бота обёрткой порта Bot API (`runners/bot/src/main.ts`): личное сообщение человеку, который новый бот не открывал, уходит от старого — со строкой о переезде и кнопкой «Открыть новый бот»; ссылки уведомления — под ней, вторым шагом. Кто новый бот сам заблокировал, тому не пишем (Нурболат, 2026-12-22). Нет `OLD_BOT_TOKEN` — обёртки нет. Лог — `OldBotRelay: доставил старый бот`.
 - Запуск — pm2 `o-school-moved-bot` (`pm2.config.cjs`), окружение — `.env.production`.
 - Снять: `pm2 delete o-school-moved-bot`, остальное — полным списком в критерии D-DEBT-38; миграции нет — критерий в записи D-DEBT-38.

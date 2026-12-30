@@ -1,4 +1,4 @@
-import { type Logger, LogLevel, TokenMask } from '@o-scl/assembly';
+import { ErrorText, type Logger, LogLevel, TokenMask } from '@o-scl/assembly';
 import { PolisModuleDef } from '@o-scl/domain/polis/contract';
 import { ProjectsModuleDef } from '@o-scl/domain/projects/contract';
 import { type Bot, GrammyError, HttpError } from 'grammy';
@@ -139,28 +139,29 @@ export class TelegramLogger implements Logger {
   }
 
   /**
-   * Причина отказа словами. Сама ошибка в печать не идёт: у сетевого отказа
-   * внутри адрес Bot API с токеном, а Bun печатает и его.
+   * Причина отказа. Отказ Telegram и сети — словами: сама ошибка сети несёт
+   * внутри адрес Bot API с токеном. Прочее — целиком: сбой ищут по стеку.
    */
   private static reason(error: unknown): string {
     if (error instanceof GrammyError) return error.message;
     if (error instanceof HttpError) {
-      return `${error.message} (${TelegramLogger.codeOf(error.error)})`;
+      return TokenMask.hide(
+        `${error.message} (${TelegramLogger.causeOf(error.error)})`,
+      );
     }
-    return TelegramLogger.nameOf(error);
+    return ErrorText.of(error);
   }
 
-  /** Код сетевой ошибки (`ECONNRESET`); нет кода — имя. */
-  private static codeOf(cause: unknown): string {
-    return cause instanceof Error &&
-      'code' in cause &&
-      typeof cause.code === 'string'
-      ? cause.code
-      : TelegramLogger.nameOf(cause);
-  }
-
-  private static nameOf(error: unknown): string {
-    return error instanceof Error ? error.name : typeof error;
+  /** Слова причины и код (`ECONNRESET`), нет кода — имя; Bun пишет код и сам. */
+  private static causeOf(cause: unknown): string {
+    if (!(cause instanceof Error)) return String(cause);
+    const code =
+      'code' in cause && typeof cause.code === 'string'
+        ? cause.code
+        : cause.name;
+    return cause.message.includes(code)
+      ? cause.message
+      : `${code}: ${cause.message}`;
   }
 
   private escapeHtml(text: string): string {
