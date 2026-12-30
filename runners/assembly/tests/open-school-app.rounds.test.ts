@@ -27,6 +27,7 @@ import {
   TaskNoticeEvents,
 } from '@o-scl/domain/projects/contract';
 import {
+  CloseRoundUcDef,
   FinishAnswerUcDef,
   GetRoundUcDef,
   OpenRoundUcDef,
@@ -329,6 +330,17 @@ class World {
     return roundClosed;
   }
 
+  /** Приложение закрывает круг само; закрыт ли этим вызовом. */
+  async close(roundId = ROUND): Promise<boolean> {
+    const command = CloseRoundUcDef.command({ roundId, reason: 'Не нужен' });
+    const { apiApp } = this.app;
+    return expectOk(
+      await apiApp.dispatch(
+        ...([QuestionnairesModuleDef, command, BY_APP, testTrace()] as const),
+      ),
+    ).closed;
+  }
+
   /** Ментор сказал о студенте, студент — о менторе и соученике; оба закончили. */
   async answerAll(how?: { readonly heard: boolean }): Promise<void> {
     await this.say(MENTOR, 'student', LEARNER);
@@ -617,6 +629,21 @@ describe('OpenSchoolApp: круг отзывов в мире без сервис
       `closed ${ROUND}`,
       'settled peer-review.ended done',
     ]);
+  });
+
+  test('круг закрыло приложение — задачи кончились, весть о круге одна', async () => {
+    expectOk(await world.openRound());
+    expect(await world.close()).toBe(true);
+    // Повтор ничего не закрыл — и сказать не о чем
+    expect(await world.close()).toBe(false);
+    await world.settled();
+
+    expect(world.notices.slice(2).toSorted()).toEqual([
+      `closed ${ROUND}`,
+      'settled peer-review.ended cancelled',
+      'settled peer-review.ended cancelled',
+    ]);
+    expect(world.told).toEqual([]);
   });
 
   test('студент закончил — окно прежнее, круга в polis нет', async () => {
