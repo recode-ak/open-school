@@ -1,6 +1,8 @@
 import type { Timestamp } from 'dmg-core';
 import { REVIEW_ROUND_OCCASIONS } from './review-round.const';
 
+const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+
 /** Что о круге нужно знать, чтобы узнать свой. */
 type Round = {
   readonly occasion: { readonly kind: string };
@@ -23,6 +25,11 @@ export class OwnRounds {
       ({ kind }) => kind === occasion.kind,
     );
     return isReview && openedAt >= (this.movedAt ?? openedAt);
+  }
+
+  /** С какого мига искать закрытые, о которых ещё не сказано: неделя, но не раньше переноса. */
+  closedSince(at: Timestamp): Timestamp {
+    return Math.max(at - WEEK_MS, this.movedAt ?? 0);
   }
 
   /** Свой круг об ушедшем: вернулся — круг закрывают. */

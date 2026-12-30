@@ -36,6 +36,8 @@ type Port = {
  *
  * @see ./er/tell-round.er.test.ts
  * @see ./job/tell-night-rounds.job.test.ts
+ * @see ./job/tell-missed-rounds.job.test.ts
+ * @see ./round-telling.test.ts — весть и сверка разом
  */
 export class RoundTelling {
   constructor(private readonly port: Port) {}

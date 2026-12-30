@@ -106,6 +106,7 @@ export { RoundTerm } from './round/round-term';
 /** Кто: тесты сборки (`runners/assembly`) и Job-реализации. Зачем: прогнать задания кругов (ARC-04: снаружи только через контракт). */
 export { CloseReturnedRoundsJobDef } from './round-mark/job/close-returned-rounds.job';
 export { RemindLastDayJobDef } from './round-mark/job/remind-last-day.job';
+export { TellMissedRoundsJobDef } from './round-mark/job/tell-missed-rounds.job';
 export { TellNightRoundsJobDef } from './round-mark/job/tell-night-rounds.job';
 /** Кто: тесты сборки и уведомления отзывов (UI). Зачем: о человеке сказали; последний день; круг закрылся без «Готово». */
 export { RoundMarkEvents } from './round-mark/round-mark.events';

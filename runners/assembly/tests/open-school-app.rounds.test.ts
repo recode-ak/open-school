@@ -20,6 +20,7 @@ import {
   RemindLastDayJobDef,
   RoundMarkEvents,
   RoundTerm,
+  TellMissedRoundsJobDef,
   TellNightRoundsJobDef,
 } from '@o-scl/domain/peer-review/contract';
 import {
@@ -63,6 +64,7 @@ import {
   expectOk,
   SettlingBus,
   TempDir,
+  testAppContext,
   testTrace,
   testUuid,
 } from 'dmg-core/testing';
@@ -74,7 +76,7 @@ import {
   TEST_SCHOOL,
   usersSource,
 } from '../src';
-import { TASK_SYNCS } from '../src/polis-feed';
+import { PolisFeed, TASK_SYNCS } from '../src/polis-feed';
 import { ReviewRoundIds } from '../src/review-round-ids';
 import { SilentLogger } from '../src/testing/silent-logger';
 import { OplogFiles } from './oplog-files';
@@ -215,7 +217,7 @@ class World {
     readonly clock: TestClock,
     private readonly bus: SettlingBus,
     readonly logger: SilentLogger,
-    private readonly live?: {
+    readonly live?: {
       readonly polis: PolisService;
       readonly feed: MemoryFeed;
     },
@@ -237,7 +239,12 @@ class World {
     });
   }
 
-  static async open(dir: string, hasService: boolean): Promise<World> {
+  /** `isStarted: false` — вести читает сам тест, `PolisFeed.catchUp`. */
+  static async open(
+    dir: string,
+    hasService: boolean,
+    { isStarted = true } = {},
+  ): Promise<World> {
     const clock = new TestClock();
     const live = hasService
       ? {
@@ -271,6 +278,7 @@ class World {
       },
     );
     const world = new World(dir, app, clock, bus, logger, live);
+    if (!isStarted) return world;
     app.start();
     if (live) {
       await until(async () =>
@@ -417,10 +425,26 @@ class World {
     return expectOk(res).processed;
   }
 
-  /** Две вести разом: вторая приходит, пока первую ещё разбирают. */
-  hearTwice(): void {
+  /** Весть пришла, а разбор не ждём. */
+  hearLater(): void {
     this.bus.publish(this.envelope());
-    this.bus.publish(this.envelope());
+  }
+
+  /** Чтение вестей по зову теста: без пауз, на которые настоящее уходит минута. */
+  feed(): PolisFeed {
+    if (!this.live) throw new Error('polis в памяти');
+    return new PolisFeed(this.app.apiApp, {
+      ...{ app: SCHOOL_APP, feed: this.live.feed, dbDir: this.dir },
+      context: {
+        ...testAppContext().app,
+        ...{ bus: this.bus, logger: this.logger, clock: this.clock.read },
+      },
+    });
+  }
+
+  /** Полис отдал весть шине; школа её ещё не читала. */
+  async send(): Promise<void> {
+    await this.live?.feed.put(polisEvents.name, this.envelope());
   }
 
   private envelope() {
@@ -480,6 +504,17 @@ class World {
   }
 }
 
+/** Весть о круге другого приложения: издатель снова на связи, школе она ни о чём. */
+const OTHER_NOTICE = {
+  ...RoundNoticeEvents.closed.make({
+    ...{ app: 'другое', roundId: testUuid('чужой круг') },
+    polisId: testUuid('чужой полис'),
+  }),
+  ...{ eventId: crypto.randomUUID(), occurredAt: T0 },
+  aggregateId: testUuid('чужой круг'),
+  ...testTrace().toEnvelope(),
+};
+
 const BOTH_TASKS = [
   `peer-review.ended ${MENTOR}`,
   `peer-review.ended ${LEARNER}`,
@@ -503,14 +538,17 @@ const ABOUT_ALL = [
 let tmp: TempDir;
 let world: World;
 
-const prepare = (hasService: boolean) => {
+const prepare = (
+  hasService: boolean,
+  how?: { readonly isStarted: boolean },
+) => {
   beforeEach(async () => {
     tmp = TempDir.create('open-school-app-rounds-');
     for (const [file, rows] of Object.entries(FILES)) {
       await mkdir(join(tmp.path, file, '..'), { recursive: true });
       await Bun.write(join(tmp.path, file), JSON.stringify(rows));
     }
-    world = await World.open(tmp.path, hasService);
+    world = await World.open(tmp.path, hasService, how);
   });
   afterEach(async () => {
     await world.stop();
@@ -569,10 +607,20 @@ describe.each([
   test('две вести разом и ещё одна потом — события одни', async () => {
     expectOk(await world.openRound());
     await world.answerAll({ heard: false });
-    world.hearTwice();
+    world.hearLater();
+    world.hearLater();
     await world.settled();
     await world.hear();
     await world.settled();
+
+    expect(world.told).toEqual(ABOUT_ALL);
+  });
+
+  test('весть и сверка разом — события одни', async () => {
+    expectOk(await world.openRound());
+    await world.answerAll({ heard: false });
+    world.hearLater();
+    await world.run(TellMissedRoundsJobDef);
 
     expect(world.told).toEqual(ABOUT_ALL);
   });
@@ -713,6 +761,83 @@ describe('OpenSchoolApp: круг отзывов, обрыв связи с polis
 
     expect(expectOk(await world.openRound())).toBe('exists');
     expect(await world.tasks()).toEqual(BOTH_TASKS);
+  });
+});
+
+describe('OpenSchoolApp: весть о конце круга пропала', () => {
+  let feed: PolisFeed;
+
+  prepare(true, { isStarted: false });
+  beforeEach(async () => {
+    feed = world.feed();
+    // Первая сверка — о запуске; дальше поводы только свои
+    await feed.catchUp();
+    expectOk(await world.openRound());
+  });
+  const catchUp = async () => {
+    await feed.catchUp();
+    await world.settled();
+  };
+
+  test('polis ответил на весть позже срока — о круге скажет сверка, один раз', async () => {
+    await world.answerAll({ heard: false });
+    await world.send();
+    const { reached, release } = world.polis.hold({ call: 1, done: true });
+    const caught = catchUp();
+    await reached;
+    // Ответа ждут 5 секунд, потом 10 к polis не ходят: повторы попадают туда
+    world.clock.at += 5000;
+    await caught;
+    release();
+    expect(world.told).toEqual([]);
+
+    world.clock.at += 11_000;
+    await catchUp();
+    expect(world.told).toEqual(ABOUT_ALL);
+
+    await catchUp();
+    expect(world.told).toEqual(ABOUT_ALL);
+  }, 15_000);
+
+  test('шина лежала, когда круг закрылся, — вернулась, и о нём сказано; весть потом молчит', async () => {
+    world.live?.feed.silence(polisEvents.name);
+    await world.answerAll({ heard: false });
+    await catchUp();
+    expect(world.told).toEqual([]);
+
+    await world.live?.feed.put(polisEvents.name, OTHER_NOTICE);
+    await catchUp();
+    expect(world.told).toEqual(ABOUT_ALL);
+
+    await world.send();
+    await catchUp();
+    expect(world.told).toEqual(ABOUT_ALL);
+  });
+
+  test('школа стояла сутки — говорит при запуске; весть потом молчит', async () => {
+    await world.answerAll({ heard: false });
+    world.clock.at = local('2026-06-02T15:00');
+    feed = world.feed();
+    await catchUp();
+    expect(world.told).toEqual(ABOUT_ALL);
+
+    await world.send();
+    await catchUp();
+    expect(world.told).toEqual(ABOUT_ALL);
+  });
+
+  test('polis закрыл круг задним числом — говорит следующий прогон, один раз', async () => {
+    await world.say(MENTOR, 'student', LEARNER);
+    await world.finish(MENTOR);
+    // Срок вышел в 15:00, прогон в 18:00 о круге ещё не знал
+    world.clock.at = local('2026-06-04T18:30');
+    await world.polis.closeDue();
+    const { closed } = expectOk(await world.round());
+    expect(closed?.at).toBe(local('2026-06-04T15:00'));
+
+    expect(await world.run(TellMissedRoundsJobDef)).toBe(1);
+    expect(await world.run(TellMissedRoundsJobDef)).toBe(0);
+    expect(world.told).toEqual([told(LEARNER, MENTOR, 'mentor')]);
   });
 });
 

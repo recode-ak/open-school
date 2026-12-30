@@ -25,6 +25,7 @@ import { ListWindowMissersUc } from './review-campaign/uc/list-window-missers.uc
 import { TellRoundEr } from './round-mark/er/tell-round.er';
 import { CloseReturnedRoundsJob } from './round-mark/job/close-returned-rounds.job';
 import { RemindLastDayJob } from './round-mark/job/remind-last-day.job';
+import { TellMissedRoundsJob } from './round-mark/job/tell-missed-rounds.job';
 import { TellNightRoundsJob } from './round-mark/job/tell-night-rounds.job';
 import type { RoundMarkRepo } from './round-mark/round-mark.repo';
 // gen:defs:imports
@@ -81,6 +82,7 @@ export const peerReviewMap = {
   jobs: {
     openMissedWindows: OpenMissedWindowsJob,
     syncReviewTasks: SyncReviewTasksJob,
+    tellMissedRounds: TellMissedRoundsJob,
     tellNightRounds: TellNightRoundsJob,
     remindLastDay: RemindLastDayJob,
     closeReturnedRounds: CloseReturnedRoundsJob,
