@@ -22,7 +22,7 @@
  */
 import { join, resolve } from 'node:path';
 import { RehearsalCallLine } from './rehearsal/call-line';
-import { CopyDir } from './rehearsal/copy-dir';
+import { CopyDir, LIVE_DIRS } from './rehearsal/copy-dir';
 import { Rehearsal } from './rehearsal/rehearsal';
 import { TerminalIo } from './terminal-io';
 
@@ -34,12 +34,8 @@ if (args === undefined) {
 }
 const path = resolve(args.copy);
 const bot = args.bot === undefined ? undefined : resolve(args.bot);
-// `data` — отдельно: она может лежать в другом месте, а здесь быть ссылкой
-const live = [
-  ...['/srv/open-school', '/srv/open-school/data'],
-  join(import.meta.dir, '../data'),
-];
-const copy = new CopyDir(path, bot ? [...live, join(bot, 'data')] : live);
+const live = [...LIVE_DIRS, ...(bot ? [join(bot, 'data')] : [])];
+const copy = new CopyDir(path, live);
 const refusal = copy.refusal();
 if (refusal !== undefined) {
   io.error(`Репетиция не начата: ${refusal}`);

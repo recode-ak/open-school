@@ -69,7 +69,8 @@ polis — только пробный: 127.0.0.1 и не порт ${LIVE_POLIS_P
     return /^\d{1,5}$/.test(text) ? Number(text) : Number.NaN;
   }
 
-  private static isTrial(url: string): boolean {
+  /** На этой машине и не порт живого. */
+  static isTrial(url: string): boolean {
     const port = /^http:\/\/127\.0\.0\.1:(\d{2,5})\/?$/.exec(url)?.[1];
     return port !== undefined && Number(port) !== LIVE_POLIS_PORT;
   }
