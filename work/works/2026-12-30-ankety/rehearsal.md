@@ -23,15 +23,14 @@ cd ~/dev/worktrees/polis/ankety && git bundle create /tmp/polis.bundle HEAD anke
 R=~/rehearsal-ankety; cd $R
 git clone -q -b ankety school.bundle school && git -C school rev-parse HEAD
 git clone -q polis.bundle polis-src
-git -C polis-src cat-file -t 9833670e9afa58a21a9f26ed077dc0703b18920b      # commit
+grep -o 'polis.git#dd0a1ea5916c363646d8b7413b5a888cbf5d6648' school/bun.lock   # одна строка: тег v0.29.0
 export BUN_INSTALL_CACHE_DIR=$R/bun-cache
-( cd school
-  export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=url.file://$R/polis-src.insteadOf
-  export GIT_CONFIG_VALUE_0=file:///home/nur/dev/worktrees/polis/ankety
-  bun install --frozen-lockfile < /dev/null; echo "код $?" )
+( cd school && bun install --frozen-lockfile < /dev/null; echo "код $?" )
 git -C school worktree add --detach $R/school-0.43.1 v0.43.1
 ( cd school-0.43.1 && bun install --frozen-lockfile < /dev/null; echo "код $?" )
 ```
+
+`polis-src` — исходник для сервиса и `from-school`: в пакете точек входа нет. Школа берёт polis по тегу с GitHub, как `v0.43.1`.
 
 **Успех:** оба раза код 0, `git -C school status --short` пуст.
 

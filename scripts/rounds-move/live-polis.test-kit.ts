@@ -8,7 +8,7 @@ import {
   type UndoReport,
   undoMove,
 } from '../../node_modules/open-polis/backend/questionnaires/src/from-school';
-import { LiveService } from '../../node_modules/open-polis/connect/src/live-service.fixture';
+import { PolisService } from './polis-service.test-kit';
 
 /**
  * Срок теста с настоящим polis: его база пишет с `fsync`, и тест стоит, пока
@@ -24,7 +24,7 @@ export const LIVE_POLIS_TIMEOUT_MS = 120_000;
 export class LivePolis {
   private constructor(
     private readonly dir: string,
-    private readonly service: LiveService,
+    private readonly service: PolisService,
   ) {}
 
   static async start(
@@ -33,7 +33,7 @@ export class LivePolis {
   ): Promise<LivePolis> {
     const leaderId = testUuid('ведёт полис');
     const leader = person({ uuid: leaderId, name: 'Вера', telegramId: 1 });
-    const service = new LiveService(dir, { people: [leader] });
+    const service = new PolisService(dir, [leader]);
     const about = { name: 'Школа', leaderId, basis: 'Пример' };
     const made = { ...about, ownerApp: SCHOOL_APP };
     await service.act(leaderId, 'registerPolis', made);
