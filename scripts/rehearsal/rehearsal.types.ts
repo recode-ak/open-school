@@ -20,6 +20,32 @@ export type JobTrouble = {
   readonly failing: readonly string[];
 };
 
+/** Запись журнала операций бота: что сделано и о чём объявлено. */
+export type Operation = {
+  readonly kind: string;
+  readonly op: string;
+  readonly result: {
+    readonly ok: boolean;
+    readonly output?: {
+      readonly processed?: number;
+      readonly failed?: number;
+    };
+  };
+  readonly events?: readonly {
+    readonly name: string;
+    readonly eventId: string;
+  }[];
+};
+
+/** Одно уведомление человеку. */
+export type SentKind = {
+  /** «задание → модуль/уведомление». */
+  readonly kind: string;
+  readonly person: string;
+  /** Об отзывах или анкетах. */
+  readonly isAsked: boolean;
+};
+
 /** Вызовы Bot API числами. */
 export type CallCounts = {
   readonly methods: Readonly<Record<string, number>>;
@@ -29,10 +55,17 @@ export type CallCounts = {
   readonly toGroups: number;
 };
 
-/** Чем пользуется снятие отзыва; в тестах подменяется. */
-export type TakeOffPorts = {
+/** Чем пользуется шаг, пишущий в пробный polis; в тестах подменяется. */
+export type TrialPorts = {
   readonly io: ScriptIo;
   readonly polis: (url: string) => CallPolis;
   /** Каталоги, которых не касаться. */
   readonly live: readonly string[];
+};
+
+/** Проверенное место шага: копия школы и пробный polis, куда её перенесли. */
+export type TrialPlace = {
+  readonly path: string;
+  readonly polisUrl: string;
+  readonly call: CallPolis;
 };

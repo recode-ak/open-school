@@ -1,5 +1,6 @@
 import { join } from 'node:path';
 import { U7_SCHOOL_STATIC } from '@o-scl/assembly';
+import { PEER_REVIEW_TASK_KINDS } from '@o-scl/domain/peer-review/contract';
 import { ReminderTime } from '@o-scl/domain/task/contract';
 import { MemoryBotApi, TestUpdates } from 'dmg-ui/tg-bot/testing';
 import { Outbound } from '../full-world/outbound';
@@ -11,6 +12,7 @@ import type { ScriptIo } from '../script-io.types';
 import { BotCalls } from './bot-calls';
 import type { CopyDir } from './copy-dir';
 import { JobRuns } from './job-runs';
+import { MessageKinds } from './message-kinds';
 import { OldRounds } from './old-rounds';
 import type { RehearsalArgs } from './rehearsal.types';
 import { DIGEST, REQUIRED_BEFORE, REQUIRED_JOBS } from './required-jobs';
@@ -29,6 +31,8 @@ const GROUP = {
   ...{ id: -2, type: 'supergroup', title: 'Группа' },
   ...{ is_forum: true, has_visible_history: true },
 };
+/** Дела прежних окон отзывов: закрывает их только сверка `v0.43.1`. */
+const OLD_REVIEWS = Object.values(PEER_REVIEW_TASK_KINDS);
 const TROUBLE = /\[(warn|error)\]|^error:/i;
 
 /**
@@ -125,6 +129,7 @@ export class Rehearsal {
     const unknown = await this.asked(stranger, telegram, calls);
     io.log(`Пик памяти бота: ${bot.process.peakMb()} МБ`);
     this.tell(calls, before, after);
+    await this.tellKinds(calls.counts().toPeople);
     this.tellJobs(from);
     this.tellOld();
     this.tellControl(known, unknown);
@@ -186,11 +191,37 @@ export class Rehearsal {
     io.log(
       `Открытых дел ${MOVED}: до ${before.count(MOVED)}, после ${after.count(MOVED)}`,
     );
+    for (const kind of OLD_REVIEWS) {
+      io.log(
+        `Открытых дел ${kind}: до ${before.count(kind)}, после ${after.count(kind)}`,
+      );
+    }
     if (!before.isSame(after, MOVED)) {
       this.faults.push(`дела ${MOVED} изменились`);
     }
     const changes = before.changes(after);
     io.log(`Дела школы изменились: ${changes.join(', ') || 'нет'}`);
+  }
+
+  /** Чем послано каждое сообщение: ни слов, ни имён; кому — в файле прогона. */
+  private async tellKinds(toPeople: number): Promise<void> {
+    const { args, io, jobs, run } = this;
+    const kinds = await MessageKinds.of(args.bot ?? REPO, args.copy);
+    const sent = await kinds.sent(jobs.entries());
+    run.append(
+      'kinds.txt',
+      sent.map((it) => `${it.kind} ${it.person}\n`).join(''),
+    );
+    const byKind = Map.groupBy(sent, ({ kind }) => kind);
+    for (const [kind, all] of byKind) {
+      const people = new Set(all.map(({ person }) => person)).size;
+      io.log(`  ${kind}: ${all.length}, людей: ${people}`);
+    }
+    const asked = sent.filter(({ isAsked }) => isAsked).length;
+    const unknown = Math.max(0, toPeople - sent.length);
+    io.log(
+      `Сообщений об отзывах и анкетах: ${asked}, вид не определён: ${unknown}`,
+    );
   }
 
   /** Человек из копии пишет `/start`; что бот ему сказал. */
