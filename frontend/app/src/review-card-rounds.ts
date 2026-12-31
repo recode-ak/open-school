@@ -31,7 +31,7 @@ const PAGE = 50;
 export class ReviewCardRounds {
   constructor(private readonly read: ReviewRoundsRead) {}
 
-  /** Сказано ли что-то о ком-то в закрытых кругах потока. */
+  /** Сказано ли что-то о ком-то в закрытых кругах потока; снятое — тоже: прежний текст читают там же. */
   toldIn(polisId: string): Promise<ReviewsPresence> {
     return this.some({ polisIds: [polisId], open: false }, ({ about = [] }) =>
       about.some(({ answered }) => answered > 0),

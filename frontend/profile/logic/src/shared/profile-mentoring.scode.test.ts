@@ -96,7 +96,7 @@ const countIn = (...streams: number[]) => ({
   polisIds: streams.map((n) => streamPolisOf(streamIdOf(n))),
   asCodes: ['mentor'],
   offset: 0,
-  limit: 1,
+  limit: 50,
 });
 
 describe('окно «Менторство» — чтения', () => {

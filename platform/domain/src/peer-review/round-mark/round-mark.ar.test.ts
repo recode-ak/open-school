@@ -164,6 +164,36 @@ describe('RoundMarkAr: что случилось после закрытия', (
     expect(mark.snapshot().waiting).toEqual([revised(2), revised(3)]);
   });
 
+  it('отзыв сняли до утра — о его правке не скажут; остальное ждёт', () => {
+    const mark = toldMark();
+    expectOk(mark.follow([revised(2), revised(3), ownWord], T0 + 1));
+    const authorId = testUuid(9);
+
+    expect(
+      expectOk(mark.unfollow({ recipientId: testUuid(2), authorId }, T0 + 2)),
+    ).toBe('dropped');
+    expect(mark.snapshot().waiting).toEqual([revised(3), ownWord]);
+
+    expectOk(mark.unfollow({ recipientId: testUuid(3), authorId }, T0 + 3));
+    expect(
+      expectOk(mark.unfollow({ recipientId: testUuid(3), authorId }, T0 + 4)),
+    ).toBe('unchanged');
+    expect(mark.snapshot().waiting).toEqual([ownWord]);
+  });
+
+  it('ждала одна правка, её отзыв сняли — не ждёт ничего', () => {
+    const mark = toldMark();
+    expectOk(mark.follow([revised(2)], T0 + 1));
+    expectOk(
+      mark.unfollow(
+        { recipientId: testUuid(2), authorId: testUuid(9) },
+        T0 + 2,
+      ),
+    );
+
+    expect(mark.snapshot()).not.toHaveProperty('waiting');
+  });
+
   it('о круге ещё не сказано — о правке молчит: «Новый отзыв» придёт с новым текстом; своё слово ждёт', () => {
     const mark = expectOk(RoundMarkAr.create(ROUND, T0));
 

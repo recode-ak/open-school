@@ -106,6 +106,29 @@ export class RoundMarkAr extends Aggregate<typeof RoundMarkArDef> {
     });
   }
 
+  /**
+   * Отзыв сняли раньше, чем о его правке сказали: сообщать больше не о чем. О самом
+   * снятии не пишем.
+   */
+  unfollow(
+    review: { readonly recipientId: string; readonly authorId: string },
+    at: Timestamp,
+  ): Result<'dropped' | 'unchanged', never> {
+    const { waiting = [] } = this.state;
+    const left = waiting.filter(
+      (each) =>
+        each.kind !== 'revised' ||
+        each.recipientId !== review.recipientId ||
+        each.authorId !== review.authorId,
+    );
+    if (left.length === waiting.length) return ok('unchanged');
+    return this.change(at, (draft) => {
+      if (left.length > 0) draft.waiting = left;
+      else delete draft.waiting;
+      return ok('dropped');
+    });
+  }
+
   /** Сказать обо всём, что ждёт: по событию на каждое. Нечего — `unchanged`. */
   flush(at: Timestamp): Result<'told' | 'unchanged', never> {
     const { waiting } = this.state;

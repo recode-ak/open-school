@@ -139,6 +139,31 @@ describe('число отзывов', () => {
     expect(polis.calls).toHaveLength(3);
   });
 
+  test('снятый отзыв не написан: в числе его нет, а в ленте он остаётся', async () => {
+    const subjectId = testUuid('студент, снявший отзыв');
+    const polis = streamOf(2).with({
+      ...{ streamId: STREAM, mentorId: MENTOR, subjectId },
+      closedAt: START + 9 * DAY,
+      said: { [subjectId]: { [MENTOR]: 'снятый' } },
+      takenBack: { [subjectId]: [MENTOR] },
+    });
+    const feed = new ReviewCardFeed(polis.read, aboutMentor);
+
+    expect(await feed.count()).toEqual({ reviews: 2 });
+    const shown = await feed.at(0);
+    expect(shown).toMatchObject({ value: { index: 0, total: 3 } });
+    expect(wordsOf(shown)).toBeUndefined();
+  });
+
+  test('отзывов больше страницы polis — считает до последней', async () => {
+    const polis = streamOf(120);
+
+    expect(await new ReviewCardFeed(polis.read, aboutMentor).count()).toEqual({
+      reviews: 120,
+    });
+    expect(polis.calls).toHaveLength(3);
+  });
+
   test('polis молчит — признак, что число не получено', async () => {
     const stub = new ReadStub().answer(ListPersonAnswersUcDef, silent());
 

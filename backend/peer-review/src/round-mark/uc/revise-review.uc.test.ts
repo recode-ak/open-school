@@ -44,9 +44,9 @@ beforeEach(() => {
     .answer(ReviseAnswerUcDef, () => ok({ ...touched(), changed: true }));
 });
 
-const revise = (recipientId = MATE) =>
+const revise = (recipientId = MATE, text: string | null = TEXT) =>
   new ReviseReviewUc(world.deps(), PeerReviewModuleDef).handle(
-    { askedId: ASKED, recipientId, text: TEXT },
+    { askedId: ASKED, recipientId, text },
     as(SUBJECT),
     TEST_TRACE,
   );
@@ -137,6 +137,45 @@ describe('ReviseReviewUc', () => {
     expect((await world.mark())?.waiting).toMatchObject([
       { kind: 'revised', recipientId: MATE },
     ]);
+  });
+
+  describe('«Снять»', () => {
+    const written = () =>
+      world.polis.received.find(({ def }) => def.name === 'reviseAnswer')
+        ?.input;
+
+    it('снят один отзыв, а не весь ответ; сообщения нет', async () => {
+      world.told();
+
+      expect(expectOk(await revise(MATE, null))).toEqual({ changed: true });
+
+      expect(written()).toEqual({
+        ...{ askedId: ASKED, part: 'classmates', personId: MATE },
+        ...{ question: 'text', said: null },
+      });
+      expect(world.events()).toEqual([]);
+      // Сообщать не о чем — и круг не нужен
+      expect(world.asked()).toEqual(['getMyAnswer', 'reviseAnswer']);
+    });
+
+    it('ночная правка ждала утра — больше не ждёт; написал заново — ждёт снова', async () => {
+      world.told().ctx = testAppContext({ at: NIGHT });
+      expectOk(await revise());
+
+      expectOk(await revise(MATE, null));
+      expect(await world.mark()).not.toHaveProperty('waiting');
+
+      expectOk(await revise());
+      expect((await world.mark())?.waiting).toMatchObject([
+        { kind: 'revised', recipientId: MATE },
+      ]);
+    });
+
+    it('отметки о круге нет — и не появляется', async () => {
+      expectOk(await revise(MATE, null));
+
+      expect(await world.mark()).toBeUndefined();
+    });
   });
 
   it('о нём в ответе не спрашивали — отказ, в polis не писали', async () => {

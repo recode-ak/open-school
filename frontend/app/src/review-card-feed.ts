@@ -1,3 +1,4 @@
+import { ReviewSaid } from '@o-scl/domain/peer-review/contract';
 import { ListPersonAnswersUcDef } from '@o-scl/domain/questionnaires/contract';
 import { type DomainError, ok, type Result } from 'dmg-core';
 import type {
@@ -7,9 +8,13 @@ import type {
   ShownAnswer,
 } from './review-card-feed.types';
 
+/** Самая длинная страница polis: числу отзывов обычно хватает одной. */
+const PAGE = 50;
+
 /**
  * Лента отзывов из polis: закрытые круги, новые сверху, по одному отзыву на
- * карточку. Полисы потоков обязательны: иначе на экран школы попало бы сказанное
+ * карточку. Снятый автором отзыв в ленте остаётся, а в число не входит: он больше
+ * не написан, но прежний текст виден всем. Полисы потоков обязательны: иначе на экран школы попало бы сказанное
  * в чужих полисах.
  *
  * @see ./review-card-feed.test.ts
@@ -29,13 +34,26 @@ export class ReviewCardFeed {
     return total > 0 && page >= total ? this.one(total - 1) : shown;
   }
 
-  /** Сколько отзывов; чтение отказало — признак, а не ноль. */
+  /**
+   * Сколько отзывов стоит; чтение отказало — признак, а не ноль. `total` у polis
+   * считает и снятые, поэтому идём по записям.
+   */
   async count(): Promise<ReviewsCount> {
     if (this.isEmpty()) return { reviews: 0 };
-    const shown = await this.one(0);
-    return shown.ok
-      ? { reviews: shown.value.total }
-      : { reviews: 0, reviewsSilent: true };
+    let reviews = 0;
+    let offset: number | undefined = 0;
+    while (offset !== undefined) {
+      const page: Awaited<ReturnType<typeof this.page>> = await this.page(
+        offset,
+        PAGE,
+      );
+      if (!page.ok) return { reviews: 0, reviewsSilent: true };
+      reviews += page.value.items.filter(
+        (answer) => ReviewSaid.of(answer).takenBackAt === undefined,
+      ).length;
+      offset = page.value.next;
+    }
+    return { reviews };
   }
 
   /** Спрашивать не о ком или негде: пустой список polis поймёт так же. */
@@ -45,13 +63,7 @@ export class ReviewCardFeed {
   }
 
   private async one(offset: number): Promise<Result<ShownAnswer, DomainError>> {
-    const { personIds, polisIds, asCodes } = this.about;
-    const page = await this.read(ListPersonAnswersUcDef, {
-      personIds: [...personIds],
-      polisIds: [...polisIds],
-      asCodes: [...asCodes],
-      ...{ offset, limit: 1 },
-    });
+    const page = await this.page(offset, 1);
     if (!page.ok) return page;
     const { total } = page.value;
     const [answer] = page.value.items;
@@ -60,5 +72,15 @@ export class ReviewCardFeed {
         ? { index: 0, total }
         : { answer, index: offset, total },
     );
+  }
+
+  private page(offset: number, limit: number) {
+    const { personIds, polisIds, asCodes } = this.about;
+    return this.read(ListPersonAnswersUcDef, {
+      personIds: [...personIds],
+      polisIds: [...polisIds],
+      asCodes: [...asCodes],
+      ...{ offset, limit },
+    });
   }
 }

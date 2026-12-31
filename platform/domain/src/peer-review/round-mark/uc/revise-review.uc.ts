@@ -12,7 +12,8 @@ import { RoundMarkArDef } from '../round-mark.ar';
 import { RoundMarkEvents } from '../round-mark.events';
 
 /**
- * «Исправить» после «Готово». Право проверяет polis: чужая строка для него —
+ * «Исправить», «Снять» и «Написать заново» после «Готово»: снимают один отзыв, а не
+ * весь ответ, — остальные автор не отзывал. Право проверяет polis: чужая строка для него —
  * `ANSWER_NOT_ASKED`, поэтому здесь `allowAll`. Своя операция нужна ради
  * сообщения: событий о правке polis не шлёт, а в ответе называет всех, о ком
  * сказано, — чей отзыв правили, знает только школа.
@@ -21,7 +22,7 @@ export const ReviseReviewUcDef = UseCaseDef.define({
   name: 'reviseReview',
   label: 'Исправить отзыв',
   description:
-    'Автор меняет текст отправленного отзыва в polis; прежний текст остаётся виден. Круг закрыт — адресату этого отзыва сообщают, ночью — утром. Повтор безвреден: changed: false, и сообщения нет.',
+    'Автор меняет текст отправленного отзыва в polis или снимает этот отзыв; прежний текст остаётся виден. Снятый можно написать заново. Круг закрыт — о новом тексте адресату сообщают, ночью — утром; о снятии не сообщают. Повтор безвреден: changed: false, и сообщения нет.',
   type: 'command',
   aggregate: RoundMarkArDef,
   callers: ['user'],
@@ -31,12 +32,12 @@ export const ReviseReviewUcDef = UseCaseDef.define({
     askedId: F.uuid('строки спрошенного: по ней открывают его ответ'),
     recipientId: F.uuid('того, о ком отзыв'),
     text: v.pipe(
-      F.sensitive(ReviewTextSchema),
-      v.description('Новый текст отзыва'),
+      F.sensitive(v.nullable(ReviewTextSchema)),
+      v.description('Новый текст отзыва; null — снять отзыв'),
     ),
   }),
   output: v.object({
-    changed: F.boolean('Изменился ли текст; false — так и было'),
+    changed: F.boolean('Изменился ли отзыв; false — так и было'),
   }),
   errors: [
     AnswerErrors.NOT_ASKED,

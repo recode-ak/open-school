@@ -101,6 +101,9 @@ export {
 export type { ReviewRoundRole } from './round/review-round.types';
 /** Кто: карточка отзыва и экраны окна (UI). Зачем: поток, студент, исход и день учёбы — из `refs` круга, одним разбором. */
 export { ReviewRoundRefs } from './round/review-round-refs';
+/** Кто: экраны, где отзыв виден или посчитан (UI). Зачем: стоит ли отзыв, снят ли и когда, что было раньше — одним разбором. */
+export { ReviewSaid } from './round/review-said';
+export type { PastReview } from './round/review-said.types';
 /** Кто: тесты сборки. Зачем: срок круга — тем же правилом, что у школы. */
 export { RoundTerm } from './round/round-term';
 /** Кто: тесты сборки (`runners/assembly`) и Job-реализации. Зачем: прогнать задания кругов (ARC-04: снаружи только через контракт). */

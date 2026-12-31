@@ -1,5 +1,6 @@
-import { REVIEW_QUESTION_CODE } from '@o-scl/domain/peer-review/contract';
-import type { PastEntry, WholeRound } from './review-past.types';
+import { ReviewSaid } from '@o-scl/domain/peer-review/contract';
+import type { WholeRound } from './review-answer.types';
+import type { PastEntry } from './review-past.types';
 import { ReviewRoundFacts } from './review-round-facts';
 
 type Answer = NonNullable<WholeRound['answers']>[number];
@@ -42,12 +43,12 @@ export class ReviewPast {
       own?.text === undefined
         ? []
         : [{ kind: 'ownWord', text: own.text, at: own.at }];
-    const reviews = (answer.previous ?? []).flatMap((past): PastEntry[] =>
-      past.personId === personId &&
-      past.question === REVIEW_QUESTION_CODE &&
-      'words' in past.said
-        ? [ReviewPast.gone('review', past.said.words, past)]
-        : [],
+    const said = ReviewSaid.inRound(answer, personId);
+    const reviews = (said?.past ?? []).map(({ text, until, isTakenBack }) =>
+      ReviewPast.gone('review', text, {
+        until,
+        ...(isTakenBack && { erased: true }),
+      }),
     );
     const words = (own?.previous ?? []).map((past) =>
       ReviewPast.gone('ownWord', past.text, past),

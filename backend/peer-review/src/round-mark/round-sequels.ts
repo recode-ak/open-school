@@ -8,6 +8,7 @@ import { type OutputOf, ok, type Result, type Timestamp } from 'dmg-core';
 import type { UnitOfWork } from 'dmg-core/app';
 import type { PeerReviewDeps } from '../peer-review.module';
 
+type When = { readonly at: Timestamp; readonly uow: UnitOfWork };
 type Port = Pick<PeerReviewDeps, 'roundMarks' | 'expiryHours'> & {
   readonly rounds: OwnRounds;
 };
@@ -26,7 +27,7 @@ export class RoundSequels {
   async tell(
     round: OutputOf<typeof GetRoundUcDef>,
     sequels: readonly RoundSequel[],
-    { at, uow }: { readonly at: Timestamp; readonly uow: UnitOfWork },
+    { at, uow }: When,
   ): Promise<Result<void, never>> {
     const { roundMarks, expiryHours, rounds } = this.port;
     if (!round.closed) return ok();
@@ -39,6 +40,20 @@ export class RoundSequels {
     if (!followed.ok || followed.value === 'unchanged') return ok();
     if (expiryHours.has(at)) mark.value.flush(at);
     uow.register(mark.value, roundMarks);
+    return ok();
+  }
+
+  /** Отзыв сняли: о его правке, что ждала утра, уже не говорим. */
+  async silence(
+    roundId: string,
+    review: { readonly recipientId: string; readonly authorId: string },
+    { at, uow }: When,
+  ): Promise<Result<void, never>> {
+    const { roundMarks } = this.port;
+    const mark = await roundMarks.findById(roundId);
+    const dropped = mark?.unfollow(review, at);
+    if (!mark || !dropped?.ok || dropped.value === 'unchanged') return ok();
+    uow.register(mark, roundMarks);
     return ok();
   }
 }

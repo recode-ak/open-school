@@ -42,6 +42,8 @@ export type ReviewedStudy = {
   readonly closedAt?: number;
   /** Кто закончил отвечать и о ком что сказал: автор → адресат → слова. */
   readonly said?: Readonly<Record<string, Readonly<Record<string, string>>>>;
+  /** Кто чьи отзывы снял после закрытия, через минуту: автор → адресаты. */
+  readonly takenBack?: Readonly<Record<string, readonly string[]>>;
   /** Чей круг; нет — школы. */
   readonly app?: string;
 };
@@ -166,7 +168,7 @@ export class ReviewWorldPolis {
   }
 
   private static answersOf({ study, input }: Held): Answer[] {
-    const { closedAt, said = {} } = study;
+    const { closedAt, said = {}, takenBack = {} } = study;
     if (closedAt === undefined) return [];
     const pairs = input.asked.flatMap((asked) =>
       Object.entries(asked.people ?? {}).flatMap(([part, people]) =>
@@ -176,6 +178,7 @@ export class ReviewWorldPolis {
     return pairs.flatMap(({ asked, part, person }) => {
       const words = said[asked.personId]?.[person.personId];
       if (words === undefined) return [];
+      const isTakenBack = takenBack[asked.personId]?.includes(person.personId);
       const about = pairs.filter(
         (pair) => pair.person.personId === person.personId,
       );
@@ -185,7 +188,15 @@ export class ReviewWorldPolis {
           ...{ roundId, polisId, occasion, refs, closedAt },
           ...{ askedId: asked.askedId, author: { personId: asked.personId } },
           ...{ personId: person.personId, as: person.as },
-          said: [{ part, question: 'text', text: 'Отзыв', words }],
+          said: [
+            {
+              ...{ part, question: 'text', text: 'Отзыв' },
+              // Снятый по одному: слов нет, прежние — рядом
+              ...(isTakenBack
+                ? { previous: [{ words, until: closedAt + 60_000 }] }
+                : { words }),
+            },
+          ],
           finishedAt: closedAt - 60_000,
           asked: about.length,
           answered: about.filter(

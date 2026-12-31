@@ -144,7 +144,7 @@ const reviewsAsked = (personId: string, stream: string) => ({
   polisIds: [streamPolisOf(stream)],
   asCodes: ['student', 'classmate'],
   offset: 0,
-  limit: 1,
+  limit: 50,
 });
 
 /** Вход А: поток 1 и необязательные студент и фильтр. */

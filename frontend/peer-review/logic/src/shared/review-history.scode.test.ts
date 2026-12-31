@@ -89,6 +89,26 @@ describe('прежний текст', () => {
     ]);
   });
 
+  test('отзыв сняли по одному: polis отметки не ставит — «снят» у последнего, а у исправленного до него нет', async () => {
+    const kit = pastKit(() =>
+      roundOf({
+        said: [],
+        previous: [
+          past('Первый', day(1)),
+          { ...past('Второй', day(2)), at: day(1) },
+        ],
+        revisedAt: day(2),
+      }),
+    );
+
+    expect((await open(kit)).data.entry).toEqual({
+      ...{ kind: 'review', text: 'Второй', until: day(2), erased: true },
+    });
+    expect((await open(kit, 1)).data.entry).toEqual({
+      ...{ kind: 'review', text: 'Первый', until: day(1) },
+    });
+  });
+
   test('листание — от показанной страницы; номер за концом — последняя', async () => {
     const kit = pastKit(() =>
       roundOf({ previous: [past('Первый', day(1)), past('Второй', day(2))] }),

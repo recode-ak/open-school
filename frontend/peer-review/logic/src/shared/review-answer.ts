@@ -1,4 +1,7 @@
-import type { CampaignAuthorRole } from '@o-scl/domain/peer-review/contract';
+import {
+  type CampaignAuthorRole,
+  ReviewSaid,
+} from '@o-scl/domain/peer-review/contract';
 import { AnswerErrors } from '@o-scl/domain/questionnaires/contract';
 import { CoreErrors, type DomainError } from 'dmg-core';
 import type {
@@ -6,6 +9,7 @@ import type {
   Recipient,
   RoundCard,
   RoundStatus,
+  WholeRound,
 } from './review-answer.types';
 import { ReviewRoundFacts } from './review-round-facts';
 
@@ -25,12 +29,16 @@ export class ReviewAnswer {
   private constructor(
     private readonly mine: MyAnswer,
     readonly facts: ReviewRoundFacts,
+    private readonly round: WholeRound | undefined,
   ) {}
 
-  /** Круг не про отзывы — `undefined`. */
-  static of(mine: MyAnswer): ReviewAnswer | undefined {
+  /**
+   * Круг не про отзывы — `undefined`. `round` — тот же круг целиком: свой ответ
+   * снятый отзыв от ненаписанного не отличает, а круг отличает — когда закрыт.
+   */
+  static of(mine: MyAnswer, round?: WholeRound): ReviewAnswer | undefined {
     const facts = ReviewRoundFacts.of(mine.round);
-    return facts && new ReviewAnswer(mine, facts);
+    return facts && new ReviewAnswer(mine, facts, round);
   }
 
   /** Чужое окно и прежняя кнопка неотличимы: чьё оно, не раскрываем. */
@@ -60,18 +68,27 @@ export class ReviewAnswer {
     return sheet.parts.flatMap(({ code: part }) =>
       (people[part] ?? []).map(({ personId }) => {
         const text = this.textFor(part, personId);
+        const takenBackAt = this.takenBackAt(personId);
         return {
           ...{ personId, part },
           role: part === 'mentor' ? ('mentor' as const) : ('student' as const),
           ...(text !== undefined && { text }),
+          ...(takenBackAt !== undefined && { takenBackAt }),
         };
       }),
     );
   }
 
-  /** Сколько отзывов записано. */
+  /** Сколько отзывов записано; снятый — уже нет. */
   get done(): number {
     return this.recipients.filter(({ text }) => text !== undefined).length;
+  }
+
+  private takenBackAt(personId: string): number | undefined {
+    const answer = this.round?.answers?.find(
+      ({ askedId }) => askedId === this.mine.askedId,
+    );
+    return answer && ReviewSaid.inRound(answer, personId)?.takenBackAt;
   }
 
   private textFor(part: string, personId: string): string | undefined {

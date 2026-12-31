@@ -22,7 +22,7 @@ export type ShownAnswer = {
   readonly total: number;
 };
 
-/** Число отзывов в данных экрана; `reviewsSilent` — получить его не удалось. */
+/** Число отзывов, что стоят, в данных экрана; `reviewsSilent` — получить его не удалось. */
 export type ReviewsCount = {
   readonly reviews: number;
   readonly reviewsSilent?: true;
