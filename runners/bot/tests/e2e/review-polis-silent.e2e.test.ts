@@ -1,66 +1,93 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
-import { NOT_RECEIVED, ReviewInputScreenDef } from '@o-scl/ui';
+import { ReviewWordsScreenDef } from '@o-scl/ui';
 import { OpenSchoolWorld } from '../helpers/open-school-world';
 import type {
   SchoolPerson,
   SchoolWorld,
 } from '../helpers/open-school-world.types';
+import { completeStudent, makeStudentActive } from '../helpers/student-fate';
 
-// Отзыв при молчащем polis на боевой сборке бота. Ввод открыт до молчания,
-// текст приходит после: правка написанного записана; новый отзыв, которым
-// закрывается дело, — нет, и бот велит сохранить текст, а не говорит, что его не
-// ждал. Граница: что записано при каком отказе — `create-review.uc.test.ts`,
-// ответ экрана на отказ — `review-input.scode.test.ts`.
+// Отзывы при молчащем polis на боевой сборке бота. Экран открыт до молчания:
+// отзыв не записан — бот велит сохранить текст; «Готово» не дошло — записанное
+// цело, и отзыв уходит. Исход первого жеста неизвестен, поэтому следующий
+// показывает, как сейчас, а исполняет тот, что за ним (D-UI-245). Отзывы школы
+// не говорят «отзывов нет». Граница: ответ каждого экрана на отказ — тесты его кода.
+
+const STREAM_ID = 'e1e1e1e1-e1e1-e1e1-e1e1-e1e1e1e1e1e1';
+const STUDENT_ID = 'f1f1f1f1-f1f1-f1f1-f1f1-f1f1f1f1f1f1'; // запись Марины в потоке
+const MENTOR_TG = 1004;
 
 const HUB_CARD = '1. Поток «JS Core — Поток 2»';
-/** Отзыв ментору в мире написан, Андрею — последний ненаписанный. */
-const TO_MENTOR = '✅ Ментор — Алексей';
-const TO_ANDREY = 'Одногруппник — Андрей';
+const TO_MENTOR = 'Ментор — Алексей';
+const DONE = '✅ Готово';
+const DRAFT = '📝 Отзыв записан, но ещё не отправлен.';
+const REFRESHED = 'Экран обновился. Проверь, прежде чем повторить.';
 const TEXT = 'Объяснял терпеливо и по делу, помогал разбирать ошибки.';
-
-/** Отзывы школы — байт в байт. */
-const written = (world: SchoolWorld) =>
-  Bun.file(world.core.app.fixtures.peerReview.reviews).text();
 
 describe('E2E: отзыв, polis замолчал', () => {
   let world: SchoolWorld;
-  let oleg: SchoolPerson;
+  let marina: SchoolPerson;
+  const polis = { down: false };
 
   beforeEach(async () => {
-    world = await OpenSchoolWorld.create('review-polis-silent-e2e', {
-      silentPolis: 'after-restart',
+    polis.down = false;
+    world = await OpenSchoolWorld.create('review-polis-silent-e2e', { polis });
+    await makeStudentActive(world.core.app, STUDENT_ID);
+    await completeStudent(world.core.app, {
+      callerTelegramId: MENTOR_TG,
+      streamId: STREAM_ID,
+      studentId: STUDENT_ID,
+      outcome: 'advanced',
     });
-    oleg = world.person('oleg');
-    await oleg.say('/start');
-    await oleg.press('🎓 Моя учёба');
-    await oleg.press('✍️ Написать отзывы');
-    await oleg.press(HUB_CARD);
+    await world.settled();
+    marina = world.person('marina');
+    await marina.say('/start');
+    await marina.press('🎓 Моя учёба');
+    await marina.press('✍️ Написать отзывы');
+    await marina.press(HUB_CARD);
+    await marina.press(TO_MENTOR);
   });
 
   afterEach(async () => {
+    polis.down = false;
     await world.cleanup();
   });
 
-  test('новый отзыв — не записан, бот велит сохранить текст', async () => {
-    await oleg.press(TO_ANDREY);
-    const before = await written(world);
-    await world.restart();
+  test('отзыв не записан — бот велит сохранить текст; polis ответил — тот же текст записан', async () => {
+    polis.down = true;
+    await marina.say(TEXT);
+    expect(marina.last().text).toContain(
+      ReviewWordsScreenDef.notes.notWritten.label,
+    );
 
-    await oleg.say(TEXT);
-
-    const answer = oleg.last().text;
-    expect(answer).toContain(ReviewInputScreenDef.notes.notSent.label);
-    expect(answer).toContain(`поток ${NOT_RECEIVED}`);
-    expect(await written(world)).toEqual(before);
+    polis.down = false;
+    await marina.say(TEXT);
+    expect(marina.last().text).toContain(REFRESHED);
+    await marina.say(TEXT);
+    expect(marina.last().text).toContain(DRAFT);
   });
 
-  test('правка написанного — записана', async () => {
-    await oleg.press(TO_MENTOR);
-    await world.restart();
+  test('«Готово» не дошло — сказано об этом; после проверки нажатие отправляет', async () => {
+    await marina.say(TEXT);
+    polis.down = true;
+    await marina.press(DONE);
+    expect(marina.last().text).toContain('Не отправлено');
 
-    await oleg.say(TEXT);
+    polis.down = false;
+    await marina.press(DONE);
+    expect(marina.last().text).toContain(REFRESHED);
+    await marina.press(DONE);
+    expect(marina.last().text).toContain('✅ Отправлено.');
+  });
 
-    expect(await written(world)).toContain(TEXT);
-    expect(oleg.last().text).toContain('✏️ Отзыв обновлён');
+  test('отзывы школы — «Сервис недоступен», а не «отзывов нет»', async () => {
+    const guest = world.person('guest');
+    await guest.say('/start');
+    await guest.press('🏫 Школа');
+    polis.down = true;
+    await guest.press('💬 Отзывы');
+
+    expect(guest.last().text).toContain('Сервис недоступен');
+    expect(guest.last().text).not.toContain('Пока нет отзывов');
   });
 });

@@ -33,13 +33,7 @@ export type {
 } from './profile-windows.types';
 export { ProgramTitle } from './program-title';
 export { ProgressBar } from './progress-bar';
-export { ReviewCardOf, ReviewFeed } from './review-card';
-export type {
-  OccasionStream,
-  PlacedReview,
-  SilentStream,
-  StreamMember,
-} from './review-card.types';
+export type { OccasionStream, StreamMember } from './review-card.types';
 export { ReviewCardOfAnswer } from './review-card-answer';
 export type { PersonAnswer } from './review-card-answer.types';
 export { ReviewCardFeed } from './review-card-feed';

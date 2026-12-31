@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
-import { PEER_REVIEW_TASK_KINDS } from '@o-scl/domain/peer-review/contract';
+import { REVIEW_ROUND_TASK_KINDS } from '@o-scl/domain/peer-review/contract';
 import {
   ActivateStreamUcDef,
   GetStudentInStreamUcDef,
@@ -39,7 +39,7 @@ const FAREWELL_TAIL = 'запишись снова на карточке пот�
 const CARD_LINE = 'записаться снова можно, пока идёт набор';
 const NEW_STUDENT = 'Новый студент в потоке «JS Core — Поток 1»';
 
-const { mentorReview, subjectReviews } = PEER_REVIEW_TASK_KINDS;
+const { left } = REVIEW_ROUND_TASK_KINDS;
 
 const labelsOfLast = (person: SchoolPerson) =>
   person
@@ -105,12 +105,8 @@ describe('E2E: ушёл до старта — записался снова (Ope
     expect((await record())?.status).toBe('abandoned');
     // Окно «ушёл»: задачи ментору и гостю — реакции шины.
     await world.settled();
-    expect(await openTaskKinds(world.core.app, GUEST_TG)).toEqual([
-      subjectReviews,
-    ]);
-    expect(await openTaskKinds(world.core.app, MENTOR_TG)).toContain(
-      mentorReview,
-    );
+    expect(await openTaskKinds(world.core.app, GUEST_TG)).toEqual([left]);
+    expect(await openTaskKinds(world.core.app, MENTOR_TG)).toContain(left);
 
     await guest.pressIn(FAREWELL_TAIL, TO_STREAM);
 
@@ -130,9 +126,7 @@ describe('E2E: ушёл до старта — записался снова (Ope
     await world.settled();
     expect(newStudentNotes()).toHaveLength(2);
     expect(await openTaskKinds(world.core.app, GUEST_TG)).toEqual([]);
-    expect(await openTaskKinds(world.core.app, MENTOR_TG)).not.toContain(
-      mentorReview,
-    );
+    expect(await openTaskKinds(world.core.app, MENTOR_TG)).not.toContain(left);
 
     expectOk(
       await world.core.app.apiApp.dispatch(

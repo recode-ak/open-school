@@ -2,7 +2,7 @@
 
 # Факты отзывов скоупа
 
-Вид: UC (`useCase`) · id: `open-school/peer-review/listScopeFacts` · открыт человеку
+Вид: UC (`useCase`) · id: `open-school/peer-review/listScopeFacts`
 
 Есть ли в скоупе отзывы и сколько их.
 

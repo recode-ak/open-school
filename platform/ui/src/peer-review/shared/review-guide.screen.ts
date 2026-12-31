@@ -1,6 +1,6 @@
 import { type AnyScreenDef, ScreenDef } from 'dmg-ui';
 import * as v from 'valibot';
-import { ReviewHubScreenDef } from '../write-reviews/review-hub.screen';
+import { ReviewRoundsScreenDef } from '../write-round-reviews/review-rounds.screen';
 
 /**
  * Справка «как писать отзыв»: текст в представлении, возврат — «Назад»
@@ -20,7 +20,7 @@ export const ReviewGuideScreenDef = ScreenDef.define({
       description:
         'Хаб отзывов с первой страницы: выход из тупика, когда пути «Назад» нет.',
       hint: 'К списку окон отзывов',
-      to: (): readonly AnyScreenDef[] => [ReviewHubScreenDef],
+      to: (): readonly AnyScreenDef[] => [ReviewRoundsScreenDef],
     },
   },
   examples: {

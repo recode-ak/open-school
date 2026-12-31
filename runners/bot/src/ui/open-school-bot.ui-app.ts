@@ -42,9 +42,9 @@ import {
   ReturnDeclinedNotificationDef,
   ReviewAlumniStoryDef,
   ReviewOutsidersStoryDef,
-  ReviewReceivedNotificationDef,
-  ReviewRewrittenNotificationDef,
-  ReviewWindowClosedNotificationDef,
+  ReviewsToldNotificationDef,
+  RoundLastDayNotificationDef,
+  RoundMissedNotificationDef,
   SessionReminderNotificationDef,
   SessionTimedOutNotificationDef,
   SetStudentOutcomeStoryDef,
@@ -86,9 +86,8 @@ import {
   WishCourseStoryDef,
   WishInvitedNotificationDef,
   WishModuleStoryDef,
-  WriteFateReviewsStoryDef,
-  WriteMenteeReviewStoryDef,
-  WriteReviewsStoryDef,
+  WriteRoundReviewsStoryDef,
+  WriteRoundStoryDef,
 } from '@o-scl/ui';
 import { UiAppDef } from 'dmg-ui';
 import { DIALOG_CHANNEL } from 'dmg-ui/chat-ui';
@@ -121,9 +120,8 @@ export const OpenSchoolBotUiAppDef = UiAppDef.define({
     ViewRequestQuestionnaireStoryDef,
     KeepStudentStoryDef,
     ReviewAlumniStoryDef,
-    WriteReviewsStoryDef,
-    WriteMenteeReviewStoryDef,
-    WriteFateReviewsStoryDef,
+    WriteRoundReviewsStoryDef,
+    WriteRoundStoryDef,
     ReadScopeReviewsStoryDef,
     ChooseNextStoryDef,
     MyStudyStoryDef,
@@ -142,8 +140,8 @@ export const OpenSchoolBotUiAppDef = UiAppDef.define({
   notifications: [
     WishInvitedNotificationDef,
     WishConfirmedNotificationDef,
-    ReviewReceivedNotificationDef,
-    ReviewRewrittenNotificationDef,
+    ReviewsToldNotificationDef,
+    RoundLastDayNotificationDef,
     StudentLeftNotificationDef,
     StudentLapsedNotificationDef,
     LapseRecordedNotificationDef,
@@ -186,7 +184,7 @@ export const OpenSchoolBotUiAppDef = UiAppDef.define({
     NewCaseNotificationDef,
     TasksReminderNotificationDef,
     WaitNoticedNotificationDef,
-    ReviewWindowClosedNotificationDef,
+    RoundMissedNotificationDef,
   ],
   entries: {
     start: {

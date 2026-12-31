@@ -1,8 +1,4 @@
 import {
-  PeerReviewModuleDef,
-  SyncReviewTasksJobDef,
-} from '@o-scl/domain/peer-review/contract';
-import {
   StreamModuleDef,
   SyncOrganizerTasksJobDef,
   SyncStreamTasksJobDef,
@@ -36,7 +32,6 @@ export const TASK_SYNCS: readonly (readonly [AnyModuleDef, AnyJobDef])[] = [
   [StreamModuleDef, SyncStudentTasksJobDef],
   [StreamModuleDef, SyncStreamTasksJobDef],
   [WishModuleDef, SyncCourseRoundsJobDef],
-  [PeerReviewModuleDef, SyncReviewTasksJobDef],
 ];
 
 /**

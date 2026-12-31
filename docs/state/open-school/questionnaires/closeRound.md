@@ -11,7 +11,7 @@
 - → Публикует: [Круг закрыт](events.md#round/closed) (внешний модуль)
 - → Отказывает ошибкой: [Круга нет](errors.md#round/ROUND_NOT_FOUND) (внешний модуль)
 - → Работает с агрегатом: [Круг](round.md) (внешний модуль)
-- ← Вызывает UC: [Закрыть круги вернувшихся](../peer-review/index.md#closeReturnedRounds), [Прервать анкету курса](../wish/abandonCourseQuestionnaire.md), [Свести желания с анкетами polis](../wish/index.md#syncCourseRounds)
+- ← Вызывает UC: [Закрыть круг отзывов об уходе вернувшегося](../peer-review/index.md#closeLeftRound), [Закрыть круги вернувшихся](../peer-review/index.md#closeReturnedRounds), [Прервать анкету курса](../wish/abandonCourseQuestionnaire.md), [Свести желания с анкетами polis](../wish/index.md#syncCourseRounds)
 
 ## Свойства
 

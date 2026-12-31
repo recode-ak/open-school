@@ -2,7 +2,7 @@
 
 # Отзывы скоупов
 
-Вид: UC (`useCase`) · id: `open-school/peer-review/listScopeReviews` · открыт человеку
+Вид: UC (`useCase`) · id: `open-school/peer-review/listScopeReviews`
 
 Отзывы списка скоупов по адресатам: группы в порядке первого появления, внутри — по времени создания.
 
@@ -12,7 +12,6 @@
 
 - → Работает с агрегатом: [Отзыв](review.md)
 - ← Читает для агента: [Спросить агента](../agent/ask.md)
-- ← Читает UC: [💬 Отзывы потока](../../openSchoolUi/peer-review/scopeReviews.md), [Отзывы о школе](../../openSchoolUi/school/schoolReviews.md)
 
 ## Свойства
 

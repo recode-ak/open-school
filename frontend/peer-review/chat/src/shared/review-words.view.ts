@@ -1,4 +1,4 @@
-import { ReviewWordsScreenDef } from '@o-scl/ui';
+import { REVIEW_READERS, ReviewWordsScreenDef } from '@o-scl/ui';
 import { ScreenPresenter, TextBuilder, TextTrimmer } from 'dmg-ui/chat-ui';
 import { CampaignProfiles } from './campaign-profiles';
 import { ReviewOptions } from './review-options';
@@ -32,9 +32,7 @@ export const ReviewWordsView = ScreenPresenter.of(ReviewWordsScreenDef, {
     const text = profile
       .askHeader(new TextBuilder(), review.title)
       .paragraph()
-      .text(
-        'Отзыв сможет прочесть любой в школе. До «Готово» его никто не увидит.',
-      )
+      .text(`${REVIEW_READERS.one} До «Готово» его никто не увидит.`)
       .paragraph();
     const name = review.name ?? FALLBACK_NAMES[review.recipientRole];
     if (review.currentText === undefined) {

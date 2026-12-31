@@ -1,87 +1,40 @@
-import {
-  GetReviewOccasionsUcDef,
-  ListScopeReviewsUcDef,
-} from '@o-scl/domain/peer-review/contract';
+import { ListPersonAnswersUcDef } from '@o-scl/domain/questionnaires/contract';
 import { ListStreamsUcDef } from '@o-scl/domain/stream/contract';
 import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
+import { F } from 'dmg-core';
 import { ScreenDef } from 'dmg-ui';
 import * as v from 'valibot';
-import { ReviewCard } from '../../peer-review/shared/review-card';
-
-/** Старт потока примеров: 01.09.2026. */
-const STARTED = Date.UTC(2026, 8, 1, 4, 0);
-/** Итог автора примеров: 18.09.2026. */
-const SETTLED = Date.UTC(2026, 8, 18, 12, 0);
-/** Время отзыва примеров: 20.09.2026 10:00 UTC. */
-const AT = Date.UTC(2026, 8, 20, 10, 0);
+import { ReviewAnswerCard } from '../../peer-review/read-scope-reviews/review-answer-card';
+import {
+  EARLIER_REVIEW_TO_MENTOR,
+  REVIEW_TO_MENTOR,
+} from '../../peer-review/read-scope-reviews/review-answer-examples';
+import { reviewCount } from '../../peer-review/shared/review-data';
 
 /**
- * Карточка примеров с известными именами: повод — итог автора, шапка — поток,
- * ментор и срок учёбы.
- */
-const CARD = {
-  occasion: {
-    context: 'stream_fate',
-    stream: 'JS Core — Поток 1',
-    mentor: 'Алексей Ментор',
-    studiedFrom: STARTED,
-    settledAt: SETTLED,
-  },
-  writtenAt: AT,
-  author: { name: 'Иван Студент', role: 'student', status: 'completed_passed' },
-  recipient: { name: 'Алексей Ментор', role: 'mentor' },
-  text: 'Объясняет понятно, всегда на связи.',
-} as const;
-
-/**
- * Отзывы студентов о менторах школы, по одной карточке отзыва (общая
- * `ReviewCard` модуля `peer-review`), новые сверху: номер карточки —
- * параметр адреса, каждая страница читает свежие данные; номер больше
- * последней — последняя карточка. Возврат в хаб — автокнопка «Назад»
- * беседы (D-UI-108).
+ * Отзывы студентов о менторах школы из кругов polis, по одной карточке, новые
+ * сверху; номер больше последней — последняя.
  */
 export const SchoolReviewsScreenDef = ScreenDef.define({
   name: 'schoolReviews',
   label: 'Отзывы о школе',
-  description: 'Отзывы студентов о менторах в потоках школы.',
+  description:
+    'Отзывы студентов о менторах в потоках школы. Потоков больше ста — отзывы ста последних, и экран об этом говорит.',
   params: v.strictObject({
-    page: v.pipe(
-      v.number(),
-      v.integer(),
-      v.minValue(0),
-      v.description('Номер карточки отзыва, с нуля'),
-    ),
+    page: reviewCount('Номер карточки отзыва, с нуля'),
   }),
-  reads: [
-    ListStreamsUcDef,
-    ListScopeReviewsUcDef,
-    GetReviewOccasionsUcDef,
-    GetUsersByIdsUcDef,
-  ],
+  reads: [ListStreamsUcDef, ListPersonAnswersUcDef, GetUsersByIdsUcDef],
   data: v.object({
-    review: v.optional(ReviewCard),
-    index: v.pipe(
-      v.number(),
-      v.integer(),
-      v.minValue(0),
-      v.description('Фактический номер показанной карточки, с нуля'),
-    ),
-    total: v.pipe(
-      v.number(),
-      v.integer(),
-      v.minValue(0),
-      v.description('Число отзывов о школе'),
+    review: v.optional(ReviewAnswerCard),
+    index: reviewCount('Фактический номер показанной карточки, с нуля'),
+    total: reviewCount('Число отзывов о школе'),
+    onlyLatest: v.optional(
+      F.int('Отзывы только стольких последних потоков; нет — всех'),
     ),
   }),
   actions: {
-    prev: {
-      label: '◀️ Пред.',
-      description: 'Предыдущий отзыв.',
-    },
-    next: {
-      label: 'След. ▶️',
-      description: 'Следующий отзыв.',
-    },
+    prev: { label: '◀️ Пред.', description: 'Предыдущий отзыв.' },
+    next: { label: 'След. ▶️', description: 'Следующий отзыв.' },
   },
   examples: {
     empty: {
@@ -92,24 +45,21 @@ export const SchoolReviewsScreenDef = ScreenDef.define({
     },
     single: {
       label: 'Один отзыв',
-      description: 'Единственная карточка — без индикатора и листания.',
+      description: 'Единственная карточка — без номера и листания.',
       params: { page: 0 },
-      data: { review: CARD, index: 0, total: 1 },
+      data: { review: REVIEW_TO_MENTOR, index: 0, total: 1 },
     },
     middle: {
       label: 'Вторая из трёх',
       description: 'Средняя карточка — листание в обе стороны.',
       params: { page: 1 },
-      data: {
-        review: {
-          ...CARD,
-          author: { ...CARD.author, status: 'completed_not_passed' },
-          writtenAt: AT + 86_400_000,
-          text: 'Сложно, но полезно.',
-        },
-        index: 1,
-        total: 3,
-      },
+      data: { review: EARLIER_REVIEW_TO_MENTOR, index: 1, total: 3 },
+    },
+    onlyLatest: {
+      label: 'Потоков больше ста',
+      description: 'Показаны отзывы ста последних потоков — это сказано.',
+      params: { page: 0 },
+      data: { review: REVIEW_TO_MENTOR, index: 0, total: 240, onlyLatest: 100 },
     },
     unknownNames: {
       label: 'Имена неизвестны',
@@ -117,16 +67,10 @@ export const SchoolReviewsScreenDef = ScreenDef.define({
       params: { page: 0 },
       data: {
         review: {
-          occasion: {
-            context: CARD.occasion.context,
-            stream: CARD.occasion.stream,
-            studiedFrom: STARTED,
-            settledAt: SETTLED,
-          },
-          writtenAt: CARD.writtenAt,
-          author: { role: 'student', status: CARD.author.status },
+          ...REVIEW_TO_MENTOR,
+          occasion: { label: 'Учёба закончена', stream: 'JS Core — Поток 1' },
+          author: { role: 'student', status: 'completed_passed' },
           recipient: { role: 'mentor' },
-          text: CARD.text,
         },
         index: 0,
         total: 1,

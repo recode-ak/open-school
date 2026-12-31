@@ -1,6 +1,20 @@
 import * as v from 'valibot';
-import { ReviewPersonStatus } from '../shared/review-card';
 import { ReviewSide, reviewCount } from '../shared/review-data';
+
+/**
+ * Статус участника отзыва в потоке. У студента, чья учёба кончилась, — её исход, у
+ * одногруппника — статус в потоке сейчас.
+ */
+export const ReviewPersonStatus = v.pipe(
+  v.picklist([
+    'studying',
+    'completed_passed',
+    'completed_not_passed',
+    'dropped',
+    'never_started',
+  ]),
+  v.description('Статус студента в потоке: учится или исход учёбы'),
+);
 
 /** Момент времени карточки (мс, UTC). */
 const moment = (label: string) =>
@@ -46,8 +60,7 @@ const occasion = v.object({
 /**
  * Карточка отзыва из круга polis — общая у всех экранов чтения отзывов: повод,
  * поток и срок учёбы, когда написан, кто кому, сколько ответило и текст.
- * Читатель понимает отзыв без соседних карточек и заголовка экрана. Заменит
- * `ReviewCard`, когда отзывы переедут в круги.
+ * Читатель понимает отзыв без соседних карточек и заголовка экрана.
  */
 export const ReviewAnswerCard = v.object({
   occasion,
@@ -59,4 +72,5 @@ export const ReviewAnswerCard = v.object({
   answered: reviewCount('Сколько из них о нём ответило'),
 });
 
+export type ReviewPersonStatus = v.InferOutput<typeof ReviewPersonStatus>;
 export type ReviewAnswerCard = v.InferOutput<typeof ReviewAnswerCard>;

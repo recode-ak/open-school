@@ -26,6 +26,7 @@ describe('E2E: сервис людей молчит', () => {
   beforeEach(async () => {
     world = await OpenSchoolWorld.create('people-silent-e2e', {
       silent: { missing: [MISSING] },
+      rounds: true,
       guests: { stranger: { telegram: 424_242, name: 'Незнакомец' } },
     });
     mentor = world.person('dev');
@@ -67,16 +68,16 @@ describe('E2E: сервис людей молчит', () => {
     },
   );
 
-  // Имя есть не у всех карточек — `review-hub.scode.test.ts`
+  // Имя есть не у всех карточек — `review-rounds.scode.test.ts`
   test('имени нет у единственного на экране — список и отзыв открыты, вид без имени', async () => {
     await mentor.say('/start');
     await mentor.press('🛠️ Менторинг');
     await mentor.press('✍️ Написать отзывы');
 
-    expect(mentor.last().text).toContain('Учёба подопечного закончилась');
+    expect(mentor.last().text).toContain('💬 Мои отзывы');
     expect(mentor.last().text).not.toContain(UNAVAILABLE);
 
-    await mentor.press('✅ 1. Отзыв: студент');
+    await mentor.press('1. Отзыв: студент');
 
     expect(mentor.last().text).toContain('JS Core — Поток 2');
     expect(mentor.last().text).not.toContain(UNAVAILABLE);

@@ -1,7 +1,9 @@
+import type { FateMembers } from '@o-scl/domain/peer-review';
 import type {
   GetRoundUcDef,
   ListRoundProgressUcDef,
 } from '@o-scl/domain/questionnaires/contract';
+import { streamMembersOf } from '@o-scl/domain/stream/testing';
 import { CoreErrors, type OutputOf } from 'dmg-core';
 import type { JobRun } from 'dmg-core/app';
 import { testTrace, testUuid } from 'dmg-core/testing';
@@ -66,9 +68,32 @@ export const openRound = (over: Partial<Progress> = {}): Progress => ({
 export const leftRound = (over: Partial<Progress> = {}): Progress =>
   openRound({ occasion: LEFT, ...over });
 
+/** Запись студента `SUBJECT` в потоке. */
+export const RECORD = testUuid('запись');
+
+/** Состав потока из одного студента: как у него сейчас дела. */
+export const membersOf = (status: FateMembers['students'][number]['status']) =>
+  streamMembersOf({
+    mentorId: MENTOR,
+    students: [
+      {
+        ...{ studentId: RECORD, userId: SUBJECT, status },
+        ...{ neverStarted: false, inProgress: status === 'active' },
+      },
+    ],
+  });
+
 /** polis молчит. */
 export const silent = () =>
   CoreErrors.SERVICE_UNAVAILABLE.err({ service: 'questionnaires' });
+
+/** Событие потока, как его приносит шина. */
+export const delivered = <E extends object>(event: E) => ({
+  ...event,
+  eventId: crypto.randomUUID(),
+  ...{ occurredAt: NOON, aggregateId: RECORD, correlationId: 'c-1' },
+  cause: { kind: 'request' as const, requestId: 'r-1' },
+});
 
 /** Прогон задания для класса, который зовут из него: только счёт. */
 export const jobRun = (): JobRun => ({

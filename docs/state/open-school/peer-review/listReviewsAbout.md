@@ -2,7 +2,7 @@
 
 # Отзывы о человеке
 
-Вид: UC (`useCase`) · id: `open-school/peer-review/listReviewsAbout` · открыт человеку
+Вид: UC (`useCase`) · id: `open-school/peer-review/listReviewsAbout`
 
 Плоский список отзывов, адресованных указанному человеку; можно сузить потоком и ролью адресата.
 
@@ -12,7 +12,6 @@
 
 - → Работает с агрегатом: [Отзыв](review.md)
 - ← Читает для агента: [Спросить агента](../agent/ask.md)
-- ← Читает UC: [📥 Отзывы](../../openSchoolUi/profile/profileReviews.md)
 
 ## Свойства
 

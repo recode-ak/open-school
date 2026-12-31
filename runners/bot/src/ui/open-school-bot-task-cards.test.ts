@@ -4,11 +4,9 @@ import { OpenSchoolAppDef } from '@o-scl/domain';
 import { GetCourseUcDef } from '@o-scl/domain/course/contract';
 import { ListClosedChannelsUcDef } from '@o-scl/domain/member/contract';
 import {
-  GetMyCampaignsUcDef,
-  GetWindowMissUcDef,
-  ListWindowMissersUcDef,
-  type MyCampaignCard,
-  PEER_REVIEW_TASK_KINDS,
+  REVIEW_ROUND_OCCASIONS,
+  REVIEW_ROUND_TASK_KINDS,
+  RoundMarkEvents,
 } from '@o-scl/domain/peer-review/contract';
 import {
   OpenAppTaskUcDef,
@@ -44,7 +42,13 @@ import {
   GetRequestQuestionnaireUcDef,
 } from '@o-scl/domain/wish/contract';
 import { MyTasksScreenDef, OpenSchoolUiSetDef } from '@o-scl/ui';
-import { type AnyUseCaseDef, type OutputOf, ok, UserCaller } from 'dmg-core';
+import {
+  type AnyUseCaseDef,
+  CoreErrors,
+  type OutputOf,
+  ok,
+  UserCaller,
+} from 'dmg-core';
 import { InProcEventBus } from 'dmg-core/app';
 import { MemoryLogger } from 'dmg-core/testing';
 import { type DeliveredNotification, UiNotifier } from 'dmg-ui/server';
@@ -481,46 +485,134 @@ const answerCompletable = (count: number) => (kit: RuntimeKit) => {
   );
 };
 
-// — отзывы после потока (ментор о подопечном, студент о себе) —
+// — отзывы после учёбы: круг в polis, спрошены ментор и студент —
 
-const CAMPAIGN = '00000000-0000-4000-8000-0000000d0101';
+const REVIEW_ROUND = '00000000-0000-4000-8000-0000000d0100';
+const ASKED = '00000000-0000-4000-8000-0000000d0101';
+const MATE = '00000000-0000-4000-8000-0000000a0903';
 const REVIEW_REFS = {
-  campaignId: CAMPAIGN,
+  askedId: ASKED,
+  roundId: REVIEW_ROUND,
   streamId: STREAM,
   subjectId: STUDENT,
 } as const;
 
-/** Окно отзывов потока: роль `myRole`, написано `done` из `total`; хвост судьбы — `fate`. */
-const campaignOf = (
-  myRole: 'mentor' | 'subject',
-  progress: { done: number; total: number },
-  fate: Partial<MyCampaignCard> = {},
-): MyCampaignCard => ({
-  campaignId: CAMPAIGN,
-  context: 'stream_fate',
-  scopeId: STREAM,
-  subjectId: STUDENT,
-  myRole,
-  expiresAt: NOW + 5 * DAY,
-  subjectOutcome: 'completed_passed',
-  daysLeft: 5,
-  progress,
-  ...fate,
-});
+/** Как кончилась учёба; пусто — круг из окна, которое этого ещё не помнило. */
+type Ending = {
+  readonly moduleOutcome?: 'advanced' | 'not_advanced' | 'unfinished';
+  readonly leftBy?: 'self' | 'stopped';
+};
+type MyRound = {
+  readonly me: 'mentor' | 'student';
+  readonly ending: Ending;
+  readonly written?: true;
+};
 
-/** Окончания учёбы, кроме «модуль пройден» и окна до снимка: случаи обеих задач отзывов. */
-const FATE_ENDINGS: readonly {
-  readonly name: string;
-  readonly fate: Partial<MyCampaignCard>;
-}[] = [
+/** Круг глазами спрошенного: о ком сказать и сказано ли. */
+const roundOf = ({
+  me,
+  ending,
+  written,
+}: MyRound): OutputOf<typeof GetMyAnswerUcDef> => {
+  const parts: Record<string, string[]> =
+    me === 'mentor'
+      ? { student: [STUDENT] }
+      : {
+          mentor: [MENTOR],
+          ...(ending.leftBy === undefined && { classmates: [MATE] }),
+        };
+  const asked = Object.entries(parts).flatMap(([part, ids]) =>
+    ids.map((personId) => ({ part, personId, question: 'text' })),
+  );
+  const fate = ending.leftBy === undefined ? 'completed' : 'left';
+  const { kind, label } = REVIEW_ROUND_OCCASIONS[fate];
+  return {
+    askedId: ASKED,
+    round: {
+      ...{ roundId: REVIEW_ROUND, app: 'open-school' },
+      polisId: streamPolisOf(STREAM),
+      occasion: { kind, label, key: STUDENT },
+      refs: {
+        ...{ streamId: STREAM, subjectId: STUDENT, mentorId: MENTOR },
+        subjectOutcome: fate === 'left' ? 'dropped' : 'completed_passed',
+        ...ending,
+      },
+      ...{ openedAt: NOW - 3 * DAY, expiresAt: NOW + 5 * DAY },
+    },
+    sheet: {
+      code: me,
+      parts: Object.keys(parts).map((code) => ({
+        ...{ code, about: 'people' as const },
+        questions: [{ code: 'text', text: 'Отзыв', kind: 'words' as const }],
+      })),
+    },
+    people: Object.fromEntries(
+      Object.entries(parts).map(([part, ids]) => [
+        part,
+        ids.map((personId) => ({ personId, as: { code: part, label: part } })),
+      ]),
+    ),
+    answer: {
+      ...{ state: written ? 'started' : 'new', picked: {}, left: asked.length },
+      steps: asked.map((step, i) =>
+        written && i === 0
+          ? { ...step, state: 'answered' as const, said: { words: 'Помогал' } }
+          : { ...step, state: 'empty' as const },
+      ),
+    },
+  };
+};
+
+const answerRound = (mine: MyRound) => (kit: RuntimeKit) => {
+  reply(kit, GetMyAnswerUcDef, roundOf(mine));
+  reply(kit, GetStreamUcDef, STREAM_VIEW);
+  replyPeople(kit, [
+    personOf(MENTOR, 'Анна Ли'),
+    personOf(STUDENT, 'Мадина Оразова', 'madina_o'),
+    personOf(MATE, 'Пётр Ким'),
+  ]);
+};
+
+/** Окончания учёбы — ветки первой строки задачи, у обоих спрошенных. */
+const ENDINGS: readonly { readonly name: string; readonly ending: Ending }[] = [
+  { name: 'модуль пройден', ending: { moduleOutcome: 'advanced' } },
   {
     name: 'модуль пройден, но не освоен',
-    fate: { moduleOutcome: 'not_advanced' },
+    ending: { moduleOutcome: 'not_advanced' },
   },
-  { name: 'модуль не пройден', fate: { moduleOutcome: 'unfinished' } },
-  { name: 'покинул учёбу сам', fate: { leftBy: 'self' } },
-  { name: 'перестал учиться', fate: { leftBy: 'stopped' } },
+  { name: 'модуль не пройден', ending: { moduleOutcome: 'unfinished' } },
+  { name: 'минимум: как кончилась учёба, круг не помнит', ending: {} },
+  { name: 'покинул учёбу сам', ending: { leftBy: 'self' } },
+  { name: 'перестал учиться', ending: { leftBy: 'stopped' } },
 ];
+
+const REVIEW_CASES: readonly CardCase[] = (
+  [
+    ['ментору', 'mentor', MENTOR],
+    ['студенту', 'student', STUDENT],
+  ] as const
+).flatMap(([whom, me, viewer]) => [
+  ...ENDINGS.map(
+    ({ name, ending }): CardCase => ({
+      kind:
+        ending.leftBy === undefined
+          ? REVIEW_ROUND_TASK_KINDS.ended
+          : REVIEW_ROUND_TASK_KINDS.left,
+      name: `${whom}: ${name}`,
+      ...{ viewer, refs: REVIEW_REFS },
+      answer: answerRound({ me, ending }),
+    }),
+  ),
+  {
+    kind: REVIEW_ROUND_TASK_KINDS.ended,
+    name: `${whom}: записано и не отправлено`,
+    ...{ viewer, refs: REVIEW_REFS },
+    answer: answerRound({
+      ...{ me, written: true },
+      ending: { moduleOutcome: 'advanced' },
+    }),
+  },
+]);
 
 // — начатая анкета (респондент) —
 
@@ -978,92 +1070,7 @@ const CASES: readonly CardCase[] = [
     refs: { streamId: STREAM },
     answer: answerCompletable(8),
   },
-  {
-    kind: PEER_REVIEW_TASK_KINDS.mentorReview,
-    name: 'модуль пройден',
-    viewer: MENTOR,
-    refs: REVIEW_REFS,
-    answer: (kit) => {
-      reply(kit, GetMyCampaignsUcDef, [
-        campaignOf(
-          'mentor',
-          { done: 0, total: 1 },
-          { moduleOutcome: 'advanced' },
-        ),
-      ]);
-      reply(kit, GetStreamUcDef, STREAM_VIEW);
-      replyPeople(kit, [personOf(STUDENT, 'Мадина Оразова', 'madina_o')]);
-    },
-  },
-  {
-    kind: PEER_REVIEW_TASK_KINDS.mentorReview,
-    name: 'минимум: окно до снимка судьбы, без хвоста',
-    viewer: MENTOR,
-    refs: REVIEW_REFS,
-    answer: (kit) => {
-      reply(kit, GetMyCampaignsUcDef, [
-        campaignOf('mentor', { done: 0, total: 1 }),
-      ]);
-      reply(kit, GetStreamUcDef, STREAM_VIEW);
-      replyPeople(kit, [personOf(STUDENT, 'Мадина Оразова', 'madina_o')]);
-    },
-  },
-  {
-    kind: PEER_REVIEW_TASK_KINDS.subjectReviews,
-    name: 'модуль пройден, писать ментору и соученикам',
-    viewer: STUDENT,
-    refs: REVIEW_REFS,
-    answer: (kit) => {
-      reply(kit, GetMyCampaignsUcDef, [
-        campaignOf(
-          'subject',
-          { done: 0, total: 3 },
-          { moduleOutcome: 'advanced' },
-        ),
-      ]);
-      reply(kit, GetStreamUcDef, STREAM_VIEW);
-    },
-  },
-  {
-    kind: PEER_REVIEW_TASK_KINDS.subjectReviews,
-    name: 'минимум: окно до снимка судьбы, писать только ментору',
-    viewer: STUDENT,
-    refs: REVIEW_REFS,
-    answer: (kit) => {
-      reply(kit, GetMyCampaignsUcDef, [
-        campaignOf('subject', { done: 0, total: 1 }),
-      ]);
-      reply(kit, GetStreamUcDef, STREAM_VIEW);
-    },
-  },
-  // Прочие окончания учёбы — ветки первой строки обеих задач отзывов.
-  ...FATE_ENDINGS.flatMap(({ name, fate }): CardCase[] => [
-    {
-      kind: PEER_REVIEW_TASK_KINDS.mentorReview,
-      name,
-      viewer: MENTOR,
-      refs: REVIEW_REFS,
-      answer: (kit) => {
-        reply(kit, GetMyCampaignsUcDef, [
-          campaignOf('mentor', { done: 0, total: 1 }, fate),
-        ]);
-        reply(kit, GetStreamUcDef, STREAM_VIEW);
-        replyPeople(kit, [personOf(STUDENT, 'Мадина Оразова', 'madina_o')]);
-      },
-    },
-    {
-      kind: PEER_REVIEW_TASK_KINDS.subjectReviews,
-      name,
-      viewer: STUDENT,
-      refs: REVIEW_REFS,
-      answer: (kit) => {
-        reply(kit, GetMyCampaignsUcDef, [
-          campaignOf('subject', { done: 0, total: 1 }, fate),
-        ]);
-        reply(kit, GetStreamUcDef, STREAM_VIEW);
-      },
-    },
-  ]),
+  ...REVIEW_CASES,
   {
     kind: COURSE_QUESTIONNAIRE_TASK_KINDS.questionnaire,
     name: 'с курсом',
@@ -1229,13 +1236,11 @@ const noticeOf = async (card: CardCase): Promise<string> => {
   );
 };
 
-// — утренняя сводка SC-1 (ментор): заявка, итог, отзыв —
+// — утренняя сводка SC-1 (ментор): заявка и итог —
 // Время явное, а не от NOW, и по правилу «пора» домена (`TaskReminders.reminderDue`):
-// в 09:00 19 дек. сводка включает все три задачи. Заявка и итог ждут больше
-// 3 сут без часа запаса (3 сут 22 ч и 3 сут 1 ч), окну отзывов до конца ровно
-// 2 сут (срок задачи — конец окна, 21 дек. 09:00 по школе; напоминание со
-// сроком). «ждёт N дн.» — календарные дни по школе (UTC+5) от since вклада;
-// остаток окна (2 дн.) отдаёт домен.
+// в 09:00 19 дек. заявка и итог ждут больше 3 сут без часа запаса (3 сут 22 ч и
+// 3 сут 1 ч). «ждёт N дн.» — календарные дни по школе (UTC+5) от since вклада.
+// Отзывов в сводке нет: о них напоминает «Остались сутки» (`selfTouchedKinds`).
 
 /** Прогон сводки: 19.12.2026 09:00 по школе. */
 const SC1_NOW = Date.UTC(2026, 11, 19, 4);
@@ -1243,15 +1248,10 @@ const SC1_APPLICANT = '00000000-0000-4000-8000-0000000a0901';
 const SC1_REQUEST = '00000000-0000-4000-8000-0000000e0901';
 const SC1_OLGA = '00000000-0000-4000-8000-0000000a0902';
 const SC1_OLGA_RECORD = '00000000-0000-4000-8000-0000000e0902';
-const SC1_IVAN = '00000000-0000-4000-8000-0000000a0903';
 /** Заявка подана 15 дек. 11:00 по школе. */
 const SC1_REQUESTED_AT = Date.UTC(2026, 11, 15, 6);
 /** Ольга прошла программу 16 дек. 08:00 по школе: к прогону — 3 сут 1 ч. */
 const SC1_AWAITS_SINCE = Date.UTC(2026, 11, 16, 3);
-/** Окно отзывов: открыто 14 дек. 09:00 по школе, закроется 21 дек. 09:00. */
-const SC1_WINDOW_OPENED = Date.UTC(2026, 11, 14, 4);
-const SC1_WINDOW_ENDS = Date.UTC(2026, 11, 21, 4);
-
 /** Задача сводки до ключа и id задачи. */
 type Sc1Task = {
   readonly kind: string;
@@ -1260,11 +1260,6 @@ type Sc1Task = {
 };
 
 const SC1_CASES: readonly Sc1Task[] = [
-  {
-    kind: PEER_REVIEW_TASK_KINDS.mentorReview,
-    refs: { campaignId: CAMPAIGN, streamId: STREAM, subjectId: SC1_IVAN },
-    openedAt: SC1_WINDOW_OPENED,
-  },
   {
     kind: STREAM_TASK_KINDS.enrollmentRequest,
     refs: { studentId: SC1_REQUEST, userId: SC1_APPLICANT, streamId: STREAM },
@@ -1283,7 +1278,7 @@ const SC1_TASKS = SC1_CASES.map((task, n) => ({
   ...task,
 }));
 
-/** Чтения трёх вкладов сводки: заявка ждёт, Ольга ждёт итога, окно до 21 дек. */
+/** Чтения вкладов сводки: заявка ждёт, Ольга ждёт итога. */
 const answerSc1 = (kit: RuntimeKit) => {
   reply(kit, ListEnrollmentRequestsUcDef, {
     requests: [
@@ -1299,7 +1294,6 @@ const answerSc1 = (kit: RuntimeKit) => {
   replyPeople(kit, [
     personOf(SC1_APPLICANT, 'Айгерим Сериккызы', 'aigerim'),
     personOf(SC1_OLGA, 'Ольга Студентова'),
-    personOf(SC1_IVAN, 'Иван Петров'),
   ]);
   reply(kit, GetStudentProgressUcDef, {
     student: {
@@ -1340,18 +1334,6 @@ const answerSc1 = (kit: RuntimeKit) => {
       tree: { projects: [] },
     },
   });
-  reply(kit, GetMyCampaignsUcDef, [
-    campaignOf(
-      'mentor',
-      { done: 0, total: 1 },
-      {
-        subjectId: SC1_IVAN,
-        moduleOutcome: 'advanced',
-        expiresAt: SC1_WINDOW_ENDS,
-        daysLeft: 2,
-      },
-    ),
-  ]);
 };
 
 /** Задача события сводки: как её отдаёт `TaskView`. */
@@ -1363,7 +1345,7 @@ type Sc1TaskView = (typeof SC1_TASKS)[number];
  */
 const reminderOf = async (
   tasks: readonly Sc1TaskView[],
-  { executorId = MENTOR, total = 5, answer = answerSc1 } = {},
+  { executorId = MENTOR, total = 4, answer = answerSc1 } = {},
 ): Promise<string> => {
   const kit = new RuntimeKit(OpenSchoolBotCodes.ofSet(TEST_SCHOOL, clock));
   answer(kit);
@@ -1388,33 +1370,7 @@ const reminderOf = async (
   }
 };
 
-// — сводка студенту SC-6 и организатору SC-3 —
-
-/** Задача студента Ивана: отзыв ментору, то же окно, что у ментора в SC-1. */
-const SC6_TASK: Sc1TaskView = {
-  taskId: '00000000-0000-4000-8000-0000000f0906',
-  kind: PEER_REVIEW_TASK_KINDS.subjectReviews,
-  key: CAMPAIGN,
-  refs: { campaignId: CAMPAIGN, streamId: STREAM, subjectId: SC1_IVAN },
-  openedAt: SC1_WINDOW_OPENED,
-};
-
-/** Окно отзывов Ивана: писать только ментору, до конца 2 дн. */
-const answerSc6 = (kit: RuntimeKit) => {
-  reply(kit, GetMyCampaignsUcDef, [
-    campaignOf(
-      'subject',
-      { done: 0, total: 1 },
-      {
-        subjectId: SC1_IVAN,
-        moduleOutcome: 'advanced',
-        expiresAt: SC1_WINDOW_ENDS,
-        daysLeft: 2,
-      },
-    ),
-  ]);
-  reply(kit, GetStreamUcDef, STREAM_VIEW);
-};
+// — сводка организатору SC-3 —
 
 /** Заявка Айгерим в группу: подана 16 дек. 08:00 по школе — к прогону 3 сут 1 ч. */
 const SC3_REQUESTED_AT = Date.UTC(2026, 11, 16, 3);
@@ -1444,6 +1400,24 @@ describe('снимки карточек видов задачи «На мне»'
   }
 });
 
+describe('карточка отзыва без ответа polis', () => {
+  test('вместо окна — слова о молчании, задача на месте', async () => {
+    const silent: CardCase = {
+      kind: REVIEW_ROUND_TASK_KINDS.ended,
+      name: 'polis молчит',
+      ...{ viewer: STUDENT, refs: REVIEW_REFS },
+      answer: (kit) => {
+        answerRound({ me: 'student', ending: {} })(kit);
+        kit.ucs.answer(GetMyAnswerUcDef, () =>
+          CoreErrors.SERVICE_UNAVAILABLE.err({ service: 'questionnaires' }),
+        );
+      },
+    };
+
+    expect(await cardOf(silent)).toMatchSnapshot();
+  });
+});
+
 describe('снимки «📋 Новая задача» видов задачи', () => {
   for (const card of CASES) {
     test(`${card.kind} ${card.name}`, async () => {
@@ -1457,7 +1431,7 @@ describe('снимки «📋 Новая задача» видов задачи'
 describe('у каждого вида задачи есть вклад', () => {
   const kinds: readonly string[] = [
     STREAM_TASK_KINDS,
-    PEER_REVIEW_TASK_KINDS,
+    REVIEW_ROUND_TASK_KINDS,
     COURSE_QUESTIONNAIRE_TASK_KINDS,
   ].flatMap((dictionary) => Object.values(dictionary));
 
@@ -1500,26 +1474,16 @@ describe('полнота снимков карточек', () => {
 });
 
 describe('снимки утренней сводки «📋 Ждут тебя» (SC-1, SC-2)', () => {
-  test('три задачи ментора: отзыв, заявка, итог — по давности', async () => {
+  test('две задачи ментора: заявка и итог — по давности', async () => {
     expect(await reminderOf(SC1_TASKS)).toMatchSnapshot();
   });
 
   test('одна задача — заявка, ссылка на эту задачу', async () => {
-    expect(await reminderOf(SC1_TASKS.slice(1, 2))).toMatchSnapshot();
+    expect(await reminderOf(SC1_TASKS.slice(0, 1))).toMatchSnapshot();
   });
 });
 
-describe('снимки утренней сводки студенту и организатору (SC-6, SC-3)', () => {
-  test('SC-6: студенту — одна строка отзыва ментору', async () => {
-    expect(
-      await reminderOf([SC6_TASK], {
-        executorId: SC1_IVAN,
-        total: 1,
-        answer: answerSc6,
-      }),
-    ).toMatchSnapshot();
-  });
-
+describe('снимок утренней сводки организатору (SC-3)', () => {
   test('SC-3: организатору — заявка в группу', async () => {
     expect(
       await reminderOf([SC3_TASK], {
@@ -1532,44 +1496,28 @@ describe('снимки утренней сводки студенту и орг�
 });
 
 // Весть ждущему (SC-4) и закрытие окна отзывов (SC-6, шаг 3) — на настоящем
-// уведомителе: события модуля задач (`reminded`, `expired`), получатели —
-// query владельца задачи (`listCaseWaiters`, `listWindowMissers`), данные —
-// чтения от имени получателя; текст — образец spec.
-describe('снимки вестей утра: ждущему и о закрытом окне (SC-4, SC-6)', () => {
-  const SUBJECT = '00000000-0000-4000-8000-0000000a0904';
-  const CAMPAIGN = '00000000-0000-4000-8000-0000000c0904';
+// уведомителе: события задач и отметки о круге, данные — чтения от имени
+// получателя; текст — образец spec.
+describe('снимки вестей: ждущему и о закрытом окне (SC-4, SC-6)', () => {
   /** Окно закрылось 21 дек. 09:00 по школе. */
   const CLOSED_AT = Date.UTC(2026, 11, 21, 4);
 
   const callsOf = (kit: RuntimeKit, uc: string) =>
     kit.ucs.calls.filter((call) => call.uc === uc).map((call) => call.input);
 
-  /** Задача окна исполнителя закрыта «истекло». */
-  const expiredOf = (kind: string, executorId: string) =>
-    envelopeOf(TaskMarkEvents.expired, {
-      kind,
-      key: CAMPAIGN,
-      refs: { campaignId: CAMPAIGN, streamId: STREAM, subjectId: SUBJECT },
-      executorId,
+  /** Срок круга вышел, `personId` «Готово» не нажал. */
+  const missedBy = (personId: string) =>
+    envelopeOf(RoundMarkEvents.missed, {
+      ...{ roundId: REVIEW_ROUND, askedId: ASKED, personId },
+      ...{ closedAt: CLOSED_AT, streamId: STREAM, subjectId: STUDENT },
     });
 
-  /** Окно отзывов: не написали оба — получатель по исполнителю задачи. */
-  const windowKit = () => {
+  const windowKit = (mine: Partial<MyRound> = {}) => {
     const kit = new RuntimeKit(OpenSchoolBotCodes.ofSet(TEST_SCHOOL, clock));
-    kit.ucs.answer(ListWindowMissersUcDef, ({ input }) =>
-      ok([{ userId: (input as { executorId: string }).executorId }]),
-    );
-    // Данные — ментора: в тесте двух получателей сверяются получатели.
-    reply(kit, GetWindowMissUcDef, {
-      role: 'mentor',
-      streamId: STREAM,
-      subjectId: SUBJECT,
-      closedAt: CLOSED_AT,
-      written: 0,
-      total: 1,
-    });
-    reply(kit, GetStreamUcDef, STREAM_VIEW);
-    replyPeople(kit, [personOf(SUBJECT, 'Иван Петров')]);
+    answerRound({
+      ...{ me: 'mentor', ending: { moduleOutcome: 'advanced' } },
+      ...mine,
+    })(kit);
     return kit;
   };
 
@@ -1600,51 +1548,28 @@ describe('снимки вестей утра: ждущему и о закрыт�
     ]);
   });
 
-  test('SC-6: окно закрылось 21 дек. 09:00 по школе, ментор не написал — ментору с именем подопечного', async () => {
-    const kit = windowKit();
+  test.each([
+    ['не написал', {}],
+    ['написал и не отправил', { written: true }],
+  ] as const)(
+    'SC-6: окно закрылось 21 дек. 09:00 по школе, ментор %s',
+    async (_, mine) => {
+      const note = await deliveredOn(windowKit(mine), missedBy(MENTOR));
 
-    const note = await deliveredOn(
-      kit,
-      expiredOf(PEER_REVIEW_TASK_KINDS.mentorReview, MENTOR),
-    );
+      expect(note.recipient).toBe(MENTOR);
+      expect(note.text).toMatchSnapshot();
+    },
+  );
 
-    expect(note.recipient).toBe(MENTOR);
-    expect(note.text).toMatchSnapshot();
-  });
-
-  test('SC-6: ментор и студент одного окна не написали, задачи истекли в одном прогоне — оба сообщения, отказов в логе нет', async () => {
-    const kit = windowKit();
-
+  test('SC-6: не закончили оба — каждому своё сообщение, отказов в логе нет', async () => {
     const notes = await deliveriesOn(
-      kit,
-      [
-        expiredOf(PEER_REVIEW_TASK_KINDS.mentorReview, MENTOR),
-        expiredOf(PEER_REVIEW_TASK_KINDS.subjectReviews, SUBJECT),
-      ],
+      windowKit(),
+      [missedBy(MENTOR), missedBy(STUDENT)],
       (count) => count >= 2,
     );
 
     expect(notes.map((note) => note.recipient).sort()).toEqual(
-      [MENTOR, SUBJECT].sort(),
+      [MENTOR, STUDENT].sort(),
     );
-  });
-
-  test('чужой вид задачи истёк — получателей нет: ни сообщения, ни отказа', async () => {
-    const kit = new RuntimeKit(OpenSchoolBotCodes.ofSet(TEST_SCHOOL, clock));
-    reply(kit, ListWindowMissersUcDef, []);
-
-    const notes = await deliveriesOn(
-      kit,
-      [expiredOf(STREAM_TASK_KINDS.enrollmentRequest, MENTOR)],
-      async () => {
-        if (callsOf(kit, ListWindowMissersUcDef.name).length === 0) {
-          return false;
-        }
-        await Bun.sleep(20);
-        return true;
-      },
-    );
-
-    expect(notes).toEqual([]);
   });
 });

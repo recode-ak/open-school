@@ -1,7 +1,7 @@
 import { type AnyStoryDef, StoryDef } from 'dmg-ui';
 import { SetStudentOutcomeStoryDef } from '../../mentoring/set-student-outcome/set-student-outcome.story';
 import { ViewStudentHistoryStoryDef } from '../../mentoring/view-student-history/view-student-history.story';
-import { WriteReviewsStoryDef } from '../../peer-review/write-reviews/write-reviews.story';
+import { WriteRoundReviewsStoryDef } from '../../peer-review/write-round-reviews/write-round-reviews.story';
 import { BrowseStreamsStoryDef } from '../../streams/browse-streams/browse-streams.story';
 import { ViewStreamStoryDef } from '../../streams/view-stream/view-stream.story';
 import { ProgramLessonScreenDef } from '../shared/program-lesson.screen';
@@ -61,7 +61,7 @@ export const MyStudyStoryDef = StoryDef.define({
     ViewStudentProgressStoryDef,
     SetStudentOutcomeStoryDef,
     ViewStudentHistoryStoryDef,
-    WriteReviewsStoryDef,
+    WriteRoundReviewsStoryDef,
     TakePauseStoryDef,
   ],
 });

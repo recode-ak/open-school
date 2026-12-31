@@ -9,7 +9,7 @@
 ## Связи
 
 - → Работает с агрегатом: [Задача](task.md) (внешний модуль)
-- ← Вызывает UC: [Сверить задачи по окнам отзывов](../peer-review/index.md#syncReviewTasks), [Доделать действия, на которые polis не ответил](../stream/index.md#finishPolisSteps), [Сверить задачи организаторов](../stream/index.md#syncOrganizerTasks), [Сверить задачи по потокам](../stream/index.md#syncStreamTasks), [Сверить задачи по записям студентов](../stream/index.md#syncStudentTasks), [Сверить уроки с polis](../stream/index.md#syncStudyLessons), [Утренняя сводка задач](../task/index.md#remindTasks)
+- ← Вызывает UC: [Доделать действия, на которые polis не ответил](../stream/index.md#finishPolisSteps), [Сверить задачи организаторов](../stream/index.md#syncOrganizerTasks), [Сверить задачи по потокам](../stream/index.md#syncStreamTasks), [Сверить задачи по записям студентов](../stream/index.md#syncStudentTasks), [Сверить уроки с polis](../stream/index.md#syncStudyLessons), [Утренняя сводка задач](../task/index.md#remindTasks)
 
 ## Свойства
 

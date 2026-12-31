@@ -4,7 +4,7 @@ import {
   PEER_A,
   PEER_B,
   SUBJECT,
-} from '../peer-review-campaigns.test-kit';
+} from '../peer-review-people.test-kit';
 import { CLOSES_AT, RoundsWorld } from '../peer-review-rounds.test-kit';
 import type { RoundSpec } from '../peer-review-rounds.test-kit.types';
 import { ReviewAnswer } from './review-answer';

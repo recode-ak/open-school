@@ -35,7 +35,7 @@ import {
   SUBJECT,
   streamOf,
   userOf,
-} from '../peer-review-campaigns.test-kit';
+} from '../peer-review-people.test-kit';
 import { askedId, CLOSES_AT } from '../peer-review-rounds.test-kit';
 import { ScopeReviewsScreenCode } from '../read-scope-reviews/scope-reviews.scode';
 import { reviewPastLoaders } from '../review-past-codes';

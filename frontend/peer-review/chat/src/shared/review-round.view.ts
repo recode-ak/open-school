@@ -1,5 +1,5 @@
 import { LocalZone } from '@o-scl/kernel';
-import { ReviewRoundScreenDef } from '@o-scl/ui';
+import { REVIEW_READERS, ReviewRoundScreenDef } from '@o-scl/ui';
 import type { DataOf } from 'dmg-ui';
 import { ScreenPresenter, TextBuilder } from 'dmg-ui/chat-ui';
 import { CampaignProfiles } from './campaign-profiles';
@@ -9,7 +9,6 @@ import {
   BEFORE_DONE_TEXT,
   LATE_TEXTS,
   OLD_BUTTON_TEXT,
-  READERS_ANY,
   SentText,
 } from './round-texts';
 
@@ -72,7 +71,7 @@ class RoundText {
       )
       .paragraph()
       .text(
-        `${READERS_ANY} Откроются они, когда ответят оба — и студент, и ментор, — или когда окно закроется: ${until}.`,
+        `${REVIEW_READERS.many} Откроются они, когда ответят оба — и студент, и ментор, — или когда окно закроется: ${until}.`,
       )
       .paragraph()
       .text(

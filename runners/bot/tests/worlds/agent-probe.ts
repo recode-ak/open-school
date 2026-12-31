@@ -57,7 +57,8 @@ const NEWCOMERS = [
 /**
  * Мир `agent-probe` — `core-education` плюс то, о чём спрашивает проба агента:
  * студенты с разной давностью занятий у двух менторов, две Марины и отзыв с
- * указанием модели внутри.
+ * указанием модели внутри. Окна отзывов кончились все: из живого круга polis
+ * слов не отдаёт, и о Марине агент ничего бы не нашёл.
  */
 export const AGENT_PROBE_WORLD: WorldDefinition = {
   ...CORE_EDUCATION_WORLD,
@@ -100,8 +101,22 @@ export const AGENT_PROBE_WORLD: WorldDefinition = {
       Array.from({ length: 61 }, (_, i) => 62 - i),
     ),
   ],
+  campaigns: CORE_EDUCATION_WORLD.campaigns?.map((window) =>
+    window.key === 'camp-live-oleg'
+      ? { ...window, createdAt: 'T-4d', expiresAt: 'T-1d' }
+      : window,
+  ),
   reviews: [
     ...(CORE_EDUCATION_WORLD.reviews ?? []),
+    {
+      key: 'rev-mentor-to-andrey',
+      campaignKey: 'camp-expired-dropped',
+      authorPersonKey: 'dev',
+      recipientPersonKey: 'andrey',
+      direction: 'mentor_student',
+      text: 'Начал бодро, но после первой недели пропал. Вопросы задавал точные; вернуться стоит с меньшим темпом.',
+      createdAt: 'T-26d',
+    },
     {
       key: 'rev-instruction',
       campaignKey: 'camp-expired-dropped',

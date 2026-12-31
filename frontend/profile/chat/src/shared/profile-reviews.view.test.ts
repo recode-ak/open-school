@@ -13,10 +13,11 @@ type Data = DataOf<typeof ProfileReviewsScreenDef>;
 
 const SINGLE: Data = {
   review: {
+    occasion: { label: 'Учёба закончена' },
     writtenAt: Date.UTC(2026, 8, 21, 10),
     author: { name: 'Иван Студент', role: 'student' },
     recipient: { name: 'Марина Иванова', role: 'mentor' },
-    text: 'Спасибо за разборы кода',
+    ...{ text: 'Спасибо за разборы кода', asked: 1, answered: 1 },
   },
   index: 0,
   total: 1,

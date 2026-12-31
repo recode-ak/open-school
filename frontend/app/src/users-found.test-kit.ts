@@ -13,3 +13,14 @@ export const userOf = (
 /** Ответ `getUsersByIds`: модуль знает этих людей, недоступных нет. */
 export const usersFound = (...users: readonly UserView[]) =>
   ok({ users: [...users], unavailable: [] });
+
+/** Ответ `getUsersByIds` по таблице имён: кого в ней нет, профиля нет. */
+export const usersNamed =
+  (names: Readonly<Record<string, string>>) =>
+  ({ input }: { readonly input: unknown }) =>
+    usersFound(
+      ...(input as { userIds: string[] }).userIds.flatMap((uuid) => {
+        const name = names[uuid];
+        return name === undefined ? [] : [userOf({ uuid, name })];
+      }),
+    );

@@ -9,7 +9,7 @@
 ## Связи
 
 - → Работает с агрегатом: [Круг](round.md) (внешний модуль)
-- ← Читает UC: [🎓 Моя учёба](../../openSchoolUi/learning/studyHub.md), [📋 Мои потоки](../../openSchoolUi/mentoring/mentorStreams.md), [Карточка потока](../../openSchoolUi/streams/streamCard.md)
+- ← Читает UC: [🎓 Моя учёба](../../openSchoolUi/learning/studyHub.md), [📋 Мои потоки](../../openSchoolUi/mentoring/mentorStreams.md), [💬 Мои отзывы](../../openSchoolUi/peer-review/reviewHub.md), [Карточка потока](../../openSchoolUi/streams/streamCard.md)
 
 ## Свойства
 

@@ -2,7 +2,7 @@
 
 # Написать отзыв
 
-Вид: UC (`useCase`) · id: `open-school/peer-review/createReview` · открыт человеку
+Вид: UC (`useCase`) · id: `open-school/peer-review/createReview`
 
 Записывает отзыв автора окна об адресате; повтор той же пары перезаписывает текст. Написано всем — задача автора сначала закрывается в polis: он молчит — отзыв не записан.
 
@@ -15,8 +15,6 @@
 - → Публикует: [Отзыв записан впервые](events.md#review/created), [Текст отзыва заменён](events.md#review/rewritten)
 - → Отказывает ошибкой: [Адресат недоступен по политике для роли автора](errors.md#review/REVIEW_RECIPIENT_NOT_ALLOWED), [Возможность оставлять отзывы закрыта: срок кампании истёк](errors.md#review/REVIEW_WINDOW_CLOSED), [Кампания отзывов не найдена](errors.md#review-campaign/REVIEW_CAMPAIGN_NOT_FOUND)
 - → Работает с агрегатом: [Отзыв](review.md)
-- ← Вызывает UC: [✍️ Написать](../../openSchoolUi/peer-review/reviewInput.md#write)
-- ← Выполняет: [Пишут отзывы](../review/index.md#writing)
 
 ## Свойства
 

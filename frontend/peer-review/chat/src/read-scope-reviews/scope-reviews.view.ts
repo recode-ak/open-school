@@ -1,7 +1,7 @@
 import { LocalZone } from '@o-scl/kernel';
 import { ScopeReviewsScreenDef } from '@o-scl/ui';
 import { ScreenPresenter, TextBuilder, ViewRows } from 'dmg-ui/chat-ui';
-import { ReviewCardText } from '../shared/review-card-text';
+import { ReviewAnswerText } from './review-answer-text';
 
 /** Пустой поток. */
 const EMPTY_TEXT = '💬 Отзывов по потоку пока нет.';
@@ -16,7 +16,7 @@ export const ScopeReviewsView = ScreenPresenter.of(ScopeReviewsScreenDef, {
     if (data.review === undefined) return kit.message(EMPTY_TEXT, kit.options);
     const text = new TextBuilder().bold('💬 Отзывы потока');
     if (data.total > 1) text.text(` · ${data.index + 1}/${data.total}`);
-    new ReviewCardText(LocalZone.of(context.timeZone)).appendTo(
+    new ReviewAnswerText(LocalZone.of(context.timeZone)).appendTo(
       text,
       data.review,
     );

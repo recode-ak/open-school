@@ -697,7 +697,7 @@ export const CORE_EDUCATION_WORLD: WorldDefinition = {
       uuid: '10000000-0000-4000-8000-000000000004',
       campaignKey: 'camp-live-dropped',
       authorPersonKey: 'ivan',
-      recipientPersonKey: 'botAdmin',
+      recipientPersonKey: 'dev',
       direction: 'student_mentor',
       authorOutcome: 'dropped',
       text: 'Учёба не зашла после второй недели: темп оказался выше ожидаемого, а планирование времени не сложилось. Со стороны школы всё было честно и по делу.',

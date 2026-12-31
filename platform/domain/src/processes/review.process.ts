@@ -1,15 +1,19 @@
 import { ProcessDef } from 'dmg-core';
 import { OpenSchoolActors } from '../open-school.actors';
 import {
-  CloseLeftCampaignErDef,
-  CreateReviewUcDef,
-  CreateStudentCampaignErDef,
-  OpenMissedWindowsJobDef,
+  CloseLeftRoundErDef,
+  CloseReturnedRoundsJobDef,
+  OpenMissedRoundsJobDef,
+  OpenReviewRoundErDef,
+  RemindLastDayJobDef,
+  TellNightRoundsJobDef,
+  TellRoundErDef,
 } from '../peer-review/contract';
 
 /**
- * Окно отзывов. Исход один: окно закрывает время или возврат ушедшего, а не
- * последний написанный отзыв.
+ * Окно отзывов. Сами отзывы — круг в polis: пишут и отправляют их его
+ * операциями, а на этап операцию внешнего модуля не поставить (MAN-17), поэтому
+ * здесь — что делает школа.
  */
 export const ReviewProcessDef = ProcessDef.define({
   name: 'review',
@@ -23,19 +27,32 @@ export const ReviewProcessDef = ProcessDef.define({
       description:
         'После итога и после ухода. Об одном уходе из потока окно бывает один раз: ушёл снова — второго нет.',
       who: ['program'],
-      operations: [CreateStudentCampaignErDef, OpenMissedWindowsJobDef],
+      operations: [OpenReviewRoundErDef, OpenMissedRoundsJobDef],
       next: [{ when: 'студенту и ментору пришла задача', to: 'writing' }],
     },
     writing: {
       label: 'Пишут отзывы',
       description:
-        'После итога студент пишет ментору и соученикам, после ухода — только ментору; ментор пишет студенту. Отзыв можно не писать; написанный — переписать, пока окно открыто.',
+        'После итога студент пишет ментору и соученикам, после ухода — только ментору; ментор пишет студенту. Отзыв можно не писать; написанный — переписать до «Готово». Кто не нажал «Готово», тому в последний день приходит напоминание.',
       who: ['student', 'mentor', 'program'],
-      operations: [CreateReviewUcDef, CloseLeftCampaignErDef],
-      next: [
-        { when: 'прошло 3 дня', outcome: 'closed' },
-        { when: 'ушедший вернулся раньше', outcome: 'closed' },
+      operations: [
+        RemindLastDayJobDef,
+        CloseLeftRoundErDef,
+        CloseReturnedRoundsJobDef,
       ],
+      next: [
+        { when: 'оба нажали «Готово»', to: 'told' },
+        { when: 'прошло 3 дня', to: 'told' },
+        { when: 'ушедший вернулся раньше', to: 'told' },
+      ],
+    },
+    told: {
+      label: 'Отзывы открыты',
+      description:
+        'Отправленные отзывы видят все. Тому, о ком написали, приходит сообщение; кто не успел до срока, узнаёт, что окно закрылось. Ночью сообщений нет — они приходят утром.',
+      who: ['program'],
+      operations: [TellRoundErDef, TellNightRoundsJobDef],
+      next: [{ when: 'всем сказано', outcome: 'closed' }],
     },
   },
 });

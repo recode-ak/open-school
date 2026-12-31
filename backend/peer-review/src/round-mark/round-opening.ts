@@ -1,8 +1,6 @@
 import {
-  type FateKey,
   type FateMembers,
   ReviewRound,
-  type ReviewRoundRole,
   type RoundTerm,
   StudentFateDqs,
 } from '@o-scl/domain/peer-review';
@@ -19,6 +17,7 @@ import {
   type Result,
   type Timestamp,
 } from 'dmg-core';
+import type { PeerReviewDeps } from '../peer-review.module';
 
 /**
  * Что вышло с кругом: открыт; уже есть — повторять незачем; ушедший вернулся или
@@ -33,31 +32,32 @@ export type RoundOpeningResult =
   | 'closed';
 
 /** Чем открывает тот, кто зовёт: его вызовы потока и polis, id из ключей. */
-type Port = {
+type Port = Pick<PeerReviewDeps, 'polisOf' | 'roundIdsOf'> & {
   members(
     streamId: string,
   ): Promise<Result<FateMembers | undefined, DomainError>>;
   openRound(
     input: InputOf<typeof OpenRoundUcDef>,
   ): Promise<Result<OutputOf<typeof OpenRoundUcDef>, DomainError>>;
-  polisOf(streamId: string): string;
-  idsOf(key: FateKey): {
-    readonly roundId: string;
-    askedId(role: ReviewRoundRole): string;
-  };
   readonly term: RoundTerm;
 };
 
 /**
- * Открыть в polis круг отзывов о судьбе студента. Рядом с прежним окном
- * (`FateWindow`); к судьбе студента ещё не подключён. Не операция: звать его
- * будет реакция, а она операций своего модуля не зовёт (MAN-05). id круга и строк
+ * Открыть в polis круг отзывов о судьбе студента — одно правило на реакцию,
+ * которая открывает его сразу, и на задание, которое открывает пропущенный. Не
+ * операция: реакция операций своего модуля не зовёт (MAN-05). id круга и строк
  * выведены из ключа, поэтому после отказа или потерянного ответа повтор
  * безопасен: круг уже есть — `exists`, и срок у него первый.
  *
  * @see ./round-opening.test.ts
  */
 export class RoundOpening {
+  /** Почему круга не будет — строка журнала: пишет тот, кто звал. */
+  static readonly NO_ROUND = {
+    no_stream: 'Потока больше нет: об этой учёбе отзывов не спросить',
+    closed: 'Поток уже завершён: об этой учёбе отзывов не спросить',
+  } as const;
+
   constructor(private readonly port: Port) {}
 
   async open(
@@ -73,7 +73,7 @@ export class RoundOpening {
     if (ending.kind === 'abandoned' && !fates.stillLeft(ending)) {
       return ok('returned');
     }
-    const ids = this.port.idsOf(key);
+    const ids = this.port.roundIdsOf(key);
     const round = new ReviewRound({
       ...{ roundId: ids.roundId, key },
       askedIds: {

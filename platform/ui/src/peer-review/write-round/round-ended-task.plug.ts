@@ -7,7 +7,7 @@ import { type AnyScreenDef, PlugDef } from 'dmg-ui';
 import * as v from 'valibot';
 import { NOT_RECEIVED } from '../../not-received';
 import { TaskKindSocketDef } from '../../tasks/shared/task-kind.socket';
-import { reviewCount } from '../shared/review-data';
+import { REVIEW_READERS, reviewCount } from '../shared/review-data';
 import { ReviewRoundScreenDef } from '../shared/review-round.screen';
 import { roundMoment } from '../shared/review-round-data';
 
@@ -100,7 +100,7 @@ export const ROUND_TASK_CARD = {
       {
         when: 'written',
         text: '📝 Отзыв записан, но ещё не отправлен. Когда закончишь — нажми «Готово».',
-        else: 'Отзывы сможет прочесть любой в школе.',
+        else: REVIEW_READERS.many,
       },
     ],
     facts: [

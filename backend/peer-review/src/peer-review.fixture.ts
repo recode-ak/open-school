@@ -9,13 +9,16 @@ import { ReviewRepoFake } from './review/review.repo.fake';
 import { ReviewCampaignRepoFake } from './review-campaign/review-campaign.repo.fake';
 import { RoundMarkRepoFake } from './round-mark/round-mark.repo.fake';
 
-/** Полис потока и id окна — как их даёт сборка: из ключей, всегда те же. */
+/** Полис потока, id круга и его строк — как их даёт сборка: из ключей, всегда те же. */
 export const polisOf = (streamId: string) => testUuid(`полис ${streamId}`);
-export const windowId: PeerReviewDeps['windowId'] = ({
+export const roundIdsOf: PeerReviewDeps['roundIdsOf'] = ({
   scopeId,
   subjectId,
   fateKind,
-}) => testUuid(`окно ${scopeId} ${subjectId} ${fateKind}`);
+}) => {
+  const roundId = testUuid(`круг ${scopeId} ${subjectId} ${fateKind}`);
+  return { roundId, askedId: (role) => testUuid(`${roundId} ${role}`) };
+};
 
 type Given = Partial<Omit<PeerReviewDeps, 'app' | 'facades'>> & {
   readonly app: ModuleDeps['app'];
@@ -37,7 +40,7 @@ export function reviewDeps({
     roundMarks: new RoundMarkRepoFake(),
     taskTurns: new TaskTurnsFake(),
     polisOf,
-    windowId,
+    roundIdsOf,
     expiryHours: new ExpiryHours(LocalZone.of('Asia/Almaty')),
     roundsMovedAt: () => undefined,
     pause: async () => {},

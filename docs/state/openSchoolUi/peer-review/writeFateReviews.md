@@ -4,37 +4,36 @@
 
 Вид: Сторис (`story`) · id: `openSchoolUi/peer-review/writeFateReviews`
 
-Студент, чья учёба в потоке закончилась, пишет отзывы ментору и тем, кто учился рядом: окно отзывов, адресат, ввод; текст можно переписать.
-
-Код: `platform/ui/src/peer-review/write-fate-reviews/write-fate-reviews.story.ts`
+Учёба студента в потоке кончилась: он и ментор пишут отзывы и нажимают «Готово».
 
 ## Вход
 
 - Старт: [Окно отзывов](reviewCampaign.md)
+- Уведомление [Остались сутки](reviewLastDay.md), событие [Последний день круга отзывов](../../open-school/peer-review/events.md#round-mark/lastDay) → [Окно отзывов](reviewCampaign.md)
 - Действие [Открыть окно](reviewHub.md#open) на экране [💬 Мои отзывы](reviewHub.md) → [Окно отзывов](reviewCampaign.md)
-- Действие [Открыть окно](reviewHub.md#open) на экране [💬 Мои отзывы](reviewHub.md) → [Отзыв](reviewInput.md)
-- Вариант [✍️ Написать отзыв](index.md#mentorReviewTask/write) на экране [📋 На мне](../tasks/myTasks.md) → [Отзыв](reviewInput.md)
-- Вариант [✍️ Написать отзыв](index.md#subjectReviewsTask/write) на экране [📋 На мне](../tasks/myTasks.md) → [Окно отзывов](reviewCampaign.md)
+- Вариант [✍️ Написать отзыв](index.md#roundEndedTask/write) на экране [📋 На мне](../tasks/myTasks.md) → [Окно отзывов](reviewCampaign.md)
+- Вариант [✍️ Написать отзыв](index.md#roundLeftTask/write) на экране [📋 На мне](../tasks/myTasks.md) → [Окно отзывов](reviewCampaign.md)
 
 ## Переходы
 
 - [Окно отзывов](reviewCampaign.md) → [💬 Мои отзывы](reviewHub.md) (↩️ Мои отзывы), [Отзыв](reviewInput.md) (Написать отзыв)
+- [Как писать отзыв](reviewGuide.md) → [💬 Мои отзывы](reviewHub.md) (↩️ Мои отзывы)
 - [Отзыв](reviewInput.md) → [Как писать отзыв](reviewGuide.md) (❔ Как писать отзыв), [💬 Мои отзывы](reviewHub.md) (↩️ Мои отзывы)
 
 ## Связи
 
-- → Включает: [Окно отзывов](reviewCampaign.md), [Отзыв](reviewInput.md)
+- → Включает: [Окно отзывов](reviewCampaign.md), [Как писать отзыв](reviewGuide.md), [Отзыв](reviewInput.md)
 - → Ведёт в сторис: [Отзывы](writeReviews.md)
 - ← Включает: [Бот платформы](../../index.md#openSchoolBot)
 
 ## Свойства
 
-- `hint`: Напиши отзывы, пока окно открыто
+- `hint`: Напиши отзывы и нажми «Готово», пока окно открыто
 - `callers`: user
 - `goal`: чтобы ментор, соученики и школа узнали, что было полезно и что мешало
 
 ### `outcomes`
 
 ```json
-[{"name":"sent","label":"✅ Отзыв отправлен","description":"Адресату пришло уведомление.","exits":[{"screen":"openSchoolUi/peer-review/reviewInput","exit":"sent"}],"after":"back"},{"name":"updated","label":"✏️ Отзыв обновлён","description":"Новый текст заменил прежний — адресату пришло уведомление.","exits":[{"screen":"openSchoolUi/peer-review/reviewInput","exit":"updated"}],"after":"back"},{"name":"unchanged","label":"✏️ Отзыв не изменился","description":"Текст тот же — адресату ничего не пришло.","exits":[{"screen":"openSchoolUi/peer-review/reviewInput","exit":"unchanged"}],"after":"back"}]
+[{"name":"written","label":"📝 Отзыв записан","description":"Черновик записан; уйдёт он по «Готово».","exits":[{"screen":"openSchoolUi/peer-review/reviewInput","exit":"written"}],"after":"back"}]
 ```

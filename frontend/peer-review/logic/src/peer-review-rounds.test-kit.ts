@@ -15,14 +15,7 @@ import {
 } from '@o-scl/domain/stream/contract';
 import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
 import { usersFound } from '@o-scl/fe-app/testing';
-import {
-  OpenSchoolUiSetDef,
-  REVIEW_ROUNDS,
-  StreamsUiModuleDef,
-} from '@o-scl/ui';
 import { CoreErrors, type DomainError, type InputOf, ok } from 'dmg-core';
-import { AppCodeLoaders, CodeLoaders, UiModuleDef, UiSetDef } from 'dmg-ui';
-import { ForeignCodes } from 'dmg-ui/testing';
 import { RuntimeKit } from 'dmg-ui/testing/fixtures';
 import {
   MENTOR,
@@ -36,9 +29,9 @@ import {
   SUBJECT,
   streamOf,
   userOf,
-} from './peer-review-campaigns.test-kit';
+} from './peer-review-people.test-kit';
 import type { RoundSpec } from './peer-review-rounds.test-kit.types';
-import { reviewRoundLoaders } from './review-round-codes';
+import { PeerReviewTestSet } from './peer-review-test-set.test-kit';
 import type { MyAnswer } from './shared/review-answer.types';
 
 // Мир тестов отзывов на круге polis: подставной polis помнит сказанное и
@@ -74,32 +67,6 @@ const TITLES: Readonly<Record<string, string>> = {
 export const silent = () => refuse(CoreErrors.SERVICE_UNAVAILABLE.make(QUIET));
 export const silence = () => CoreErrors.SERVICE_UNAVAILABLE.err(QUIET);
 const QUIET = { service: 'questionnaires' };
-
-/** Модуль отзывов, каким его сделает переключение. */
-const MODULE = UiModuleDef.define({
-  name: 'peer-review',
-  label: 'Отзывы',
-  description: 'Письмо отзывов на круге polis.',
-  ...REVIEW_ROUNDS,
-});
-
-/** Реестр его кода. */
-export const reviewRoundCodes = (): CodeLoaders =>
-  CodeLoaders.of(MODULE, reviewRoundLoaders());
-
-const SET = UiSetDef.define({
-  name: OpenSchoolUiSetDef.name,
-  label: 'UI платформы',
-  description: 'Отзывы на круге polis и потоки.',
-  app: OpenSchoolUiSetDef.app,
-  modules: [MODULE, StreamsUiModuleDef],
-});
-
-const SCREENS = () =>
-  AppCodeLoaders.ofSet(SET, [
-    reviewRoundCodes(),
-    ForeignCodes.of(StreamsUiModuleDef),
-  ]);
 
 type Round = RoundSpec & {
   readonly id: string;
@@ -138,7 +105,7 @@ export class RoundsWorld {
   }
 
   /** Свой реестр — у карточки «На мне»: её хозяин — чужой экран. */
-  kit(codes = SCREENS()): RuntimeKit {
+  kit(codes = PeerReviewTestSet.codes()): RuntimeKit {
     const kit = new RuntimeKit(codes);
     kit.ucs
       .answer(GetMyAnswerUcDef, ({ input }) =>

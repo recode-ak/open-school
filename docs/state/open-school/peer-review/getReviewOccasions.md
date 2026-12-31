@@ -2,7 +2,7 @@
 
 # Поводы отзывов
 
-Вид: UC (`useCase`) · id: `open-school/peer-review/getReviewOccasions` · открыт человеку
+Вид: UC (`useCase`) · id: `open-school/peer-review/getReviewOccasions`
 
 Кампании отзывов по id: контекст, субъект, исход, ментор и момент итога — повод в карточке отзыва.
 
@@ -12,7 +12,6 @@
 
 - → Работает с агрегатом: [Кампания отзывов](review-campaign.md)
 - ← Читает для агента: [Спросить агента](../agent/ask.md)
-- ← Читает UC: [💬 Отзывы потока](../../openSchoolUi/peer-review/scopeReviews.md), [📥 Отзывы](../../openSchoolUi/profile/profileReviews.md), [Отзывы о школе](../../openSchoolUi/school/schoolReviews.md)
 
 ## Свойства
 

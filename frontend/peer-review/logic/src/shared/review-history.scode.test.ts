@@ -14,7 +14,7 @@ import {
   refuse,
   STREAM_1,
   SUBJECT,
-} from '../peer-review-campaigns.test-kit';
+} from '../peer-review-people.test-kit';
 import {
   askedId,
   CLOSES_AT,

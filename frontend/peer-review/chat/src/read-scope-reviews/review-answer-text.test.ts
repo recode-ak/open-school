@@ -44,6 +44,16 @@ describe('карточка отзыва из polis — текст', () => {
     ]);
   });
 
+  test('спросили одного — строки «Ответили» нет', () => {
+    const lines = linesOf({ ...CARD, asked: 1, answered: 1 });
+
+    expect(lines.filter((line) => line.includes('Ответили'))).toEqual([]);
+  });
+
+  test('слов нет, их сняли, — так и сказано, а не пустая цитата', () => {
+    expect(linesOf({ ...CARD, text: '' }).at(-1)).toBe('💬 Текста больше нет.');
+  });
+
   test('начала учёбы нет — только её итог; нет и конца — строки нет', () => {
     const { studiedFrom: _, ...settled } = CARD.occasion;
     const { settledAt: __, ...unknown } = settled;

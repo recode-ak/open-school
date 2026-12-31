@@ -2,7 +2,7 @@
 
 # Мой отзыв адресату
 
-Вид: UC (`useCase`) · id: `open-school/peer-review/getMyReview` · открыт человеку
+Вид: UC (`useCase`) · id: `open-school/peer-review/getMyReview`
 
 Текст моего отзыва адресату в кампании, если он уже написан.
 
@@ -12,7 +12,6 @@
 
 - → Работает с агрегатом: [Отзыв](review.md)
 - ← Читает для агента: [Спросить агента](../agent/ask.md)
-- ← Читает UC: [Отзыв](../../openSchoolUi/peer-review/reviewInput.md)
 
 ## Свойства
 

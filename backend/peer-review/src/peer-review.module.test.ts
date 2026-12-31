@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'bun:test';
 import { CreateReviewUcDef } from '@o-scl/domain/peer-review';
 import {
+  OpenRoundUcDef,
+  QuestionnairesModuleDef,
+} from '@o-scl/domain/questionnaires/contract';
+import {
   GetStreamMembersUcDef,
   StreamModuleDef,
   StudentEvents,
@@ -11,7 +15,6 @@ import {
   AwaitingBus,
   expectOk,
   StubFacade,
-  TEST_NOW,
   testAppContext,
   testTrace,
   useTempDir,
@@ -21,6 +24,7 @@ import { reviewDeps } from './peer-review.fixture';
 import { createPeerReviewModule } from './peer-review.module';
 import { CAMPAIGN_ID, TEXT } from './review/review.fixture';
 import { campaign, IDS, T0 } from './review-campaign/review-campaign.fixture';
+import { delivered } from './round-mark/round-mark.fixture';
 
 // Smoke модуля (D-127): модуль собран на настоящих json-репозиториях во
 // временном каталоге и пишет на диск — одна команда через `dispatch`, одна
@@ -55,15 +59,19 @@ function makeModule(at = T0) {
         }),
       ),
   );
+  const polis = new StubFacade(QuestionnairesModuleDef).answer(
+    OpenRoundUcDef,
+    () => ok({ opened: true }),
+  );
   const module = createPeerReviewModule(
     reviewDeps({
       app: { ...app, bus },
-      facades: [streams],
+      facades: [streams, polis],
       campaigns: new ReviewCampaignJsonRepo(file('campaigns')),
       reviews: new ReviewJsonRepo(file('reviews')),
     }),
   );
-  return { module, bus };
+  return { module, bus, polis };
 }
 
 describe('createPeerReviewModule', () => {
@@ -96,31 +104,26 @@ describe('createPeerReviewModule', () => {
     expect(onDisk?.text).toBe(TEXT);
   });
 
-  it('subscribe: student.completed на шине — кампания записана на диск', async () => {
-    const { module, bus } = makeModule();
+  it('subscribe: student.completed на шине — круг открыт в polis', async () => {
+    const { module, bus, polis } = makeModule();
     const off = module.subscribe();
 
-    bus.publish({
-      ...StudentEvents.completed.make({
-        studentId: STUDENT,
-        userId: IDS.alice,
-        streamId: IDS.scope,
-        moduleId: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
-        outcome: 'advanced',
-      }),
-      eventId: crypto.randomUUID(),
-      occurredAt: TEST_NOW,
-      aggregateId: STUDENT,
-      cause: { kind: 'request', requestId: 'r-1' },
-      correlationId: 'c-1',
-    });
+    bus.publish(
+      delivered(
+        StudentEvents.completed.make({
+          studentId: STUDENT,
+          userId: IDS.alice,
+          streamId: IDS.scope,
+          moduleId: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+          outcome: 'advanced',
+        }),
+      ),
+    );
     await bus.delivered();
     off();
 
-    const onDisk = await new ReviewCampaignJsonRepo(
-      file('campaigns'),
-    ).findBySubject(IDS.scope, IDS.alice);
-    expect(onDisk?.mentorId).toBe(IDS.mentor);
-    expect(onDisk?.subjectOutcome).toBe('completed_passed');
+    expect(polis.received).toMatchObject([
+      { input: { refs: { streamId: IDS.scope, subjectId: IDS.alice } } },
+    ]);
   });
 });

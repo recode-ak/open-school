@@ -14,7 +14,7 @@ import {
   STREAM_1,
   STREAM_TITLE,
   SUBJECT,
-} from '../peer-review-campaigns.test-kit';
+} from '../peer-review-people.test-kit';
 import { CLOSES_AT, optionsOf, silent } from '../peer-review-rounds.test-kit';
 import {
   day,

@@ -1,4 +1,4 @@
-import { ReviewCardText } from '@o-scl/fe-peer-review-chat/public';
+import { ReviewAnswerText } from '@o-scl/fe-peer-review-chat/public';
 import { LocalZone } from '@o-scl/kernel';
 import { ProfileReviewsScreenDef } from '@o-scl/ui';
 import { ScreenPresenter, TextBuilder, ViewRows } from 'dmg-ui/chat-ui';
@@ -25,7 +25,7 @@ export const ProfileReviewsView = ScreenPresenter.of(ProfileReviewsScreenDef, {
 
     if (data.total > 1) text.text(` · ${data.index + 1}/${data.total}`);
     text.paragraph().bold('Отзывов:').text(` ${data.total}`);
-    new ReviewCardText(LocalZone.of(context.timeZone)).appendTo(
+    new ReviewAnswerText(LocalZone.of(context.timeZone)).appendTo(
       text,
       data.review,
     );

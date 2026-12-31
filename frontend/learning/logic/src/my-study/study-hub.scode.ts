@@ -16,7 +16,7 @@ import {
   PauseTermScreenDef,
   type ProgramSessionData,
   type ProgramStepProgressData,
-  ReviewHubScreenDef,
+  ReviewRoundsScreenDef,
   StreamCardScreenDef,
   StreamCatalogScreenDef,
   StreamProgramScreenDef,
@@ -115,7 +115,7 @@ export class StudyHubScreenCode extends ScreenCode<Hub, LearningSubject> {
           streamId: StudyHubScreenCode.recordAt(data).streamId,
         }),
     },
-    writeReviews: { done: () => ReviewHubScreenDef.at({ page: 0 }) },
+    writeReviews: { done: () => ReviewRoundsScreenDef.at({ page: 0 }) },
     toAll: { done: () => StudyHubScreenDef.at({ all: true }) },
     toStreams: { done: () => StreamCatalogScreenDef.at({}) },
     open: {

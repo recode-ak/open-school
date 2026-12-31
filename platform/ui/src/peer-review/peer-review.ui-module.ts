@@ -1,18 +1,17 @@
 import { UiModuleDef } from 'dmg-ui';
 import { ReadScopeReviewsStoryDef } from './read-scope-reviews/read-scope-reviews.story';
-import { ReviewReceivedNotificationDef } from './read-scope-reviews/review-received.notification';
-import { ReviewRewrittenNotificationDef } from './read-scope-reviews/review-rewritten.notification';
 import { ScopeReviewsScreenDef } from './read-scope-reviews/scope-reviews.screen';
-import { ReviewCampaignScreenDef } from './shared/review-campaign.screen';
 import { ReviewGuideScreenDef } from './shared/review-guide.screen';
-import { ReviewInputScreenDef } from './shared/review-input.screen';
-import { ReviewWindowClosedNotificationDef } from './shared/review-window-closed.notification';
-import { SubjectReviewsTaskPlugDef } from './write-fate-reviews/subject-reviews-task.plug';
-import { WriteFateReviewsStoryDef } from './write-fate-reviews/write-fate-reviews.story';
-import { MentorReviewTaskPlugDef } from './write-mentee-review/mentor-review-task.plug';
-import { WriteMenteeReviewStoryDef } from './write-mentee-review/write-mentee-review.story';
-import { ReviewHubScreenDef } from './write-reviews/review-hub.screen';
-import { WriteReviewsStoryDef } from './write-reviews/write-reviews.story';
+import { ReviewRoundScreenDef } from './shared/review-round.screen';
+import { ReviewWordsScreenDef } from './shared/review-words.screen';
+import { ReviewsToldNotificationDef } from './shared/reviews-told.notification';
+import { RoundLastDayNotificationDef } from './shared/round-last-day.notification';
+import { RoundMissedNotificationDef } from './shared/round-missed.notification';
+import { RoundEndedTaskPlugDef } from './write-round/round-ended-task.plug';
+import { RoundLeftTaskPlugDef } from './write-round/round-left-task.plug';
+import { WriteRoundStoryDef } from './write-round/write-round.story';
+import { ReviewRoundsScreenDef } from './write-round-reviews/review-rounds.screen';
+import { WriteRoundReviewsStoryDef } from './write-round-reviews/write-round-reviews.story';
 // gen:imports
 
 /** UI-модуль `peer-review`: его экраны, сторис и уведомления. */
@@ -22,29 +21,28 @@ export const PeerReviewUiModuleDef = UiModuleDef.define({
   description:
     'Отзывы студентов и менторов: написание и чтение отзывов, задачи отзывов в «На мне».',
   screens: [
-    ReviewHubScreenDef,
-    ReviewCampaignScreenDef,
-    ReviewInputScreenDef,
+    ReviewRoundsScreenDef,
+    ReviewRoundScreenDef,
+    ReviewWordsScreenDef,
     ReviewGuideScreenDef,
     ScopeReviewsScreenDef,
     // gen:screens
   ],
   stories: [
-    WriteReviewsStoryDef,
+    WriteRoundReviewsStoryDef,
     ReadScopeReviewsStoryDef,
-    WriteMenteeReviewStoryDef,
-    WriteFateReviewsStoryDef,
+    WriteRoundStoryDef,
     // gen:stories
   ],
   notifications: [
-    ReviewReceivedNotificationDef,
-    ReviewRewrittenNotificationDef,
-    ReviewWindowClosedNotificationDef,
+    ReviewsToldNotificationDef,
+    RoundLastDayNotificationDef,
+    RoundMissedNotificationDef,
     // gen:notifications
   ],
   plugs: [
-    MentorReviewTaskPlugDef,
-    SubjectReviewsTaskPlugDef,
+    RoundEndedTaskPlugDef,
+    RoundLeftTaskPlugDef,
     // gen:plugs
   ],
 });

@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { SUBJECT } from '../peer-review-campaigns.test-kit';
+import { SUBJECT } from '../peer-review-people.test-kit';
 import { RoundsWorld } from '../peer-review-rounds.test-kit';
 import { ReviewAnswer } from './review-answer';
 import { day, past, roundOf } from './review-past.test-kit';

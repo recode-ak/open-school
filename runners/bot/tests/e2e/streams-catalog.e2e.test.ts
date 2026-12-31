@@ -4,6 +4,7 @@ import type {
   SchoolPerson,
   SchoolWorld,
 } from '../helpers/open-school-world.types';
+import { ReviewRounds } from '../helpers/review-rounds';
 
 // Каталог и карточка потоков в беседе. Пути: гость — школа → потоки →
 // карточка → отзывы → «К потоку» → «Назад» до каталога (П); `/link` на
@@ -15,8 +16,15 @@ import type {
 const STREAM_TITLE = 'JS Core — Поток 2';
 const STREAM_ROW = `🔵 ${STREAM_TITLE}`;
 const ENROLLING_ROW = '🟡 JS Core — Поток 1';
-/** Отзыв фикстур по потоку: автор Андрей, адресат ментор. */
-const FIXTURE_REVIEW = 'Ментор давал понятную обратную связь по коду';
+/** Круг Олега: он закончил поток, отзывы записаны, «Готово» не нажато. */
+const OLEG_ROUND = {
+  scopeId: 'e1e1e1e1-e1e1-e1e1-e1e1-e1e1e1e1e1e1',
+  subjectId: '88888888-8888-4888-8888-888888888888',
+  fateKind: 'completed',
+} as const;
+const MENTOR_ID = '44444444-4444-4444-4444-444444444444';
+/** Первый отзыв мира по потоку: автор ментор, адресат Олег. */
+const FIXTURE_REVIEW = 'Студент дисциплинированно шёл по программе';
 const LINK_PREFIX = 'start=';
 
 /** Подписи кнопок последнего сообщения человека. */
@@ -37,7 +45,9 @@ describe('E2E: каталог и карточка потоков', () => {
   let guest: SchoolPerson;
 
   beforeEach(async () => {
-    world = await OpenSchoolWorld.create('streams-catalog-e2e');
+    world = await OpenSchoolWorld.create('streams-catalog-e2e', {
+      rounds: true,
+    });
     guest = world.person('guest');
     await guest.say('/start');
     await guest.press('🏫 Школа');
@@ -48,6 +58,13 @@ describe('E2E: каталог и карточка потоков', () => {
   });
 
   test('сквозной: школа → потоки → карточка → отзывы → «К потоку» → «Назад» — каталог', async () => {
+    const { app } = world.core;
+    const { subjectId } = OLEG_ROUND;
+    const rounds = new ReviewRounds(app);
+    await rounds.finish(MENTOR_ID, ReviewRounds.askedId(OLEG_ROUND, 'mentor'));
+    await rounds.finish(subjectId, ReviewRounds.askedId(OLEG_ROUND, 'student'));
+    await world.settled();
+
     await guest.press('📚 Потоки');
     expect(labelsOfLast(guest)).toContain(ENROLLING_ROW);
     expect(labelsOfLast(guest)).toContain(STREAM_ROW);
@@ -79,7 +96,7 @@ describe('E2E: каталог и карточка потоков', () => {
     await candidate.say(`/start ${code}`);
 
     expect(candidate.last().text).toContain(STREAM_TITLE);
-    expect(labelsOfLast(candidate)).toContain('💬 Отзывы');
+    expect(labelsOfLast(candidate)).toContain('👥 Студенты');
   });
 });
 

@@ -2,6 +2,7 @@ import {
   type ExpiryHours,
   type FateKey,
   PeerReviewModuleDef,
+  type ReviewRoundRole,
 } from '@o-scl/domain/peer-review';
 import type { TaskTurns } from '@o-scl/domain/projects/contract';
 import type { Identified, Timestamp } from 'dmg-core';
@@ -12,18 +13,17 @@ import { GetMyReviewUc } from './review/uc/get-my-review.uc';
 import { ListReviewsAboutUc } from './review/uc/list-reviews-about.uc';
 import { ListScopeFactsUc } from './review/uc/list-scope-facts.uc';
 import { ListScopeReviewsUc } from './review/uc/list-scope-reviews.uc';
-import { CloseLeftCampaignEr } from './review-campaign/er/close-left-campaign.er';
-import { CreateStudentCampaignEr } from './review-campaign/er/create-student-campaign.er';
-import { OpenMissedWindowsJob } from './review-campaign/job/open-missed-windows.job';
-import { SyncReviewTasksJob } from './review-campaign/job/sync-review-tasks.job';
 import type { ReviewCampaignRepo } from './review-campaign/review-campaign.repo';
 import { GetCampaignRecipientsUc } from './review-campaign/uc/get-campaign-recipients.uc';
 import { GetMyCampaignsUc } from './review-campaign/uc/get-my-campaigns.uc';
 import { GetReviewOccasionsUc } from './review-campaign/uc/get-review-occasions.uc';
 import { GetWindowMissUc } from './review-campaign/uc/get-window-miss.uc';
 import { ListWindowMissersUc } from './review-campaign/uc/list-window-missers.uc';
+import { CloseLeftRoundEr } from './round-mark/er/close-left-round.er';
+import { OpenReviewRoundEr } from './round-mark/er/open-review-round.er';
 import { TellRoundEr } from './round-mark/er/tell-round.er';
 import { CloseReturnedRoundsJob } from './round-mark/job/close-returned-rounds.job';
+import { OpenMissedRoundsJob } from './round-mark/job/open-missed-rounds.job';
 import { RemindLastDayJob } from './round-mark/job/remind-last-day.job';
 import { TellNightRoundsJob } from './round-mark/job/tell-night-rounds.job';
 import type { RoundMarkRepo } from './round-mark/round-mark.repo';
@@ -43,10 +43,13 @@ export type PeerReviewDeps = ModuleDeps & {
   readonly roundMarks: RoundMarkRepo;
   /** Очередь `tasks`: от записи дела в polis до своей записи. */
   readonly taskTurns: TaskTurns;
-  /** Полис потока: в нём лежат дела его окон. */
+  /** Полис потока: в нём открывают круги о его студентах. */
   polisOf(streamId: string): string;
-  /** id окна — всегда тот же у ключа: повтор узнаёт в polis своё дело. */
-  windowId(key: FateKey): string;
+  /** id круга и строк спрошенных — всегда те же у ключа: повтор узнаёт в polis свой круг. */
+  roundIdsOf(key: FateKey): {
+    readonly roundId: string;
+    askedId(role: ReviewRoundRole): string;
+  };
   /** Дневные часы школы: ночью людям об отзывах не пишут. */
   readonly expiryHours: ExpiryHours;
   /**
@@ -77,14 +80,13 @@ export const peerReviewMap = {
     // gen:defs:useCases
   },
   reactions: {
-    createStudentCampaign: CreateStudentCampaignEr,
-    closeLeftCampaign: CloseLeftCampaignEr,
+    openReviewRound: OpenReviewRoundEr,
+    closeLeftRound: CloseLeftRoundEr,
     tellRound: TellRoundEr,
     // gen:defs:reactions
   },
   jobs: {
-    openMissedWindows: OpenMissedWindowsJob,
-    syncReviewTasks: SyncReviewTasksJob,
+    openMissedRounds: OpenMissedRoundsJob,
     tellNightRounds: TellNightRoundsJob,
     remindLastDay: RemindLastDayJob,
     closeReturnedRounds: CloseReturnedRoundsJob,

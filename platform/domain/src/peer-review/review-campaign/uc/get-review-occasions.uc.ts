@@ -19,7 +19,6 @@ export const GetReviewOccasionsUcDef = UseCaseDef.define({
   type: 'query',
   aggregate: ReviewCampaignArDef,
   callers: ['user'],
-  visible: true,
   policy: allowAll,
   input: v.object({
     campaignIds: v.pipe(

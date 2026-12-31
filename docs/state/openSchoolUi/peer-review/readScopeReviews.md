@@ -11,8 +11,7 @@
 ## Вход
 
 - Старт: [💬 Отзывы потока](scopeReviews.md)
-- Уведомление [Новый отзыв](reviewReceived.md), событие [Отзыв записан впервые](../../open-school/peer-review/events.md#review/created) → [💬 Отзывы потока](scopeReviews.md)
-- Уведомление [Отзыв переписан](reviewRewritten.md), событие [Текст отзыва заменён](../../open-school/peer-review/events.md#review/rewritten) → [💬 Отзывы потока](scopeReviews.md)
+- Уведомление [Новый отзыв](reviewReceived.md), событие [О человеке сказали в круге отзывов](../../open-school/peer-review/events.md#round-mark/told) → [💬 Отзывы потока](scopeReviews.md)
 - Действие [💬 Отзывы](../streams/streamCard.md#reviews) на экране [Карточка потока](../streams/streamCard.md) → [💬 Отзывы потока](scopeReviews.md)
 
 ## Переходы

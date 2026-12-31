@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 import { TEST_SCHOOL } from '@o-scl/assembly';
-import { PEER_REVIEW_TASK_KINDS } from '@o-scl/domain/peer-review/contract';
+import { REVIEW_ROUND_TASK_KINDS } from '@o-scl/domain/peer-review/contract';
 import {
   EditStreamUcDef,
   GetStreamUcDef,
@@ -76,11 +76,11 @@ const LAPSED = 'Ты перестал учиться в потоке «JS Core �
 const RECORDED =
   'Записали «перестал учиться»: Андрей, поток «JS Core — Поток 2».';
 const RECORDED_ANY = 'Записали «перестал учиться»';
-/** «Новая задача» окна отзывов «ушёл»: ментору — отзыв о подопечном, Андрею — отзыв ментору. */
+/** «Новая задача» окна отзывов «ушёл»: ментору — отзыв о студенте, Андрею — отзыв ментору. */
 const MENTOR_REVIEW_CASE =
-  '📋 Новая задача: отзыв о подопечном — Андрей, окно закроется через 3 дн.';
+  '📋 Новая задача: отзыв о студенте — Андрей, окно закроется: ';
 const ANDREY_REVIEW_CASE =
-  '📋 Новая задача: учёба в потоке «JS Core — Поток 2» закончилась — напиши отзыв ментору, окно закроется через 3 дн.';
+  '📋 Новая задача: учёба в потоке «JS Core — Поток 2» закончилась — напиши отзыв ментору, окно закроется: ';
 const TO_TASK = '▶️ К задаче';
 /** Шапка прежнего приглашения окна отзывов: его больше нет. */
 const OLD_LEFT_INVITE = 'Отзывы по потоку';
@@ -381,15 +381,11 @@ describe('срок без занятий: цепочка до записи «п�
 
     // Задачи простоя закрыты; окно «ушёл» открыло обоим по задаче отзыва (Т3 Ф6)
     // — виды задач в домене, тексты карточек — у вкладов отзывов.
-    const { mentorReview, subjectReviews } = PEER_REVIEW_TASK_KINDS;
+    const { left } = REVIEW_ROUND_TASK_KINDS;
     // Андрей был последним учащимся потока, но «поток можно завершить» ждёт
     // этих отзывов.
-    expect(await openTaskKinds(world.core.app, ANDREY_TG)).toEqual([
-      subjectReviews,
-    ]);
-    expect(await openTaskKinds(world.core.app, MENTOR_TG)).toEqual([
-      mentorReview,
-    ]);
+    expect(await openTaskKinds(world.core.app, ANDREY_TG)).toEqual([left]);
+    expect(await openTaskKinds(world.core.app, MENTOR_TG)).toEqual([left]);
 
     // Карточки задач отзывов говорят «перестал учиться», а не «покинул».
     await tapOn(mentor(), mentorCase[0] as BotChatLine, TO_TASK);

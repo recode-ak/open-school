@@ -11,7 +11,7 @@
 ## Связи
 
 - → Работает с агрегатом: [Студент](student.md)
-- ← Вызывает UC: [Открыть пропущенные окна отзывов](../peer-review/index.md#openMissedWindows)
+- ← Вызывает UC: [Открыть пропущенные круги отзывов](../peer-review/index.md#openMissedRounds)
 
 ## Свойства
 
