@@ -10,7 +10,7 @@
 
 ## Связи
 
-- → Перехватывает ошибку: `dmg-core/SERVICE_UNAVAILABLE`, [Об этом не спрашивали](../../open-school/questionnaires/errors.md#answer/ANSWER_NOT_ASKED) (внешний модуль), [Ответ не закончен](../../open-school/questionnaires/errors.md#answer/ANSWER_NOT_FINISHED) (внешний модуль)
+- → Перехватывает ошибку: `dmg-core/SERVICE_UNAVAILABLE`, [Об этом не спрашивали](../../open-school/questionnaires/errors.md#answer/ANSWER_NOT_ASKED) (внешний модуль), [Ответ не закончен](../../open-school/questionnaires/errors.md#answer/ANSWER_NOT_FINISHED) (внешний модуль), [Слишком много слов](../../open-school/questionnaires/errors.md#answer/ANSWER_TOO_LONG) (внешний модуль)
 - → Читает UC: [Мой ответ в круге](../../open-school/questionnaires/getMyAnswer.md) (внешний модуль), [Круг целиком](../../open-school/questionnaires/getRound.md) (внешний модуль), [Поток](../../open-school/stream/getStream.md), [Люди по списку uuid](../../open-school/user/getUsersByIds.md) (внешний модуль)
 - ← Включает: [Отзывы после потока](writeFateReviews.md), [Отзывы](writeReviews.md)
 - ← Ведёт на экран: [✏️ Исправить](reviewCampaign.md#revise), [✍️ Написать](reviewCampaign.md#rewrite)
@@ -54,5 +54,5 @@
 ### `notes`
 
 ```json
-[{"name":"revised","label":"Готово: новый текст отзыва записан.","description":"Новый текст стоит, прежний виден рядом."},{"name":"notRevised","label":"Не знаем, записан ли отзыв: часть школы не отвечает. Сохрани текст и проверь через пару минут.","description":"polis не ответил: текст остался у человека."}]
+[{"name":"revised","label":"Готово: новый текст отзыва записан.","description":"Новый текст стоит, прежний виден рядом."},{"name":"notRevised","label":"Не знаем, записан ли отзыв: часть школы не отвечает. Сохрани текст и проверь через пару минут.","description":"polis не ответил: текст остался у человека."},{"name":"full","label":"Больше исправить нельзя: прежних текстов слишком много. Снять отзыв можно.","description":"Ответ с прежними текстами вырос до предела polis."}]
 ```

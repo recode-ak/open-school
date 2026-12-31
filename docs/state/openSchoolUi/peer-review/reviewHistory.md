@@ -4,7 +4,7 @@
 
 Вид: Экран (`screen`) · id: `openSchoolUi/peer-review/reviewHistory`
 
-Что в отзыве и в своём слове рядом с ним было раньше, по одному тексту на странице: чьё, до какого дня и что с ним стало. Видно всем, когда окно отзывов закрыто.
+Что в отзыве и в своём слове рядом с ним было раньше, по одному тексту на странице: чьё, до какого дня и что с ним стало; первым — то, что стоит сейчас, если на карточке ему могло не хватить места. Видно всем, когда окно отзывов закрыто.
 
 Код: `platform/ui/src/peer-review/read-review-history/review-history.screen.ts`, `frontend/peer-review/logic/src/read-review-history/review-history.scode.ts`, `frontend/peer-review/chat/src/read-review-history/review-history.view.ts`
 
@@ -32,7 +32,7 @@
 ## Свойства
 
 - `hint`: Посмотри, что было написано до правки
-- `examples`: revised, erased, ownWord, none, open, missing, longest
+- `examples`: revised, erased, ownWord, whole, none, open, missing, longest
 
 ### `params`
 

@@ -10,7 +10,7 @@
 
 - → Отказывает ошибкой: [Круга нет](errors.md#round/ROUND_NOT_FOUND) (внешний модуль), [Своего слова нет](errors.md#round/ROUND_NO_OWN_WORD) (внешний модуль)
 - → Работает с агрегатом: [Круг](round.md) (внешний модуль)
-- ← Вызывает UC: [🚫 Снять](../../openSchoolUi/peer-review/reviewOwnWord.md#erase)
+- ← Вызывает UC: [Дописать своё к отзывам](../peer-review/sayOwnReviewWord.md)
 
 ## Свойства
 

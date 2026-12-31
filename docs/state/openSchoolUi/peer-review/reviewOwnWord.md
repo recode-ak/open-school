@@ -10,7 +10,7 @@
 
 ## Связи
 
-- → Перехватывает ошибку: `dmg-core/SERVICE_UNAVAILABLE`, [О тебе здесь не говорили](../../open-school/questionnaires/errors.md#round/ROUND_NOTHING_ABOUT_YOU) (внешний модуль), [Круга нет](../../open-school/questionnaires/errors.md#round/ROUND_NOT_FOUND) (внешний модуль), [Своего слова нет](../../open-school/questionnaires/errors.md#round/ROUND_NO_OWN_WORD) (внешний модуль), [Круг ещё идёт](../../open-school/questionnaires/errors.md#round/ROUND_STILL_OPEN) (внешний модуль)
+- → Перехватывает ошибку: `dmg-core/SERVICE_UNAVAILABLE`, [Слишком много слов](../../open-school/questionnaires/errors.md#answer/ANSWER_TOO_LONG) (внешний модуль), [О тебе здесь не говорили](../../open-school/questionnaires/errors.md#round/ROUND_NOTHING_ABOUT_YOU) (внешний модуль), [Круга нет](../../open-school/questionnaires/errors.md#round/ROUND_NOT_FOUND) (внешний модуль), [Своего слова нет](../../open-school/questionnaires/errors.md#round/ROUND_NO_OWN_WORD) (внешний модуль), [Круг ещё идёт](../../open-school/questionnaires/errors.md#round/ROUND_STILL_OPEN) (внешний модуль)
 - → Читает UC: [Круг целиком](../../open-school/questionnaires/getRound.md) (внешний модуль), [Поток](../../open-school/stream/getStream.md)
 - ← Включает: [Своё слово рядом с отзывами](sayOwnReviewWord.md)
 - ← Ведёт на экран: [✍️ Дописать своё](scopeReviews.md#ownWord), [✍️ Дописать своё](../profile/profileReviews.md#ownWord), [✍️ Дописать своё](../school/schoolReviews.md#ownWord)
@@ -25,7 +25,7 @@
 
 | Узел | Описание | Свойства | Связи |
 |---|---|---|---|
-| <a id="erase"></a>🚫 Снять `openSchoolUi/peer-review/reviewOwnWord/erase` | Снимает своё слово после подтверждения; прежний текст остаётся виден, написать заново можно. | hint: Снять своё слово: прежний текст останется виден; confirm: Твоё слово будет отмечено как снятое. Прежний текст останется виден всем.; confirmDescription: Написать заново можно в любой день. | → Вызывает UC: [Стереть своё слово](../../open-school/questionnaires/eraseOwnWord.md) (внешний модуль) |
+| <a id="erase"></a>🚫 Снять `openSchoolUi/peer-review/reviewOwnWord/erase` | Снимает своё слово после подтверждения; прежний текст остаётся виден, написать заново можно. | hint: Снять своё слово: прежний текст останется виден; confirm: Твоё слово будет отмечено как снятое. Прежний текст останется виден всем.; confirmDescription: Написать заново можно в любой день. | → Вызывает UC: [Дописать своё к отзывам](../../open-school/peer-review/sayOwnReviewWord.md) |
 | <a id="toReviews"></a>💬 К отзывам `openSchoolUi/peer-review/reviewOwnWord/toReviews` | Отзывы того же потока. | hint: Вернуться к отзывам потока | → Ведёт на экран: [💬 Отзывы потока](scopeReviews.md) |
 | <a id="write"></a>✍️ Дописать `openSchoolUi/peer-review/reviewOwnWord/write` | Ставит своё слово рядом с отзывами; повтор сменяет его. | hint: Просто отправь текст сообщением; input: { text: string } | → Вызывает UC: [Дописать своё к отзывам](../../open-school/peer-review/sayOwnReviewWord.md) |
 
@@ -56,5 +56,5 @@
 ### `notes`
 
 ```json
-[{"name":"said","label":"Готово: твоё слово стоит рядом с отзывами.","description":"Слово записано, его видят все."},{"name":"erased","label":"Твоё слово снято, прежний текст остался виден.","description":"Слово отмечено снятым."},{"name":"notSaid","label":"Не записано: часть школы не отвечает. Сохрани текст и отправь его ещё раз через пару минут.","description":"polis не ответил: текст остался только у человека."},{"name":"refused","label":"Не записано: в этом окне дописать своё сейчас нельзя. Сохрани текст, если он ещё нужен.","description":"polis отказал: окно открыто или о человеке не сказано."},{"name":"notErased","label":"Не знаем, снято ли: часть школы не отвечает. Проверь через пару минут.","description":"polis не ответил на снятие."}]
+[{"name":"said","label":"Готово: твоё слово стоит рядом с отзывами.","description":"Слово записано, его видят все."},{"name":"erased","label":"Твоё слово снято, прежний текст остался виден.","description":"Слово отмечено снятым."},{"name":"notSaid","label":"Не знаем, записано ли: часть школы не отвечает. Сохрани текст и проверь через пару минут.","description":"polis не ответил: текст остался только у человека."},{"name":"full","label":"Больше исправить нельзя: прежних текстов слишком много. Снять своё слово можно.","description":"Своё слово с прежними текстами выросло до предела polis."},{"name":"refused","label":"Не записано: в этом окне дописать своё сейчас нельзя. Сохрани текст, если он ещё нужен.","description":"polis отказал: окно открыто или о человеке не сказано."},{"name":"notErased","label":"Не знаем, снято ли: часть школы не отвечает. Проверь через пару минут.","description":"polis не ответил на снятие."}]
 ```
