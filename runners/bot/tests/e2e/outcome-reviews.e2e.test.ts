@@ -352,10 +352,15 @@ describe('отзывы задачами после итога (мир бота)'
     await toCase(mentor(), line);
     const card = mentor().last();
     const cases = linesWith(mentor(), NEW_CASE).length;
+    const said = [mentor(), andrey()].map((it) => it.lines().length);
 
     await passTerm(world);
 
     expect(await statesOf(world, ended)).toEqual(['expired', 'expired']);
+    // Об одном окне — одно: второе ментору говорит уже о потоке
+    expect(
+      [mentor(), andrey()].map((it, i) => it.lines().length - (said[i] ?? 0)),
+    ).toEqual([2, 1]);
     for (const person of [mentor(), andrey()]) {
       expect(linesWith(person, WINDOW_MISSED)).toHaveLength(1);
       await person.say('/tasks');

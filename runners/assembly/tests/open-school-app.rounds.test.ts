@@ -6,10 +6,11 @@ import {
   setDefaultTimeout,
   test,
 } from 'bun:test';
-import { mkdir, readdir, readFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { RoundOpening } from '@o-scl/be-peer-review';
 import { DerivedPolisIds } from '@o-scl/be-stream';
+import { OpenSchoolAppDef } from '@o-scl/domain';
 import { openSchoolSubject } from '@o-scl/domain/member/testing';
 import {
   CloseReturnedRoundsJobDef,
@@ -78,6 +79,7 @@ import {
   TEST_SCHOOL,
   usersSource,
 } from '../src';
+import { OLD_ROUND_FILES } from '../src/data-layout';
 import { PolisFeed, TASK_SYNCS } from '../src/polis-feed';
 import { ReviewRoundIds } from '../src/review-round-ids';
 import { SilentLogger } from '../src/testing/silent-logger';
@@ -545,6 +547,11 @@ const ABOUT_ALL = [
 let tmp: TempDir;
 let world: World;
 
+const put = async (file: string, text: string) => {
+  await mkdir(join(tmp.path, file, '..'), { recursive: true });
+  await Bun.write(join(tmp.path, file), text);
+};
+
 const prepare = (
   hasService: boolean,
   how?: { readonly isStarted: boolean },
@@ -552,8 +559,7 @@ const prepare = (
   beforeEach(async () => {
     tmp = TempDir.create('open-school-app-rounds-');
     for (const [file, rows] of Object.entries(FILES)) {
-      await mkdir(join(tmp.path, file, '..'), { recursive: true });
-      await Bun.write(join(tmp.path, file), JSON.stringify(rows));
+      await put(file, JSON.stringify(rows));
     }
     world = await World.open(tmp.path, hasService, how);
   });
@@ -1002,5 +1008,89 @@ describe('OpenSchoolApp: круг отзывов в мире без сервис
     expect(expectOk(await world.round())).toMatchObject({ roundId: ROUND });
     expect(await world.tasks()).toEqual(BOTH_TASKS);
     expect(await readdir(tmp.path)).not.toContain('peer-review');
+  });
+});
+
+describe('OpenSchoolApp: прежние файлы отзывов и анкет', () => {
+  prepare(false);
+
+  // Отступы не те, что пишет школа: перезапись видна и без новых строк
+  const old = (rows: readonly object[]) => JSON.stringify(rows, null, 7);
+  const WINDOW = testUuid('прежнее окно');
+  const OLD_TEXT = 'Прежний отзыв: объяснял терпеливо и с примерами.';
+  const OLD_FILES = {
+    // Окно той же судьбы и ещё открыто: прежняя школа дописывала бы в него
+    [OLD_ROUND_FILES.windows]: old([
+      {
+        ...{ uuid: WINDOW, context: 'stream_fate' },
+        ...{ scopeId: STREAM, subjectId: LEARNER, participants: [MATE] },
+        ...{ createdAt: T0, expiresAt: T0 + 30 * 86_400_000 },
+        payload: { subjectOutcome: 'completed_passed', mentorId: MENTOR },
+      },
+    ]),
+    [OLD_ROUND_FILES.reviews]: old([
+      {
+        ...{ uuid: testUuid('прежний отзыв'), campaignId: WINDOW },
+        ...{ scopeId: STREAM, authorId: MENTOR, recipientId: LEARNER },
+        ...{ direction: 'mentor_student', text: OLD_TEXT, createdAt: T0 },
+      },
+    ]),
+    [OLD_ROUND_FILES.questionnaires]: old([
+      { uuid: testUuid('прежняя анкета'), userId: LEARNER },
+    ]),
+  };
+  /** Текст и сам файл: запись заменяет его новым, даже тем же текстом. */
+  const lying = () =>
+    Promise.all(
+      Object.keys(OLD_FILES).map(async (file) => {
+        const path = join(tmp.path, file);
+        const { ino, mtimeMs } = await stat(path);
+        return { file, text: await readFile(path, 'utf8'), ino, mtimeMs };
+      }),
+    );
+
+  test('школа стартует, ведёт круг, гоняет все задания и останавливается — файлы те же побайтно', async () => {
+    await world.stop();
+    for (const [file, text] of Object.entries(OLD_FILES)) await put(file, text);
+    const before = await lying();
+    world = await World.open(tmp.path, false);
+
+    expectOk(
+      await world.ask(
+        StreamModuleDef,
+        CompleteStudentUcDef.command({
+          ...{ streamId: STREAM, studentId: LEARNER_ROW, outcome: 'advanced' },
+        }),
+        MENTOR,
+      ),
+    );
+    await world.settled();
+    await world.answerAll();
+    await world.settled();
+    expect(world.told).toHaveLength(ABOUT_ALL.length);
+
+    const jobs = OpenSchoolAppDef.modules.flatMap((module) =>
+      module.jobs.map((job) => [job, module] as const),
+    );
+    expect(jobs.length).toBeGreaterThan(10);
+    for (const [job, module] of jobs) await world.run(job, module);
+
+    const read = expectOk(
+      await world.ask(
+        PeerReviewModuleDef,
+        ListPersonReviewsUcDef.command({ userId: LEARNER }),
+        MATE,
+      ),
+    );
+    expect(JSON.stringify(read)).toContain(WORD);
+    expect(JSON.stringify(read)).not.toContain(OLD_TEXT);
+
+    await world.stop();
+    expect(await lying()).toEqual(before);
+    expect((await readdir(join(tmp.path, 'peer-review'))).toSorted()).toEqual([
+      'campaigns.json',
+      'reviews.json',
+      'round-marks.json',
+    ]);
   });
 });

@@ -8,6 +8,8 @@
 
 **Начало — после коммита 5 фазы 4а.** До кода перечитать разделы 4 и 5 по дереву: часть списка мог снять он. **На прод 4б без фазы 6 не идёт:** прежние отзывы читать больше нечем.
 
+**Перенос (координатор, 2026-12-31).** Разделы 5 и 6 и коммиты 3–5 раздела 9 — не в этом выпуске, а отдельной веткой после дня 2 (D-DEBT-82). В выпуске прежние модули лежат в коде мёртвыми: файлов не пишет никто, операций и события `expired` не зовёт и не слушает никто. Держат `open-school-app.rounds.test.ts` («прежние файлы отзывов и анкет») и `open-school-ui.set.old-reviews.test.ts`; при удалении первый остаётся, второй уходит вместе с модулями.
+
 ## 2. Границы
 
 **Наше:** `platform/domain/src/{peer-review,task,open-school.agent.ts}`, `backend/{peer-review,task}`, `runners/{assembly,bot}`, остатки прежних отзывов в `frontend` и `platform/ui`, листы.
@@ -98,7 +100,7 @@ polis отвечает дольше 5 с → транспорт молчит е�
 
 Коммит 5 уже перевёл агента — остаётся эта таблица как проверка.
 
-## 5. Удаление `review` и `review-campaign`
+## 5. Удаление `review` и `review-campaign` — перенесено, D-DEBT-82
 
 ### Сначала переселить
 
@@ -143,7 +145,7 @@ polis отвечает дольше 5 с → транспорт молчит е�
 
 **Приёмка:** `git grep -nE "CreateReview|ReviewCampaign" -- platform backend frontend runners` — пусто. Дополнительно: `git grep -nE "PEER_REVIEW_TASK_KINDS|campaign-fields"` там же — пусто. Адрес экрана `reviewCampaign{campaignId}` остаётся (4а, раздел 4): поиск с заглавной `R` его не ловит, но в именах кода может — такие имена переименовать, адрес — нет.
 
-## 6. `TaskMarkEvents.expired`
+## 6. `TaskMarkEvents.expired` — перенесено, D-DEBT-82
 
 Подписчик один — `review-window-closed.notification.ts`; 4а переводит его на `RoundMarkEvents.missed`. Проверить поиском, затем снять: событие, `TaskMarkAr.expire`, реакцию `tellExpiredTask` (домен и `backend/task`), строки в обоих `task.module.ts` и `task/index.ts`, тесты, проверки в `open-school-app.student.test.ts` и `open-school-bot-task-cards.test.ts`, строку в `platform/domain/docs/task.md`.
 
@@ -176,5 +178,7 @@ polis отвечает дольше 5 с → транспорт молчит е�
 3. Переселение живого — только переезд и импорты.
 4. Удаление `review`, `review-campaign`, репозиториев, миров, строк `DATA_FILES`.
 5. `TaskMarkEvents.expired`, листы, `docs:gen`, раздел «Сдача».
+
+Коммиты 3–5 перенесены отдельной веткой после дня 2; листы и «Сдача» выпуска — у фазы 4а.
 
 Коммиты 1 и 2 независимы; 4 — после 2 и 3. Каждый — зелёный по своим пакетам; полный гейт — на последнем.

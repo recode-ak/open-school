@@ -246,9 +246,10 @@
 - **Критерий снятия:** постоянный отказ не пишет в журнал каждые 10 минут, старая отметка исчезает из файла, а неисполненная просьба стереть остаётся — тестами
 
 ### D-DEBT-82: уборка после переноса отзывов и анкет в polis
-- **Суть:** перенос разовый, а его скрипт, команда репетиции, запрет запуска, гейт отката, гайд и три прежних файла остались.
+- **Суть:** перенос разовый, а его скрипт, команда репетиции, запрет запуска, гейт отката, гайд и три прежних файла остались. Лежит и мёртвый код прежних отзывов.
 - **Причина:** они держат возврат на `v0.43.1`: та версия ведёт отзывы и анкеты своими файлами. Имя `rounds-moved` в `runners` ищет и гейт прежнего `deploy.sh`: без него он отказал бы обычной выкатке.
 - **Код:**
+  - прежние отзывы — отдельной веткой после дня 2, не дожидаясь остального: удалить `review` и `review-campaign` в `platform/domain/src/peer-review` и `backend/peer-review/src`, их репозитории и строки в `DATA_FILES`, `open-school-ui.set.old-reviews.test.ts`; живое из них (`ExpiryHours`, `StudentFateDqs`, `MissedWindowsDqs`, пределы текста, исходы студента) сначала переселить в `round/`; снять `TaskMarkEvents.expired` и `tellExpiredTask`, поле `expiredAt` пока оставив. Порядок — [бриф 4б](../../../work/works/2026-12-30-ankety/briefs/4b-uborka-i-sverka.md), разделы 5 и 6;
   - `scripts/rounds-move.ts`, `scripts/rounds-move/`, `scripts/rounds-move-*.test.ts`, `scripts/rounds-move.test.ts`; `scripts/rehearsal.ts`, `scripts/rehearsal/`, `scripts/school-tasks.ts`, если их не взял следующий выпуск;
   - `RoundsMovedMark`, запрет в `runners/assembly/src/infra/data-dir-guard.ts` и случаи в тестах; имена прежних файлов и отметки в `runners/assembly/src/data-layout.ts`; экспорт из `@o-scl/assembly` и контрактов `wish` и `peer-review`, который нужен только скрипту;
   - порт `roundsMovedAt` модуля отзывов, его строка в `runners/assembly/src/open-school-app.ts`, `movedAt` в `OwnRounds` и отметка в `scripts/full-world/world-seed.ts` — раньше самой отметки: без неё production о кругах отзывов молчит. Проверка `imported` остаётся: перенесённые круги в polis навсегда. До уборки и новая установка в production, где переносить нечего, об отзывах молчит со сбоем в журнале: молчание лучше лишних писем;
@@ -256,8 +257,8 @@
   - `rounds_moved`, её гейт и строка о `v0.43.1` в `scripts/deploy.sh`, случаи в `scripts/deploy.test.ts`. До того имя `rounds-moved` в `runners` не убирать.
 - **Документы:** `docs/guides/ops/rounds-move.md` и ссылки на него: `index.md`, `data.md`, `release.md`, `release-check.md` («На `v0.43.1`»), `wish.md`.
 - **Файлы** — удаление с отдельным «да» Нурболата: на сервере `data/questionnaires/questionnaires.json`, `data/peer-review/campaigns.json`, `reviews.json`, `rounds-moved.json`, `~/rounds.json`, копия кода `~/rounds-move`, снимки `*-before-ankety` и `*-before-rounds-back`.
-- **Триггер:** релиз анкет закрыт, и возврат на `v0.43.1` больше не нужен
-- **Критерий снятия:** пусто `git grep -nE "rounds-move|rounds_moved"` вне архива работ, журнала выпусков и этой записи и `git grep -n "expiredAt" -- platform/domain/src/task backend/task`
+- **Триггер:** прежние отзывы — прошёл день 2 после выката; остальное — релиз анкет закрыт, и возврат на `v0.43.1` больше не нужен
+- **Критерий снятия:** пусто `git grep -nE "rounds-move|rounds_moved"` вне архива работ, журнала выпусков и этой записи и `git grep -n "expiredAt" -- platform/domain/src/task backend/task`; прежние отзывы — пусто `git grep -nE "CreateReview|ReviewCampaign" -- platform backend frontend runners` и `git grep -nE "PEER_REVIEW_TASK_KINDS|campaign-fields"` там же (адрес экрана `reviewCampaign{campaignId}` остаётся)
 
 ### D-DEBT-73: уборка после переноса задач в polis
 - **Суть:** задачи перенесены, скрипт и порядок выкатки убраны (последний выпуск с ними — `v0.43.1`), а запрет запуска, гейт отката и прежний файл остались.
