@@ -6,13 +6,13 @@ import { LIVE_POLIS_TIMEOUT_MS } from '../rounds-move/live-polis.test-kit';
 import { MovedWorld } from '../rounds-move/moved-world.test-kit';
 import type { CallPolis } from '../rounds-move/rounds-move.types';
 import { memoryIo } from '../script-io.test-kit';
-import { ReviewTakeOff } from './take-off';
+import { ReviewReviseOne } from './revise-one';
 
-// Последний шаг чистового прогона: сняли перенесённый отзыв — назад не пускает.
+// Последний шаг чистового прогона: исправили перенесённый отзыв — назад не пускает.
 
 setDefaultTimeout(LIVE_POLIS_TIMEOUT_MS);
 
-const dir = useTempDir('rehearsal-take-off-');
+const dir = useTempDir('rehearsal-revise-one-');
 let started: MovedWorld | undefined;
 afterEach(async () => {
   await started?.polis.stop();
@@ -24,33 +24,41 @@ const start = async () => {
   const world = await MovedWorld.start(dir());
   started = world;
   await Bun.write(dir().file(DATA_FILES.member), '[]');
-  const calls: unknown[] = [];
+  const calls: { uc: unknown; input: unknown }[] = [];
   const run = async (
     { url = world.url, live = [] }: { url?: string; live?: string[] } = {},
     args = [world.dbDir, '--polis', url],
   ) => {
     const { io, out, err } = memoryIo();
     const polis = (): CallPolis => (uc, input, caller) => {
-      calls.push(uc);
+      calls.push({ uc, input });
       return world.call(uc, input, caller);
     };
-    const code = await ReviewTakeOff.run(args, { io, polis, live });
+    const code = await ReviewReviseOne.run(args, { io, polis, live });
     return { code, out: out.join('\n'), err: err.join('\n') };
   };
   return { world, run, calls };
 };
-const revisions = (calls: readonly unknown[]) =>
-  calls.filter((uc) => uc === ReviseAnswerUcDef).length;
+const revisions = (calls: readonly { uc: unknown; input: unknown }[]) =>
+  calls.filter(({ uc }) => uc === ReviseAnswerUcDef);
 
-describe('ReviewTakeOff', () => {
-  it('снял один отзыв: plan называет круг, back и отмена отказывают', async () => {
+describe('ReviewReviseOne', () => {
+  it('исправил один отзыв: plan называет круг, back и отмена отказывают', async () => {
     const { world, run, calls } = await start();
     const { code, out, err } = await run();
     expect({ code, err }).toEqual({ code: 0, err: '' });
-    expect(revisions(calls)).toBe(1);
+    // Новые слова, а не снятие: снимать отзыв школа не умеет (D-OS-31)
+    expect(revisions(calls)).toEqual([
+      {
+        uc: ReviseAnswerUcDef,
+        input: expect.objectContaining({
+          said: { words: expect.stringMatching(/\S/) },
+        }),
+      },
+    ]);
     // Номер круга — и больше ничего: ни слов, ни людей
     const [, roundId = ''] =
-      /^Снят отзыв, круг: ([\da-f-]{36})$/.exec(out) ?? [];
+      /^Исправлен отзыв, круг: ([\da-f-]{36})$/.exec(out) ?? [];
 
     const before = await world.plan();
     expect(before.code).toBe(0);
@@ -66,14 +74,16 @@ describe('ReviewTakeOff', () => {
     expect(await world.plan()).toEqual(before);
   });
 
-  it('повтор второго отзыва не снимает', async () => {
+  it('повтор второго отзыва не правит', async () => {
     const { run, calls } = await start();
     const { out } = await run();
     const again = await run();
 
     expect(again).toMatchObject({ code: 0, err: '' });
-    expect(again.out).toBe(out.replace('Снят отзыв', 'Отзыв уже снят'));
-    expect(revisions(calls)).toBe(1);
+    expect(again.out).toBe(
+      out.replace('Исправлен отзыв', 'Отзыв уже исправлен'),
+    );
+    expect(revisions(calls)).toHaveLength(1);
   });
 
   describe('отказ — до первого слова к polis', () => {
@@ -118,12 +128,12 @@ describe('ReviewTakeOff', () => {
     });
   });
 
-  it('снимать нечего — отказ', async () => {
+  it('править нечего — отказ', async () => {
     const { world, run, calls } = await start();
     await world.polis.undo();
     const { code, err } = await run();
     expect(code).toBe(1);
     expect(err).toContain('Перенесённого отзыва в polis нет');
-    expect(revisions(calls)).toBe(0);
+    expect(revisions(calls)).toEqual([]);
   });
 });
