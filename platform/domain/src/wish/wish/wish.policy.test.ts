@@ -61,12 +61,16 @@ describe('WishPolicy.canReadRequestQuestionnaire', () => {
   const canRead = WishPolicy.rules.canReadRequestQuestionnaire;
   const organizer = openSchoolSubject({ uuid: OTHER, school: ['ORGANIZER'] });
   const mentor = openSchoolSubject({ uuid: MENTOR, school: ['MENTOR'] });
+  const applicant = openSchoolSubject({ uuid: OWNER });
 
   it.each([
     ['организатор школы, заявка ждёт', organizer, ctxOf()],
     ['организатор школы, заявка принята', organizer, ctxOf('in_progress')],
     ['организатор школы, заявка отклонена', organizer, ctxOf('declined')],
     ['ментор потока, заявка ждёт', mentor, ctxOf()],
+    ['сам подавший, заявка ждёт', applicant, ctxOf()],
+    ['сам подавший, заявка принята', applicant, ctxOf('in_progress')],
+    ['сам подавший, заявка отклонена', applicant, ctxOf('declined')],
   ])('%s — allowed', (_, subject, ctx) => {
     expect(canRead.evaluate(subject, ctx)).toEqual(allowed);
   });
@@ -77,8 +81,7 @@ describe('WishPolicy.canReadRequestQuestionnaire', () => {
       openSchoolSubject({ uuid: OTHER, school: ['MENTOR'] }),
       ctxOf(),
     ],
-    ['сам подавший', openSchoolSubject({ uuid: OWNER }), ctxOf()],
-    ['посторонний', openSchoolSubject({ uuid: OTHER }), ctxOf()],
+    ['другой подавший', openSchoolSubject({ uuid: OTHER }), ctxOf()],
     [
       'модератор и автор курсов',
       openSchoolSubject({ uuid: OTHER, moderator: true, author: true }),
@@ -87,6 +90,7 @@ describe('WishPolicy.canReadRequestQuestionnaire', () => {
     ['ментор потока, заявка принята', mentor, ctxOf('in_progress')],
     ['ментор потока, заявка отклонена', mentor, ctxOf('declined')],
     ['ментор, записи нет', mentor, {}],
+    ['подавший, записи нет', applicant, {}],
   ])('%s — denied', (_, subject, ctx) => {
     expect(canRead.evaluate(subject, ctx).allowed).toBe(false);
   });

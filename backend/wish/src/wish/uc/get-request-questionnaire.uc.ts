@@ -45,7 +45,7 @@ export class GetRequestQuestionnaireUc extends UseCaseFromDef<
     super(GetRequestQuestionnaireUcDef, deps, module);
   }
 
-  /** Записи или потока нет — пустой контекст: ментор получит тот же отказ. */
+  /** Записи или потока нет — пустой контекст: ментор и подавший получат тот же отказ. */
   protected async load(
     { studentId }: Input,
     caller: Caller<OpenSchoolSubject>,

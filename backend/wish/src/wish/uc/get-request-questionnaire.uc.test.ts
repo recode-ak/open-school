@@ -33,8 +33,8 @@ import { SCHOOL, wishDeps } from '../../wish.fixture';
 import { WishRepoFake } from '../wish.repo.fake';
 import { GetRequestQuestionnaireUc } from './get-request-questionnaire.uc';
 
-// Анкета подавшего заявку: читает организатор школы, а ментор потока — пока
-// заявка ждёт; курс — из желаний подавшего.
+// Анкета подавшего заявку: читают организатор школы и сам подавший, а ментор
+// потока — пока заявка ждёт; курс — из желаний подавшего.
 // Кандидаты-курсы (статусы, повторы, чужие и модульные желания) — тест
 // `WishSelectionDqs.courseIds`, ответы подписями — `CourseAnswersDqs`; здесь —
 // проводка.
@@ -157,6 +157,7 @@ beforeEach(() => {
 
 const mentor = openSchoolSubject({ uuid: MENTOR, school: ['MENTOR'] });
 const organizer = openSchoolSubject({ uuid: ORGANIZER, school: ['ORGANIZER'] });
+const applicant = openSchoolSubject({ uuid: APPLICANT });
 
 const ask = (subject = mentor) => {
   const { app } = testAppContext();
@@ -198,14 +199,21 @@ describe('GetRequestQuestionnaireUc', () => {
     ]);
   });
 
-  it.each(['requested', 'in_progress', 'declined'] as const)(
-    'организатор школы читает всегда: %s',
-    async (category) => {
+  it.each([
+    ['организатор школы', organizer, 'requested'],
+    ['организатор школы', organizer, 'in_progress'],
+    ['организатор школы', organizer, 'declined'],
+    ['сам подавший', applicant, 'requested'],
+    ['сам подавший', applicant, 'in_progress'],
+    ['сам подавший', applicant, 'declined'],
+  ] as const)(
+    '%s читает при любой судьбе заявки: %#',
+    async (_, subject, category) => {
       streams.answer(GetStudentUcDef, () =>
         ok({ student: studentOf(category) }),
       );
 
-      expect(expectOk(await ask(organizer)).questionnaire).toEqual(ANSWERS);
+      expect(expectOk(await ask(subject)).questionnaire).toEqual(ANSWERS);
     },
   );
 
@@ -223,8 +231,7 @@ describe('GetRequestQuestionnaireUc', () => {
       'другой ментор школы',
       openSchoolSubject({ uuid: testUuid('mentor'), school: ['MENTOR'] }),
     ],
-    ['сам подавший', openSchoolSubject({ uuid: APPLICANT })],
-    ['посторонний', openSchoolSubject({ uuid: testUuid('other') })],
+    ['другой подавший', openSchoolSubject({ uuid: testUuid('other') })],
     [
       'модератор',
       openSchoolSubject({ uuid: testUuid('moderator'), moderator: true }),

@@ -43,6 +43,14 @@ const isRequestMentor = Rule.of({
     request?.category === 'requested' && request.mentorId === subject.uuid,
 });
 
+const isApplicant = Rule.of({
+  name: 'isApplicant',
+  label: 'Сам подавший заявку',
+  denyMessage: 'Свою анкету читает тот, кто её заполнил.',
+  check: (subject: ReaderSubject, { request }: RequestQuestionnaireCtx) =>
+    request?.userId === subject.uuid,
+});
+
 /**
  * Права на желания. Создание — без правила: желание всегда выражается
  * за вызывающего (`userId` берётся из субъекта, не из входа), поэтому UC
@@ -54,18 +62,20 @@ export const WishPolicy = PolicyDef.define({
   name: 'wish',
   label: 'Права на желания',
   description:
-    'Кто может управлять желанием: только его автор. Анкету курса читают организаторы школы и ментор потока, пока заявка ждёт решения.',
+    'Кто может управлять желанием: только его автор. Анкету курса читают тот, кто её заполнил, организаторы школы и ментор потока, пока заявка ждёт решения.',
   rules: {
     canCancel: isAuthor,
     canReadRequestQuestionnaire: Rule.anyOf(
       {
         name: 'canReadRequestQuestionnaire',
-        label: 'Организатор школы или ментор потока, пока заявка ждёт',
+        label:
+          'Сам подавший, организатор школы или ментор потока, пока заявка ждёт',
         denyMessage:
-          'Анкету читают организаторы школы и ментор потока, пока заявка ждёт решения.',
+          'Анкету читают тот, кто её заполнил, организаторы школы и ментор потока, пока заявка ждёт решения.',
       },
       isSchoolOrganizer,
       isRequestMentor,
+      isApplicant,
     ),
   },
 });

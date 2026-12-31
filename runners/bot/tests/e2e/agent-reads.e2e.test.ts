@@ -358,7 +358,7 @@ describe('E2E: чтения агента — что уходит модели', 
     }
   });
 
-  test('анкета курса — организатору и ментору потока, пока заявка ждёт; прочим отказ без её слов', async () => {
+  test('анкета курса — подавшему, организатору и ментору потока, пока заявка ждёт; прочим отказ без её слов', async () => {
     const reads = [
       read('wish__getRequestQuestionnaire', { studentId: REQUEST }),
     ];
@@ -370,15 +370,21 @@ describe('E2E: чтения агента — что уходит модели', 
     const expectDenied = async (person: string) => {
       const { got, bodies } = await heard(person);
       expect(got?.text).toBe(
-        'Анкету читают организаторы школы и ментор потока, пока заявка ждёт решения.',
+        'Анкету читают тот, кто её заполнил, организаторы школы и ментор потока, пока заявка ждёт решения.',
       );
       expect(bodies).not.toContain(GOAL);
     };
     const expectRead = async (person: string) =>
       expect((await heard(person)).got?.text).toContain(GOAL);
 
+    // id заявки подавший узнаёт у агента: она среди его записей.
+    const [own] = await probe.ask('candidate', [
+      read('stream__listOwnStudents', {}),
+    ]);
+    expect(own?.text).toContain(REQUEST);
+    await expectRead('candidate');
     await expectRead('school-organizer');
-    for (const person of ['andrey', 'mentor2', 'admin', 'candidate']) {
+    for (const person of ['andrey', 'mentor2', 'admin']) {
       await expectDenied(person);
     }
 
@@ -390,6 +396,7 @@ describe('E2E: чтения агента — что уходит модели', 
       'dev',
     );
     await expectDenied('dev');
+    await expectRead('candidate');
     await expectRead('school-organizer');
   });
 
