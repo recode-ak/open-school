@@ -52,11 +52,38 @@ describe('SchoolReviewsDqs', () => {
     });
   });
 
-  it('автора не нашли, слова сняты — отзыв остаётся без них', () => {
-    const [review] = page(answer({ author: {}, said: [] })).reviews;
+  it('автора не нашли — отзыв остаётся без него', () => {
+    const [review] = page(answer({ author: {} })).reviews;
 
     expect(review).not.toHaveProperty('authorId');
-    expect(review).not.toHaveProperty('text');
+    expect(review).not.toHaveProperty('takenBackAt');
+  });
+
+  const place = { part: 'student', question: 'text', text: 'Отзыв' };
+
+  it('исправлен — новые слова и их день', () => {
+    const previous = [{ words: 'Старый', until: 9 }];
+    const said = [{ ...place, words: 'Новый', at: 9, previous }];
+
+    const [review] = page(answer({ said })).reviews;
+
+    expect(review).toMatchObject({ text: 'Новый', writtenAt: 9 });
+    expect(review).not.toHaveProperty('takenBackAt');
+  });
+
+  it('снят один отзыв или весь ответ — «снят» с днём, а не молча пустой', () => {
+    const one = answer({
+      said: [{ ...place, previous: [{ words: 'Старый', until: 9 }] }],
+    });
+    const whole = answer({ said: [], erasedAt: 11 });
+
+    const { reviews } = page(one, whole);
+
+    expect(reviews).toMatchObject([
+      { takenBackAt: 9, writtenAt: 5 },
+      { takenBackAt: 11, writtenAt: 5 },
+    ]);
+    for (const review of reviews) expect(review).not.toHaveProperty('text');
   });
 
   it('круг собран не школой — сбой, а не пустой ответ', () => {

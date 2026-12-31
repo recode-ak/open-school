@@ -1,8 +1,8 @@
 import type { ListPersonAnswersUcDef } from '@o-scl/domain/questionnaires/contract';
 import type { OutputOf } from 'dmg-core';
 import * as v from 'valibot';
-import { REVIEW_QUESTION_CODE } from './review-round.const';
 import { ReviewRoundRefs } from './review-round-refs';
+import { ReviewSaid } from './review-said';
 import {
   ReviewAsSchema,
   type SchoolReview,
@@ -33,16 +33,15 @@ export class SchoolReviewsDqs {
     const { personId, author, asked, answered } = answer;
     const refs = v.parse(ReviewRoundRefs, answer.refs);
     const { streamId, subjectId, subjectOutcome } = refs;
-    const text = answer.said.find(
-      ({ question }) => question === REVIEW_QUESTION_CODE,
-    )?.words;
+    const { text, writtenAt, takenBackAt } = ReviewSaid.of(answer);
     return {
       ...{ streamId, streamTitle: this.titles.get(streamId) ?? '' },
       ...{ occasion: answer.occasion.label, subjectId, subjectOutcome },
       ...{ personId, as: v.parse(ReviewAsSchema, answer.as?.code) },
       ...(author.personId !== undefined && { authorId: author.personId }),
       ...(text !== undefined && { text }),
-      ...{ writtenAt: answer.finishedAt, asked, answered },
+      ...(takenBackAt !== undefined && { takenBackAt }),
+      ...{ writtenAt, asked, answered },
     };
   }
 }

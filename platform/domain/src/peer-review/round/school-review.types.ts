@@ -35,11 +35,17 @@ export const SchoolReviewVo = v.object({
   ),
   text: v.pipe(
     v.optional(v.string()),
-    v.description('Отзыв целиком; нет — автор его снял'),
+    v.description('Отзыв целиком; нет — автор его снял, день — в takenBackAt'),
   ),
-  writtenAt: F.timestamp('когда автор закончил писать'),
+  writtenAt: F.timestamp(
+    'когда автор написал этот текст; у снятого — последний прежний',
+  ),
+  takenBackAt: v.pipe(
+    v.optional(F.timestamp('когда автор снял отзыв')),
+    v.description('Когда автор снял отзыв; нет — отзыв стоит'),
+  ),
   asked: F.int('Скольких в этом круге спросили об адресате'),
-  answered: F.int('Сколько из них о нём написали'),
+  answered: F.int('Сколько из них о нём написали; снявшие отзыв потом — тоже'),
 });
 
 export type SchoolReview = v.InferOutput<typeof SchoolReviewVo>;
@@ -53,7 +59,7 @@ export const ReviewsOffset = v.pipe(
 /** Страница отзывов. */
 export const SchoolReviewsVo = v.object({
   reviews: v.pipe(v.array(SchoolReviewVo), v.description('Новые сверху')),
-  total: F.int('Сколько отзывов всего, на всех страницах'),
+  total: F.int('Сколько отзывов всего, на всех страницах; снятые — тоже'),
   next: v.pipe(
     v.optional(F.int('С чего продолжить')),
     v.description('offset следующей страницы; нет — это последняя'),
