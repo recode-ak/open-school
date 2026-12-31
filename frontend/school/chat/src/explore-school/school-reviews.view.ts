@@ -1,7 +1,7 @@
-import { ReviewAnswerText } from '@o-scl/fe-peer-review-chat/public';
+import { ReviewCardMessage } from '@o-scl/fe-peer-review-chat/public';
 import { LocalZone } from '@o-scl/kernel';
 import { SchoolReviewsScreenDef } from '@o-scl/ui';
-import { ScreenPresenter, TextBuilder, ViewRows } from 'dmg-ui/chat-ui';
+import { ScreenPresenter, TextBuilder } from 'dmg-ui/chat-ui';
 
 /**
  * Отзывы о школе в беседе: заголовок с «· i/N» при нескольких отзывах и общая
@@ -23,10 +23,7 @@ export const SchoolReviewsView = ScreenPresenter.of(SchoolReviewsScreenDef, {
       text.paragraph().text(`ℹ️ Здесь отзывы последних потоков: ${onlyLatest}.`);
     }
     if (review === undefined) return kit.message(text.build());
-    new ReviewAnswerText(LocalZone.of(context.timeZone)).appendTo(text, review);
-    return kit.message(
-      text.build(),
-      ViewRows.of(kit.options).join('pages', ['prev', 'next']).options,
-    );
+    const zone = LocalZone.of(context.timeZone);
+    return new ReviewCardMessage(kit, zone).under(text, review);
   },
 });

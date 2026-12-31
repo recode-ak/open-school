@@ -23,6 +23,7 @@ export const SayOwnReviewWordUcDef = UseCaseDef.define({
   type: 'command',
   aggregate: RoundMarkArDef,
   callers: ['user'],
+  visible: true,
   policy: allowAll,
   calls: [GetRoundUcDef, SayOwnWordUcDef],
   input: v.object({

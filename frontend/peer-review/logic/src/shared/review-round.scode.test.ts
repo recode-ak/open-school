@@ -20,6 +20,7 @@ import {
   optionsOf,
   RoundsWorld,
   silent,
+  TAKEN_BACK_AT,
 } from '../peer-review-rounds.test-kit';
 import type { RoundSpec } from '../peer-review-rounds.test-kit.types';
 
@@ -160,7 +161,9 @@ describe('«Готово»', () => {
       { askedId: id },
     ]);
     expect(dataOf(screen).status).toBe('sent');
-    expect(actionsOf(screen)).toEqual(['hub']);
+    expect(actionsOf(screen)).toEqual([
+      ...['hub', 'revise', 'rewrite', 'takeBack'],
+    ]);
   });
 
   test('ответили оба — отзывы открыты', async () => {
@@ -187,5 +190,55 @@ describe('«Готово»', () => {
       kind: 'stayed',
       note: ReviewRoundScreenDef.notes.notFinished.label,
     });
+  });
+});
+
+describe('после «Готово»', () => {
+  const act = (screen: Opened, action: string, userId: string) =>
+    screen.act({ action, input: { userId }, revision: 1, trace });
+
+  test('кого исправить и снять, кому написать — разными списками', async () => {
+    const { kit, id } = worldOf({ finished: true, said: { [MENTOR]: TEXT } });
+
+    const { campaign } = dataOf(await open(kit, id));
+
+    expect(campaign?.sent?.written).toEqual([
+      { userId: MENTOR, label: MENTOR_NAME },
+    ]);
+    expect(campaign?.sent?.unwritten).toHaveLength(2);
+  });
+
+  test('до «Готово» этих ходов нет', async () => {
+    const { kit, id } = worldOf({ said: { [MENTOR]: TEXT } });
+
+    expect(dataOf(await open(kit, id)).campaign).not.toHaveProperty('sent');
+  });
+
+  test('снятый — с днём и среди тех, кому пишут заново', async () => {
+    const { kit, id } = worldOf({
+      ...{ finished: true, closed: 'all', takenBack: { [MENTOR]: TEXT } },
+    });
+
+    const screen = await open(kit, id);
+    const { campaign } = dataOf(screen);
+
+    expect(campaign?.recipients[0]).toMatchObject({
+      ...{ userId: MENTOR, hasMyReview: false, takenBackAt: TAKEN_BACK_AT },
+    });
+    expect(campaign?.sent?.written).toEqual([]);
+    expect(actionsOf(screen)).toEqual(['hub', 'rewrite']);
+    expect(JSON.stringify(screen.view())).not.toContain(TEXT);
+  });
+
+  test.each([
+    ['revise', 'reviewRevision', MENTOR],
+    ['takeBack', 'reviewTakeBack', MENTOR],
+    ['rewrite', 'reviewRevision', PEER_A],
+  ])('%s ведёт в %s о том же человеке', async (action, to, userId) => {
+    const { kit, id } = worldOf({ finished: true, said: { [MENTOR]: TEXT } });
+
+    expect(await act(await open(kit, id), action, userId)).toEqual(
+      movedTo(to, { campaignId: id, recipientId: userId }),
+    );
   });
 });

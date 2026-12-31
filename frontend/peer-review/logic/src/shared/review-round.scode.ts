@@ -1,9 +1,10 @@
-import { GetMyAnswerUcDef } from '@o-scl/domain/questionnaires/contract';
 import { GetStreamUcDef } from '@o-scl/domain/stream/contract';
-import { People, Silence } from '@o-scl/fe-app';
+import { People, Silence, Visible } from '@o-scl/fe-app';
 import {
+  ReviewRevisionScreenDef,
   ReviewRoundScreenDef,
   ReviewRoundsScreenDef,
+  ReviewTakeBackScreenDef,
   ReviewWordsScreenDef,
 } from '@o-scl/ui';
 import { type DomainError, ok, type Result } from 'dmg-core';
@@ -15,7 +16,7 @@ import {
   type LoadContext,
   ScreenCode,
 } from 'dmg-ui';
-import { ReviewAnswer } from './review-answer';
+import { SentReview } from './sent-review';
 
 type Screen = typeof ReviewRoundScreenDef;
 
@@ -32,11 +33,8 @@ const UNNAMED = 'Адресат';
 export class ReviewRoundScreenCode extends ScreenCode<Screen> {
   override readonly actions: Partial<ActionSteps<Screen>> = {
     open: {
-      done: ({ params, input }) =>
-        ReviewWordsScreenDef.at({
-          campaignId: params.campaignId,
-          recipientId: input.userId,
-        }),
+      done: (at) =>
+        ReviewWordsScreenDef.at(ReviewRoundScreenCode.addressOf(at)),
     },
     finish: {
       command: ({ params }) => ({ askedId: params.campaignId }),
@@ -48,6 +46,18 @@ export class ReviewRoundScreenCode extends ScreenCode<Screen> {
           : to;
       },
     },
+    revise: {
+      done: (at) =>
+        ReviewRevisionScreenDef.at(ReviewRoundScreenCode.addressOf(at)),
+    },
+    takeBack: {
+      done: (at) =>
+        ReviewTakeBackScreenDef.at(ReviewRoundScreenCode.addressOf(at)),
+    },
+    rewrite: {
+      done: (at) =>
+        ReviewRevisionScreenDef.at(ReviewRoundScreenCode.addressOf(at)),
+    },
     hub: { done: () => ReviewRoundsScreenDef.at({ page: 0 }) },
   };
 
@@ -58,19 +68,19 @@ export class ReviewRoundScreenCode extends ScreenCode<Screen> {
       data.status === 'open' && data.campaign && data.campaign.done > 0
         ? Availability.yes()
         : Availability.hidden(),
+    revise: ({ data }) => Visible.when(!!data.campaign?.sent?.written.length),
+    takeBack: ({ data }) => Visible.when(!!data.campaign?.sent?.written.length),
+    rewrite: ({ data }) =>
+      Visible.when(!!data.campaign?.sent?.unwritten.length),
   };
 
   override async load({
     params,
     read,
   }: LoadContext<Screen>): Promise<Result<DataOf<Screen>, DomainError>> {
-    const mine = await read(GetMyAnswerUcDef, { askedId: params.campaignId });
-    if (!mine.ok) {
-      return ReviewAnswer.isAbsent(mine.error)
-        ? ok({ status: 'missing' })
-        : mine;
-    }
-    const answer = ReviewAnswer.of(mine.value);
+    const found = await SentReview.answerOf(read, params.campaignId);
+    if (!found.ok) return found;
+    const answer = found.value;
     if (!answer) return ok({ status: 'missing' });
     const { status, recipients, myRole } = answer;
     if (status === 'closed' || status === 'returned') return ok({ status });
@@ -88,21 +98,43 @@ export class ReviewRoundScreenCode extends ScreenCode<Screen> {
     // Ментор пишет об одном студенте — он же и адресат, отдельно не читается.
     const subjectName =
       myRole === 'mentor' ? people.value.nameOf(subjectId) : undefined;
+    const rowsOf = (isStanding: boolean) =>
+      recipients
+        .filter(({ text }) => (text !== undefined) === isStanding)
+        .map(({ personId: userId }) => ({
+          ...{ userId, label: people.value.nameOf(userId) ?? UNNAMED },
+        }));
     return ok({
       status,
       campaign: {
         ...{ title: stream.value.title, ...answer.card },
         ...(subjectName !== undefined && { subjectName }),
         ...{ done: answer.done, total: recipients.length },
-        recipients: recipients.map(({ personId: userId, role, text }) => {
+        ...(answer.isSent && {
+          sent: { written: rowsOf(true), unwritten: rowsOf(false) },
+        }),
+        recipients: recipients.map((one) => {
+          const { personId: userId, role, text, takenBackAt } = one;
           const name = people.value.nameOf(userId);
           return {
             ...{ userId, label: name ?? UNNAMED, role },
             ...(name !== undefined && { name }),
             hasMyReview: text !== undefined,
+            ...(takenBackAt !== undefined && { takenBackAt }),
           };
         }),
       },
     });
+  }
+
+  /** Строка списка → адрес отзыва об этом человеке. */
+  private static addressOf({
+    params,
+    input,
+  }: {
+    readonly params: { readonly campaignId: string };
+    readonly input: { readonly userId: string };
+  }) {
+    return { campaignId: params.campaignId, recipientId: input.userId };
   }
 }

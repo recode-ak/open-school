@@ -19,6 +19,14 @@ export const ReviewRoundStatus = v.pipe(
   ),
 );
 
+/** Отправленный отзыв об одном человеке: одно у правки и снятия. */
+export const SentReviewStatus = v.pipe(
+  v.picklist(['ready', 'notSent', 'missing']),
+  v.description(
+    'Отзывы отправлены; «Готово» не нажато; окна нет или о человеке в нём не спрашивают',
+  ),
+);
+
 /** Окно отзывов в карточке хаба и на своём экране. */
 export const ReviewRoundFields = {
   ...ReviewCampaignFields,

@@ -3,6 +3,7 @@ import {
   PageWindow,
   People,
   ReviewCardFeed,
+  ReviewCardMoves,
   ReviewCardOfAnswer,
   type ReviewsAbout,
   Visible,
@@ -40,6 +41,7 @@ export class ProfileReviewsScreenCode extends ScreenCode<
   ProfileSubject
 > {
   override readonly actions: Partial<ActionSteps<Screen, ProfileSubject>> = {
+    ...ReviewCardMoves.actions,
     prev: {
       done: ({ params, data }) =>
         ProfileReviewsScreenDef.at({ ...params, page: data.index - 1 }),
@@ -53,6 +55,7 @@ export class ProfileReviewsScreenCode extends ScreenCode<
   override readonly availability: Partial<
     AvailabilityFns<Screen, ProfileSubject>
   > = {
+    ...ReviewCardMoves.availability,
     prev: ({ data }) => Visible.when(PageWindow.hasPrev(data.index)),
     next: ({ data }) =>
       Visible.when(PageWindow.hasNext(data.index, data.total)),
@@ -61,6 +64,7 @@ export class ProfileReviewsScreenCode extends ScreenCode<
   override async load({
     params: { userId, streamId, role, page },
     read,
+    context,
   }: LoadContext<Screen, ProfileSubject>): Promise<
     Result<DataOf<Screen>, DomainError>
   > {
@@ -76,7 +80,7 @@ export class ProfileReviewsScreenCode extends ScreenCode<
     const { answer, index, total } = shown.value;
     if (answer === undefined) return ok({ index, total });
 
-    const card = new ReviewCardOfAnswer(answer);
+    const card = new ReviewCardOfAnswer(answer, context.subject?.uuid);
     const people = await People.read(read, card.people);
     if (!people.ok) return people;
     return ok({

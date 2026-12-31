@@ -26,6 +26,7 @@ import {
   STUDENT,
 } from './review-examples';
 import { ReviewGuideScreenDef } from './review-guide.screen';
+import { ReviewRoundScreenDef } from './review-round.screen';
 import {
   EXAMPLE_CLOSES_AT,
   REVIEW_ROUND_STATUSES,
@@ -94,7 +95,7 @@ export const ReviewWordsScreenDef = ScreenDef.define({
   name: 'reviewInput',
   label: 'Отзыв',
   description:
-    'Ввод отзыва одному человеку; до «Готово» текст можно переписать.',
+    'Ввод отзыва одному человеку до «Готово»: текст можно переписать, и прежний никто не увидит.',
   hint: 'Напиши отзыв — он уйдёт, когда нажмёшь «Готово»',
   params: v.strictObject({
     campaignId: F.uuid('строки спрошенного — чей это ответ в круге отзывов'),
@@ -131,6 +132,12 @@ export const ReviewWordsScreenDef = ScreenDef.define({
       description: 'Справка по отзыву.',
       hint: 'Короткие принципы честного и полезного отзыва',
       to: (): readonly AnyScreenDef[] => [ReviewGuideScreenDef],
+    },
+    toRound: {
+      label: '↩️ К окну отзывов',
+      description: 'Окно, где отправленный отзыв исправляют и снимают.',
+      hint: 'Исправить или снять отзыв можно в окне отзывов',
+      to: (): readonly AnyScreenDef[] => [ReviewRoundScreenDef],
     },
     hub: {
       label: '↩️ Мои отзывы',
@@ -242,7 +249,7 @@ export const ReviewWordsScreenDef = ScreenDef.define({
     },
     sent: {
       label: 'Уже отправлено',
-      description: '«Готово» нажато: переписать нельзя.',
+      description: '«Готово» нажато: исправляют и снимают из окна отзывов.',
       params: params(PEER_A),
       data: { status: 'sent', closesAt: EXAMPLE_CLOSES_AT },
     },

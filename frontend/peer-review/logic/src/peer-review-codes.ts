@@ -1,9 +1,15 @@
 import {
+  OwnReviewWordNotificationDef,
   PeerReviewUiModuleDef,
   ReviewGuideScreenDef,
+  ReviewHistoryScreenDef,
+  ReviewOwnWordScreenDef,
+  ReviewRevisedNotificationDef,
+  ReviewRevisionScreenDef,
   ReviewRoundScreenDef,
   ReviewRoundsScreenDef,
   ReviewsToldNotificationDef,
+  ReviewTakeBackScreenDef,
   ReviewWordsScreenDef,
   RoundEndedTaskPlugDef,
   RoundLastDayNotificationDef,
@@ -86,6 +92,48 @@ export const peerReviewCodes = (): CodeLoaders =>
         new (
           await import('./read-scope-reviews/scope-reviews.scode')
         ).ScopeReviewsScreenCode(),
+    ),
+    CodeLoader.screen(
+      ReviewHistoryScreenDef,
+      async () =>
+        new (
+          await import('./shared/review-history.scode')
+        ).ReviewHistoryScreenCode(),
+    ),
+    CodeLoader.screen(
+      ReviewOwnWordScreenDef,
+      async () =>
+        new (
+          await import('./shared/review-own-word.scode')
+        ).ReviewOwnWordScreenCode(),
+    ),
+    CodeLoader.notification(
+      ReviewRevisedNotificationDef,
+      async () =>
+        new (
+          await import('./shared/review-revised.ncode')
+        ).ReviewRevisedNotificationCode(),
+    ),
+    CodeLoader.notification(
+      OwnReviewWordNotificationDef,
+      async () =>
+        new (
+          await import('./shared/own-review-word.ncode')
+        ).OwnReviewWordNotificationCode(),
+    ),
+    CodeLoader.screen(
+      ReviewRevisionScreenDef,
+      async () =>
+        new (
+          await import('./shared/review-revision.scode')
+        ).ReviewRevisionScreenCode(),
+    ),
+    CodeLoader.screen(
+      ReviewTakeBackScreenDef,
+      async () =>
+        new (
+          await import('./shared/review-take-back.scode')
+        ).ReviewTakeBackScreenCode(),
     ),
     // gen:codes
   ]);

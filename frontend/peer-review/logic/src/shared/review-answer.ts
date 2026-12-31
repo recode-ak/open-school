@@ -48,10 +48,14 @@ export class ReviewAnswer {
 
   get status(): RoundStatus {
     const { closed } = this.mine.round;
-    if (this.mine.answer.state === 'finished')
-      return closed ? 'opened' : 'sent';
+    if (this.isSent) return closed ? 'opened' : 'sent';
     if (!closed) return 'open';
     return closed.by === 'app' ? 'returned' : 'closed';
+  }
+
+  /** «Готово» нажато — и пока окно открыто, и когда закрыто. */
+  get isSent(): boolean {
+    return this.mine.answer.state === 'finished';
   }
 
   get myRole(): CampaignAuthorRole {

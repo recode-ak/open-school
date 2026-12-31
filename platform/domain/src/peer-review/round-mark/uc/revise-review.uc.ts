@@ -26,6 +26,7 @@ export const ReviseReviewUcDef = UseCaseDef.define({
   type: 'command',
   aggregate: RoundMarkArDef,
   callers: ['user'],
+  visible: true,
   policy: allowAll,
   calls: [GetMyAnswerUcDef, ReviseAnswerUcDef, GetRoundUcDef],
   input: v.object({

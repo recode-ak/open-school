@@ -18,6 +18,12 @@ const SINGLE: Data = {
     author: { name: 'Иван Студент', role: 'student' },
     recipient: { name: 'Марина Иванова', role: 'mentor' },
     ...{ text: 'Спасибо за разборы кода', asked: 1, answered: 1 },
+    ...{ hasPast: false, isAboutMe: false, isMine: false },
+    address: {
+      roundId: '00000000-0000-4000-8000-0000000000b1',
+      askedId: '00000000-0000-4000-8000-0000000000a1',
+      personId: '00000000-0000-4000-8000-0000000000c1',
+    },
   },
   index: 0,
   total: 1,

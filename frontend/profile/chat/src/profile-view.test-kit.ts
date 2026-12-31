@@ -6,9 +6,10 @@ import {
   type ViewMessage,
   type ViewOption,
 } from 'dmg-ui/chat-ui';
+import { MemoryMessenger } from 'dmg-ui/chat-ui/testing';
 
 // Прогон вида профиля без канала: набор показа подставной, зона места —
-// Уральск (UTC+5), возможности канала не нужны.
+// Уральск (UTC+5), пределы канала — подставного мессенджера.
 
 /** Вид, у которого есть `render`: любой `ScreenPresenter` модуля. */
 type Rendering = { readonly render: (input: never, kit: never) => unknown };
@@ -33,7 +34,10 @@ export const messageOf = (
   }));
   return view.render(
     { data, actions: [], context: { timeZone: 'Asia/Oral' } } as never,
-    { message, options } as never,
+    {
+      ...{ message, options },
+      capabilities: MemoryMessenger.editing().capabilities,
+    } as never,
   ) as ViewMessage;
 };
 

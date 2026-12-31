@@ -1,3 +1,4 @@
+import { F } from 'dmg-core';
 import * as v from 'valibot';
 import { ReviewSide, reviewCount } from '../shared/review-data';
 
@@ -57,17 +58,59 @@ const occasion = v.object({
   ),
 });
 
+/** Своё слово адресата: оно одно на все отзывы окна о нём. */
+const ownWord = v.pipe(
+  v.object({
+    text: v.optional(
+      v.pipe(v.string(), v.description('Текст слова; нет — снято')),
+    ),
+    at: moment('День нынешнего слова, а у снятого — день снятия'),
+    isRevised: v.pipe(v.boolean(), v.description('Слово исправляли')),
+  }),
+  v.description('Своё слово адресата рядом с отзывом; нет — не писал'),
+);
+
+/** Где отзыв лежит в polis: по этим полям открывают прежний текст и своё слово. */
+const address = v.pipe(
+  v.object({
+    roundId: F.uuid('круга в polis'),
+    askedId: F.uuid('строки спрошенного: чей отзыв'),
+    personId: F.uuid('того, о ком отзыв'),
+  }),
+  v.description('Адрес отзыва в polis'),
+);
+
 /**
  * Карточка отзыва из круга polis — общая у всех экранов чтения отзывов: повод,
- * поток и срок учёбы, когда написан, кто кому, сколько ответило и текст.
+ * поток и срок учёбы, когда написан, изменён или снят, кто кому, сколько ответило,
+ * текст и своё слово адресата.
  * Читатель понимает отзыв без соседних карточек и заголовка экрана.
  */
 export const ReviewAnswerCard = v.object({
   occasion,
-  writtenAt: moment('Когда автор закончил отвечать'),
+  writtenAt: moment('День, когда отзыв написан впервые'),
+  revisedAt: v.optional(
+    moment('День нынешнего текста, если его исправили; нет — первый'),
+  ),
+  takenBackAt: v.optional(
+    moment('День, когда автор снял отзыв; нет — отзыв стоит'),
+  ),
   author: person('автора'),
   recipient: person('адресата'),
-  text: v.pipe(v.string(), v.description('Текст отзыва')),
+  text: v.optional(
+    v.pipe(v.string(), v.description('Текст отзыва; нет — снят')),
+  ),
+  ownWord: v.optional(ownWord),
+  address,
+  hasPast: v.pipe(
+    v.boolean(),
+    v.description('У отзыва или своего слова рядом есть прежний текст'),
+  ),
+  isAboutMe: v.pipe(
+    v.boolean(),
+    v.description('Смотрящий — тот, о ком отзыв, а написал другой'),
+  ),
+  isMine: v.pipe(v.boolean(), v.description('Смотрящий — автор отзыва')),
   asked: reviewCount('Скольких в этом круге спросили об адресате'),
   answered: reviewCount('Сколько из них о нём ответило'),
 });

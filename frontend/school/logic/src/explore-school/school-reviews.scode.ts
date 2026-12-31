@@ -3,12 +3,13 @@ import {
   PageWindow,
   People,
   ReviewCardFeed,
+  ReviewCardMoves,
   ReviewCardOfAnswer,
   ReviewCardStreams,
   Visible,
 } from '@o-scl/fe-app';
 import { SchoolReviewsScreenDef } from '@o-scl/ui';
-import { type DomainError, ok, type Result } from 'dmg-core';
+import { type DomainError, type Identified, ok, type Result } from 'dmg-core';
 import {
   type ActionSteps,
   type AvailabilityFns,
@@ -28,8 +29,9 @@ type Screen = typeof SchoolReviewsScreenDef;
  *
  * @see ./school-reviews.scode.test.ts
  */
-export class SchoolReviewsScreenCode extends ScreenCode<Screen> {
-  override readonly actions: Partial<ActionSteps<Screen>> = {
+export class SchoolReviewsScreenCode extends ScreenCode<Screen, Identified> {
+  override readonly actions: Partial<ActionSteps<Screen, Identified>> = {
+    ...ReviewCardMoves.actions,
     prev: {
       done: ({ data }) => SchoolReviewsScreenDef.at({ page: data.index - 1 }),
     },
@@ -38,11 +40,13 @@ export class SchoolReviewsScreenCode extends ScreenCode<Screen> {
     },
   };
 
-  override readonly availability: Partial<AvailabilityFns<Screen>> = {
-    prev: ({ data }) => Visible.when(PageWindow.hasPrev(data.index)),
-    next: ({ data }) =>
-      Visible.when(PageWindow.hasNext(data.index, data.total)),
-  };
+  override readonly availability: Partial<AvailabilityFns<Screen, Identified>> =
+    {
+      ...ReviewCardMoves.availability,
+      prev: ({ data }) => Visible.when(PageWindow.hasPrev(data.index)),
+      next: ({ data }) =>
+        Visible.when(PageWindow.hasNext(data.index, data.total)),
+    };
 
   constructor(private readonly facts: SchoolFacts) {
     super();
@@ -51,7 +55,10 @@ export class SchoolReviewsScreenCode extends ScreenCode<Screen> {
   override async load({
     params,
     read,
-  }: LoadContext<Screen>): Promise<Result<DataOf<Screen>, DomainError>> {
+    context,
+  }: LoadContext<Screen, Identified>): Promise<
+    Result<DataOf<Screen>, DomainError>
+  > {
     const all = await read(ListStreamsUcDef, { schoolId: this.facts.id });
     if (!all.ok) return all;
     const { streams, onlyLatest } = ReviewCardStreams.latest(all.value);
@@ -69,7 +76,7 @@ export class SchoolReviewsScreenCode extends ScreenCode<Screen> {
     };
     if (answer === undefined) return ok(place);
 
-    const card = new ReviewCardOfAnswer(answer);
+    const card = new ReviewCardOfAnswer(answer, context.subject?.uuid);
     const people = await People.read(read, card.people);
     if (!people.ok) return people;
     const stream = streams.find(({ polisId }) => polisId === answer.polisId);

@@ -1,4 +1,7 @@
 import { type AnyStoryDef, StoryDef } from 'dmg-ui';
+import { ReadReviewHistoryStoryDef } from '../../peer-review/read-review-history/read-review-history.story';
+import { SayOwnReviewWordStoryDef } from '../../peer-review/say-own-review-word/say-own-review-word.story';
+import { WriteRoundStoryDef } from '../../peer-review/write-round/write-round.story';
 import { ViewStreamStoryDef } from '../../streams/view-stream/view-stream.story';
 import { ViewStreamStudentsStoryDef } from '../../streams/view-stream-students/view-stream-students.story';
 import { EditProfileStoryDef } from '../edit-profile/edit-profile.story';
@@ -44,5 +47,8 @@ export const ViewProfileStoryDef = StoryDef.define({
     EditProfileStoryDef,
     ViewStreamStoryDef,
     ViewStreamStudentsStoryDef,
+    ReadReviewHistoryStoryDef,
+    SayOwnReviewWordStoryDef,
+    WriteRoundStoryDef,
   ],
 });

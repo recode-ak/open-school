@@ -6,11 +6,18 @@ import {
   PageWindow,
   People,
   ReviewCardFeed,
+  ReviewCardMoves,
   ReviewCardOfAnswer,
   Visible,
 } from '@o-scl/fe-app';
 import { ScopeReviewsScreenDef, StreamCardScreenDef } from '@o-scl/ui';
-import { type DomainError, err, ok, type Result } from 'dmg-core';
+import {
+  type DomainError,
+  err,
+  type Identified,
+  ok,
+  type Result,
+} from 'dmg-core';
 import {
   type ActionSteps,
   type AvailabilityFns,
@@ -30,8 +37,9 @@ type Screen = typeof ScopeReviewsScreenDef;
  *
  * @see ./scope-reviews.scode.test.ts
  */
-export class ScopeReviewsScreenCode extends ScreenCode<Screen> {
-  override readonly actions: Partial<ActionSteps<Screen>> = {
+export class ScopeReviewsScreenCode extends ScreenCode<Screen, Identified> {
+  override readonly actions: Partial<ActionSteps<Screen, Identified>> = {
+    ...ReviewCardMoves.actions,
     prev: {
       done: ({ params: { streamId }, data }) =>
         ScopeReviewsScreenDef.at({ streamId, page: data.index - 1 }),
@@ -46,16 +54,21 @@ export class ScopeReviewsScreenCode extends ScreenCode<Screen> {
     },
   };
 
-  override readonly availability: Partial<AvailabilityFns<Screen>> = {
-    prev: ({ data }) => Visible.when(PageWindow.hasPrev(data.index)),
-    next: ({ data }) =>
-      Visible.when(PageWindow.hasNext(data.index, data.total)),
-  };
+  override readonly availability: Partial<AvailabilityFns<Screen, Identified>> =
+    {
+      ...ReviewCardMoves.availability,
+      prev: ({ data }) => Visible.when(PageWindow.hasPrev(data.index)),
+      next: ({ data }) =>
+        Visible.when(PageWindow.hasNext(data.index, data.total)),
+    };
 
   override async load({
     params: { streamId, page },
     read,
-  }: LoadContext<Screen>): Promise<Result<DataOf<Screen>, DomainError>> {
+    context,
+  }: LoadContext<Screen, Identified>): Promise<
+    Result<DataOf<Screen>, DomainError>
+  > {
     const members = await read(GetStreamMembersUcDef, { streamId });
     if (!members.ok) return members;
     const stream = members.value;
@@ -75,7 +88,7 @@ export class ScopeReviewsScreenCode extends ScreenCode<Screen> {
     const { answer, index, total } = shown.value;
     if (answer === undefined) return ok({ index, total });
 
-    const card = new ReviewCardOfAnswer(answer);
+    const card = new ReviewCardOfAnswer(answer, context.subject?.uuid);
     const people = await People.read(read, card.people);
     if (!people.ok) return people;
     return ok({

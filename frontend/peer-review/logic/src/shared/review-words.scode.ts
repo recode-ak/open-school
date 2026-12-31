@@ -1,9 +1,10 @@
 import { REVIEW_QUESTION_CODE } from '@o-scl/domain/peer-review/contract';
 import { GetMyAnswerUcDef } from '@o-scl/domain/questionnaires/contract';
 import { GetStreamUcDef } from '@o-scl/domain/stream/contract';
-import { People, Silence } from '@o-scl/fe-app';
+import { People, Silence, Visible } from '@o-scl/fe-app';
 import {
   ReviewGuideScreenDef,
+  ReviewRoundScreenDef,
   ReviewRoundsScreenDef,
   ReviewWordsScreenDef,
 } from '@o-scl/ui';
@@ -50,12 +51,18 @@ export class ReviewWordsScreenCode extends ScreenCode<Screen> {
       },
     },
     guide: { done: () => ReviewGuideScreenDef.at({}) },
+    toRound: {
+      done: ({ params: { campaignId } }) =>
+        ReviewRoundScreenDef.at({ campaignId }),
+    },
     hub: { done: () => ReviewRoundsScreenDef.at({ page: 0 }) },
   };
 
   override readonly availability: Partial<AvailabilityFns<Screen>> = {
     write: ({ data }) => ReviewWordsScreenCode.whenOpen(data),
     guide: ({ data }) => ReviewWordsScreenCode.whenOpen(data),
+    toRound: ({ data: { status } }) =>
+      Visible.when(status === 'sent' || status === 'opened'),
   };
 
   override async load({

@@ -1,11 +1,12 @@
 import { LocalZone } from '@o-scl/kernel';
 import { REVIEW_READERS, ReviewRoundScreenDef } from '@o-scl/ui';
 import type { DataOf } from 'dmg-ui';
-import { ScreenPresenter, TextBuilder } from 'dmg-ui/chat-ui';
+import { ScreenPresenter, TextBuilder, type ViewOption } from 'dmg-ui/chat-ui';
 import { CampaignProfiles } from './campaign-profiles';
 import { ReviewOptions } from './review-options';
-import { ASK_WHO } from './review-texts';
+import { ASK_WHO, FALLBACK_NAMES } from './review-texts';
 import {
+  AFTER_DONE_TEXT,
   BEFORE_DONE_TEXT,
   LATE_TEXTS,
   OLD_BUTTON_TEXT,
@@ -16,7 +17,8 @@ type Round = NonNullable<DataOf<typeof ReviewRoundScreenDef>['campaign']>;
 
 /**
  * Окно отзывов в беседе. До первого отзыва — кому писать, кто прочтёт и зачем
- * «Готово»; с записанным — что он ещё не ушёл; после «Готово» — когда откроется.
+ * «Готово»; с записанным — что он ещё не ушёл; после «Готово» — когда откроется и
+ * как исправить или снять.
  * У прежней кнопки «↩️ Мои отзывы» есть всегда, иначе — когда нет «Назад».
  */
 export const ReviewRoundView = ScreenPresenter.of(ReviewRoundScreenDef, {
@@ -36,7 +38,11 @@ export const ReviewRoundView = ScreenPresenter.of(ReviewRoundScreenDef, {
       .paragraph();
     if (status !== 'open') {
       text.text(SentText.of(status, round.closesAt, timeZone)).paragraph();
-      return kit.message(RoundText.written(text, round).build(), options);
+      RoundText.written(text, round, LocalZone.of(timeZone));
+      return kit.message(
+        text.build(),
+        options.map((option) => RoundText.sentOption(option, round)),
+      );
     }
     const until = LocalZone.of(timeZone).formatDayTime(round.closesAt);
     if (round.done === 0) RoundText.invitation(text, round, until);
@@ -75,8 +81,10 @@ class RoundText {
       )
       .paragraph()
       .text(
-        'Когда всё написано — нажми «Готово». Без этого отзывы никто не увидит. До «Готово» их можно переписать, и прежний текст никто не увидит.',
+        'Когда всё написано — нажми «Готово». Без этого отзывы никто не увидит.',
       )
+      .paragraph()
+      .text(BEFORE_DONE_TEXT)
       .paragraph()
       .text(round.total > 1 ? `Можно написать не всем. ${ASK_WHO}` : ASK_WHO);
   }
@@ -95,13 +103,34 @@ class RoundText {
     if (round.done < round.total) text.paragraph().text(ASK_WHO);
   }
 
-  /** О ком человек написал. */
-  static written(text: TextBuilder, round: Round): TextBuilder {
+  /** О ком человек написал, а о ком снял. */
+  static written(text: TextBuilder, round: Round, zone: LocalZone): void {
     text.text(`✍️ Написано: ${round.done} из ${round.total}`);
     for (const one of round.recipients) {
-      if (one.hasMyReview) text.line().text(RoundText.recipient(round, one));
+      const { hasMyReview, takenBackAt } = one;
+      const who = RoundText.recipient(round, one);
+      if (hasMyReview) text.line().text(who);
+      else if (takenBackAt !== undefined) {
+        const day = LocalZone.longDay(zone.dayOf(takenBackAt));
+        text.line().text(`🚫 ${who}, снят ${day}`);
+      }
     }
-    return text;
+    if (round.done > 0) text.paragraph().text(AFTER_DONE_TEXT);
+  }
+
+  /** «Исправить: Анна Ли» и «Снять» — парой; о ком отзыва нет — «Написать: …». */
+  static sentOption(option: ViewOption, round: Round): ViewOption {
+    if (option.kind !== 'row') return option;
+    const one = round.recipients.find(({ userId }) => userId === option.value);
+    if (!one) return option;
+    const who = one.name ?? FALLBACK_NAMES[one.role];
+    const isAgain = one.takenBackAt !== undefined;
+    const labels: Readonly<Record<string, string>> = {
+      revise: `✏️ Исправить: ${who}`,
+      takeBack: '🚫 Снять',
+      rewrite: `✍️ ${isAgain ? 'Написать заново' : 'Написать'}: ${who}`,
+    };
+    return { ...option, label: labels[option.name] ?? option.label };
   }
 
   static recipient(round: Round, one: Round['recipients'][number]): string {

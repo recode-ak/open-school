@@ -91,17 +91,17 @@ describe('ввод отзыва — данные', () => {
   });
 
   test.each([
-    ['sent', { finished: true }],
-    ['opened', { finished: true, closed: 'all' }],
-    ['closed', { closed: 'expired' }],
-    ['returned', { closed: 'app' }],
-  ] as const)('%s — писать нельзя', async (status, spec) => {
+    ['sent', { finished: true }, ['hub', 'toRound']],
+    ['opened', { finished: true, closed: 'all' }, ['hub', 'toRound']],
+    ['closed', { closed: 'expired' }, ['hub']],
+    ['returned', { closed: 'app' }, ['hub']],
+  ] as const)('%s — писать здесь нельзя', async (status, spec, actions) => {
     const { kit, id } = worldOf(spec);
 
     const screen = await open(kit, id);
 
     expect(dataOf(screen)).toEqual({ status, closesAt: CLOSES_AT });
-    expect(actionsOf(screen)).toEqual(['hub']);
+    expect(actionsOf(screen)).toEqual([...actions]);
   });
 
   test('прежняя кнопка — `missing`; о человеке не спрашивают — `noRecipient`', async () => {

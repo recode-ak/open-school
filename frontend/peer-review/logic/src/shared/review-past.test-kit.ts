@@ -10,22 +10,7 @@ import {
 import { GetStreamUcDef } from '@o-scl/domain/stream/contract';
 import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
 import { usersFound } from '@o-scl/fe-app/testing';
-import {
-  OpenSchoolUiSetDef,
-  REVIEW_PAST,
-  ScopeReviewsScreenDef,
-  StreamsUiModuleDef,
-} from '@o-scl/ui';
 import { type OutputOf, ok } from 'dmg-core';
-import {
-  AppCodeLoaders,
-  CodeLoader,
-  CodeLoaders,
-  StoryDef,
-  UiModuleDef,
-  UiSetDef,
-} from 'dmg-ui';
-import { ForeignCodes } from 'dmg-ui/testing';
 import { RuntimeKit } from 'dmg-ui/testing/fixtures';
 import {
   MENTOR,
@@ -37,11 +22,9 @@ import {
   userOf,
 } from '../peer-review-people.test-kit';
 import { askedId, CLOSES_AT } from '../peer-review-rounds.test-kit';
-import { ScopeReviewsScreenCode } from '../read-scope-reviews/scope-reviews.scode';
-import { reviewPastLoaders } from '../review-past-codes';
+import { PeerReviewTestSet } from '../peer-review-test-set.test-kit';
 
-// Мир «Прежнего текста» и «Дописать своё», пока их экранов нет в наборе бота:
-// один круг polis, где ментор сказал о студенте. Имена и тексты вымышленные.
+// Мир «Прежнего текста» и «Дописать своё»: один круг polis, где ментор сказал о студенте. Имена и тексты вымышленные.
 
 type Round = OutputOf<typeof GetRoundUcDef>;
 type Answer = NonNullable<Round['answers']>[number];
@@ -98,49 +81,9 @@ export const openRoundOf = (): Round => {
   return rest;
 };
 
-const SCREENS = [...REVIEW_PAST.screens, ScopeReviewsScreenDef] as const;
-
-const module = UiModuleDef.define({
-  name: 'peer-review',
-  label: 'Отзывы',
-  description: 'Прежний текст и своё слово.',
-  screens: SCREENS,
-  notifications: REVIEW_PAST.notifications,
-  stories: [
-    StoryDef.define({
-      name: 'readReviews',
-      label: 'Отзывы',
-      description: 'Экраны отзывов в тесте.',
-      callers: ['guest', 'user'],
-      goal: 'чтобы проверить код экранов до подключения',
-      start: ScopeReviewsScreenDef,
-      screens: SCREENS,
-      outcomes: {},
-    }),
-  ],
-});
-const set = UiSetDef.define({
-  name: OpenSchoolUiSetDef.name,
-  label: 'UI платформы',
-  description: 'Прежний текст, своё слово и потоки.',
-  app: OpenSchoolUiSetDef.app,
-  modules: [module, StreamsUiModuleDef],
-});
-
-/** Набор с двумя экранами; круг отдаёт `round`. */
+/** Набор отзывов; круг отдаёт `round`. */
 export const pastKit = (round: () => Round): RuntimeKit => {
-  const kit = new RuntimeKit(
-    AppCodeLoaders.ofSet(set, [
-      CodeLoaders.of(module, [
-        ...reviewPastLoaders(),
-        CodeLoader.screen(
-          ScopeReviewsScreenDef,
-          async () => new ScopeReviewsScreenCode(),
-        ),
-      ]),
-      ForeignCodes.of(StreamsUiModuleDef),
-    ]),
-  );
+  const kit = new RuntimeKit(PeerReviewTestSet.codes());
   kit.ucs
     .answer(GetRoundUcDef, () => ok(round()))
     .answer(GetStreamUcDef, ok(streamOf(STREAM_1, STREAM_TITLE)))

@@ -1,9 +1,13 @@
-import { REVIEW_ROUND_OCCASIONS } from '@o-scl/domain/peer-review/contract';
+import {
+  REVIEW_ROUND_OCCASIONS,
+  ReviseReviewUcDef,
+} from '@o-scl/domain/peer-review/contract';
 import { SCHOOL_APP } from '@o-scl/domain/projects/contract';
 import {
   AnswerErrors,
   FinishAnswerUcDef,
   GetMyAnswerUcDef,
+  GetRoundUcDef,
   ListRoundsUcDef,
   RoundErrors,
   SaveAnswerUcDef,
@@ -15,7 +19,13 @@ import {
 } from '@o-scl/domain/stream/contract';
 import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
 import { usersFound } from '@o-scl/fe-app/testing';
-import { CoreErrors, type DomainError, type InputOf, ok } from 'dmg-core';
+import {
+  CoreErrors,
+  type DomainError,
+  type InputOf,
+  type OutputOf,
+  ok,
+} from 'dmg-core';
 import { RuntimeKit } from 'dmg-ui/testing/fixtures';
 import {
   MENTOR,
@@ -39,6 +49,8 @@ import type { MyAnswer } from './shared/review-answer.types';
 
 /** 2 января 2027, 14:00 в Уральске. */
 export const CLOSES_AT = Date.UTC(2027, 0, 2, 9);
+/** 5 января 2027: день правки и снятия. */
+export const TAKEN_BACK_AT = CLOSES_AT + 3 * 86_400_000;
 export const PLACE = { locale: 'ru-RU', timeZone: 'Asia/Oral' } as const;
 
 /** Условия открытия экрана человеком. */
@@ -72,6 +84,8 @@ type Round = RoundSpec & {
   readonly id: string;
   readonly role: 'mentor' | 'subject';
   readonly said: Record<string, string>;
+  /** Прежние тексты: человек → слова. */
+  readonly before: Record<string, string>;
   finished: boolean;
   closed?: 'all' | 'expired' | 'app';
 };
@@ -87,7 +101,7 @@ export class RoundsWorld {
     const id = askedId(this.rounds.length + 1);
     this.rounds.push({
       ...{ role: 'subject', finished: false, ...spec },
-      ...{ id, said: { ...spec.said } },
+      ...{ id, said: { ...spec.said }, before: { ...spec.takenBack } },
     });
     return id;
   }
@@ -131,6 +145,25 @@ export class RoundsWorld {
           return ok({ roundClosed: !!round.closed, answered: true });
         }),
       )
+      .answer(ReviseReviewUcDef, ({ input }) => {
+        const { recipientId, text, ...at } = input as InputOf<
+          typeof ReviseReviewUcDef
+        >;
+        return this.guarded(at, (round) => {
+          if (!round.finished) return refuse(AnswerErrors.NOT_FINISHED.make());
+          const now = round.said[recipientId];
+          if (now !== undefined) round.before[recipientId] = now;
+          if (text === null) delete round.said[recipientId];
+          else round.said[recipientId] = text;
+          return ok({ changed: now !== (text ?? undefined) });
+        });
+      })
+      .answer(GetRoundUcDef, ({ input }) => {
+        const { roundId } = input as InputOf<typeof GetRoundUcDef>;
+        return this.guarded({ askedId: roundId.replace('0b', '0a') }, (round) =>
+          ok(this.whole(round)),
+        );
+      })
       .answer(ListRoundsUcDef, ({ input }) => {
         const { offset = 0, limit = 20 } = input as InputOf<
           typeof ListRoundsUcDef
@@ -207,6 +240,27 @@ export class RoundsWorld {
         left: steps.filter(({ state }) => state === 'empty').length,
       },
     };
+  }
+
+  /** Ответ `getRound`: сказанное видно, только когда круг закрыт. */
+  private whole(round: Round): OutputOf<typeof GetRoundUcDef> {
+    const place = { part: 'student', question: 'text' };
+    const wordsOf = (all: Readonly<Record<string, string>>) =>
+      Object.entries(all).map(([personId, words]) => ({
+        ...{ ...place, personId, said: { words } },
+      }));
+    const view = this.roundView(round);
+    const whole = { ...view, sheets: [], asked: 2, answered: 1 };
+    if (!round.closed) return whole;
+    const answer = {
+      ...{ askedId: round.id, personId: SUBJECT, sheet: 'student' },
+      ...{ finishedAt: CLOSES_AT - 1, answered: true, people: {} },
+      said: wordsOf(round.said),
+      previous: wordsOf(round.before).map((one) => ({
+        ...{ ...one, until: TAKEN_BACK_AT },
+      })),
+    };
+    return { ...whole, answers: [answer] };
   }
 
   private roundView(round: Round): MyAnswer['round'] {

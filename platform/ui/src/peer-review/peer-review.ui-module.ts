@@ -1,8 +1,16 @@
 import { UiModuleDef } from 'dmg-ui';
+import { ReadReviewHistoryStoryDef } from './read-review-history/read-review-history.story';
 import { ReadScopeReviewsStoryDef } from './read-scope-reviews/read-scope-reviews.story';
 import { ScopeReviewsScreenDef } from './read-scope-reviews/scope-reviews.screen';
+import { SayOwnReviewWordStoryDef } from './say-own-review-word/say-own-review-word.story';
+import { OwnReviewWordNotificationDef } from './shared/own-review-word.notification';
 import { ReviewGuideScreenDef } from './shared/review-guide.screen';
+import { ReviewHistoryScreenDef } from './shared/review-history.screen';
+import { ReviewOwnWordScreenDef } from './shared/review-own-word.screen';
+import { ReviewRevisedNotificationDef } from './shared/review-revised.notification';
+import { ReviewRevisionScreenDef } from './shared/review-revision.screen';
 import { ReviewRoundScreenDef } from './shared/review-round.screen';
+import { ReviewTakeBackScreenDef } from './shared/review-take-back.screen';
 import { ReviewWordsScreenDef } from './shared/review-words.screen';
 import { ReviewsToldNotificationDef } from './shared/reviews-told.notification';
 import { RoundLastDayNotificationDef } from './shared/round-last-day.notification';
@@ -26,18 +34,26 @@ export const PeerReviewUiModuleDef = UiModuleDef.define({
     ReviewWordsScreenDef,
     ReviewGuideScreenDef,
     ScopeReviewsScreenDef,
+    ReviewHistoryScreenDef,
+    ReviewOwnWordScreenDef,
+    ReviewRevisionScreenDef,
+    ReviewTakeBackScreenDef,
     // gen:screens
   ],
   stories: [
     WriteRoundReviewsStoryDef,
     ReadScopeReviewsStoryDef,
     WriteRoundStoryDef,
+    ReadReviewHistoryStoryDef,
+    SayOwnReviewWordStoryDef,
     // gen:stories
   ],
   notifications: [
     ReviewsToldNotificationDef,
     RoundLastDayNotificationDef,
     RoundMissedNotificationDef,
+    ReviewRevisedNotificationDef,
+    OwnReviewWordNotificationDef,
     // gen:notifications
   ],
   plugs: [

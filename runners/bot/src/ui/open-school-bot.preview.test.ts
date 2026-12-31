@@ -31,6 +31,7 @@ import {
   MyTasksScreenDef,
   NewCaseNotificationDef,
   OpenSchoolUiSetDef,
+  OwnReviewWordNotificationDef,
   PauseReportedNotificationDef,
   PauseTermScreenDef,
   ProfileAuthoringScreenDef,
@@ -49,9 +50,14 @@ import {
   ReturnRequestScreenDef,
   ReturnRequestSentScreenDef,
   ReviewGuideScreenDef,
+  ReviewHistoryScreenDef,
+  ReviewOwnWordScreenDef,
+  ReviewRevisedNotificationDef,
+  ReviewRevisionScreenDef,
   ReviewRoundScreenDef,
   ReviewRoundsScreenDef,
   ReviewsToldNotificationDef,
+  ReviewTakeBackScreenDef,
   ReviewWordsScreenDef,
   RoundLastDayNotificationDef,
   RoundMissedNotificationDef,
@@ -681,6 +687,7 @@ const REVIEW_CASES: readonly [AnyScreenDef, readonly string[]][] = [
       'written',
       'sent',
       'opened',
+      'takenBack',
       'left',
       'leftStopped',
       'mentor',
@@ -711,13 +718,37 @@ const REVIEW_CASES: readonly [AnyScreenDef, readonly string[]][] = [
   ],
   [ReviewGuideScreenDef, ['default']],
   [
-    ScopeReviewsScreenDef,
-    ['empty', 'toMentor', 'toClassmate', 'toLeftStudent', 'unknownNames'],
+    ReviewRevisionScreenDef,
+    ['revise', 'waiting', 'again', 'first', 'notSent', 'missing'],
   ],
-  [ProfileReviewsScreenDef, ['single', 'middle', 'empty']],
+  [
+    ReviewTakeBackScreenDef,
+    ['ask', 'unnamed', 'nothing', 'notSent', 'missing'],
+  ],
+  [
+    ReviewHistoryScreenDef,
+    ['revised', 'erased', 'ownWord', 'none', 'open', 'missing', 'longest'],
+  ],
+  [
+    ReviewOwnWordScreenDef,
+    ['first', 'said', 'longest', 'early', 'nothing', 'missing'],
+  ],
+  [
+    ScopeReviewsScreenDef,
+    [
+      'empty',
+      'toMentor',
+      'toClassmate',
+      'toLeftStudent',
+      'revised',
+      'takenBack',
+      'unknownNames',
+    ],
+  ],
+  [ProfileReviewsScreenDef, ['single', 'middle', 'empty', 'revised']],
   [
     SchoolReviewsScreenDef,
-    ['empty', 'single', 'middle', 'onlyLatest', 'unknownNames'],
+    ['empty', 'single', 'middle', 'onlyLatest', 'unknownNames', 'revised'],
   ],
 ];
 
@@ -726,6 +757,8 @@ const REVIEW_NOTICE_CASES: readonly [AnyNotificationDef, readonly string[]][] =
     [ReviewsToldNotificationDef, ['several', 'one', 'unread', 'long']],
     [RoundLastDayNotificationDef, ['notWritten', 'notSent', 'noTitle', 'long']],
     [RoundMissedNotificationDef, ['notWritten', 'notSent', 'unread', 'long']],
+    [ReviewRevisedNotificationDef, ['mentor', 'unread', 'long']],
+    [OwnReviewWordNotificationDef, ['student', 'unread', 'long']],
   ];
 
 const STUDENTS_CASES: readonly [AnyScreenDef, readonly string[]][] = [
@@ -903,6 +936,8 @@ const WITHOUT_SNAPSHOT: Readonly<Record<string, string>> = {
     'предельный текст на 4096 знаков: точечная проверка «ввод отзыва — цитата перезаписи»',
   'scopeReviews longest':
     'предельный текст на 4096 знаков: точечная проверка «предельный отзыв»',
+  'scopeReviews longestOwnWord':
+    'предельные отзыв и своё слово: точечная проверка «предельный отзыв со своим словом»',
   'agent invitation':
     'экран пакета dmg-ui: снимок — там, наше место — agent.e2e.test.ts',
   'agent answer':
@@ -1293,6 +1328,40 @@ describe('отзывы потока — представление', () => {
     expect(messages).toHaveLength(1);
     expect(text).toContain(review.text);
     expect(text.length).toBeLessThanOrEqual(4096);
+  });
+});
+
+describe('тексты отзывов не обещают, что написанное пропадёт', () => {
+  test('ни «стереть», ни «удалить», ни «исчезнет» — ни на одном примере', async () => {
+    const shown: string[] = [];
+    for (const [def, examples] of REVIEW_CASES) {
+      for (const example of examples) {
+        shown.push(await preview().screen(def, example));
+      }
+    }
+    for (const [def, examples] of REVIEW_NOTICE_CASES) {
+      for (const example of examples) {
+        shown.push(await preview().notification(def, example));
+      }
+    }
+
+    const wrong = /стер[её]|сот?р[её]т|удалить|удал[её]н|исчез/i;
+    expect(shown.filter((text) => wrong.test(text))).toEqual([]);
+  });
+});
+
+describe('своё слово рядом с отзывом — представление', () => {
+  test('предельный отзыв со своим словом — одно сообщение, обрезанное видно', async () => {
+    const { review } = (await viewOf(ScopeReviewsScreenDef, 'longestOwnWord'))
+      .data as { review: { text: string; ownWord: { text: string } } };
+    const messages = await composed(ScopeReviewsScreenDef, 'longestOwnWord');
+    const text = lineTextOf(messages[0]);
+
+    expect(messages).toHaveLength(1);
+    expect(text.length).toBeLessThanOrEqual(4096);
+    expect(text).toContain(review.text);
+    expect(text).not.toContain(review.ownWord.text);
+    expect(text).toContain('…»');
   });
 });
 

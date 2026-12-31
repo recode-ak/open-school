@@ -192,3 +192,20 @@ describe('отзывы о человеке из polis — отказы и лис
     });
   });
 });
+
+test('«Дописать своё» — только тому, о ком отзыв', async () => {
+  const kit = kitOf();
+  const at = ProfileReviewsScreenDef.at({
+    ...{ userId: OWNER, streamId: STREAM, role: 'mentor', page: 0 },
+  });
+  const mine = await kit.runtime.open(
+    at,
+    RuntimeKit.options(subjectContext(OWNER)),
+  );
+
+  const actionsOf = (screen: typeof mine) =>
+    screen.view().actions.map(({ name }) => name);
+
+  expect(actionsOf(mine)).toContain('ownWord');
+  expect(actionsOf(await open(kit, 'mentor'))).not.toContain('ownWord');
+});

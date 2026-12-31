@@ -20,8 +20,9 @@ export const ReviewWordsView = ScreenPresenter.of(ReviewWordsScreenDef, {
       return kit.message(LATE_TEXTS[status], options);
     }
     if (status === 'sent' || status === 'opened') {
+      const sent = SentText.of(status, closesAt, context.timeZone);
       return kit.message(
-        SentText.of(status, closesAt, context.timeZone),
+        `${sent} Исправить или снять отзыв можно в окне отзывов.`,
         options,
       );
     }
@@ -49,7 +50,7 @@ export const ReviewWordsView = ScreenPresenter.of(ReviewWordsScreenDef, {
         .text(`«${quote}»`)
         .paragraph()
         .text(
-          'Чтобы переписать, отправь новый текст: прежний никто не увидит.',
+          'Чтобы переписать, отправь новый текст: пока не нажато «Готово», прежний никто не увидит.',
         );
     }
     return kit.message(text.paragraph().text(PRINCIPLES).build(), options);

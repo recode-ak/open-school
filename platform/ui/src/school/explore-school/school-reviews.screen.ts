@@ -2,14 +2,19 @@ import { ListPersonAnswersUcDef } from '@o-scl/domain/questionnaires/contract';
 import { ListStreamsUcDef } from '@o-scl/domain/stream/contract';
 import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
 import { F } from 'dmg-core';
-import { ScreenDef } from 'dmg-ui';
+import { type AnyScreenDef, ScreenDef } from 'dmg-ui';
 import * as v from 'valibot';
 import { ReviewAnswerCard } from '../../peer-review/read-scope-reviews/review-answer-card';
 import {
   EARLIER_REVIEW_TO_MENTOR,
   REVIEW_TO_MENTOR,
+  REVISED_REVIEW,
 } from '../../peer-review/read-scope-reviews/review-answer-examples';
+import { REVIEW_CARD_ACTIONS } from '../../peer-review/read-scope-reviews/review-card-texts';
 import { reviewCount } from '../../peer-review/shared/review-data';
+import { ReviewHistoryScreenDef } from '../../peer-review/shared/review-history.screen';
+import { ReviewOwnWordScreenDef } from '../../peer-review/shared/review-own-word.screen';
+import { ReviewRoundScreenDef } from '../../peer-review/shared/review-round.screen';
 
 /**
  * Отзывы студентов о менторах школы из кругов polis, по одной карточке, новые
@@ -35,8 +40,26 @@ export const SchoolReviewsScreenDef = ScreenDef.define({
   actions: {
     prev: { label: '◀️ Пред.', description: 'Предыдущий отзыв.' },
     next: { label: 'След. ▶️', description: 'Следующий отзыв.' },
+    history: {
+      ...REVIEW_CARD_ACTIONS.history,
+      to: (): readonly AnyScreenDef[] => [ReviewHistoryScreenDef],
+    },
+    myReview: {
+      ...REVIEW_CARD_ACTIONS.myReview,
+      to: (): readonly AnyScreenDef[] => [ReviewRoundScreenDef],
+    },
+    ownWord: {
+      ...REVIEW_CARD_ACTIONS.ownWord,
+      to: (): readonly AnyScreenDef[] => [ReviewOwnWordScreenDef],
+    },
   },
   examples: {
+    revised: {
+      label: 'Исправлен, своё слово рядом',
+      description: 'Открыл адресат: видны прежний текст и «Дописать своё».',
+      params: { page: 0 },
+      data: { review: REVISED_REVIEW, index: 0, total: 1 },
+    },
     empty: {
       label: 'Отзывов нет',
       description: 'О менторах школы ещё не писали.',

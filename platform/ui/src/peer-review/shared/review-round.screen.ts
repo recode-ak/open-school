@@ -2,6 +2,7 @@ import {
   AnswerErrors,
   FinishAnswerUcDef,
   GetMyAnswerUcDef,
+  GetRoundUcDef,
   RoundErrors,
 } from '@o-scl/domain/questionnaires/contract';
 import { GetStreamUcDef } from '@o-scl/domain/stream/contract';
@@ -19,12 +20,14 @@ import {
   STREAM_TITLE,
   STUDENT,
 } from './review-examples';
+import { ReviewRevisionScreenDef } from './review-revision.screen';
 import {
   EXAMPLE_CLOSES_AT,
   ReviewRoundFields,
   ReviewRoundProgress,
   ReviewRoundStatus,
 } from './review-round-data';
+import { ReviewTakeBackScreenDef } from './review-take-back.screen';
 import { ReviewWordsScreenDef } from './review-words.screen';
 
 const recipient = v.object({
@@ -35,7 +38,18 @@ const recipient = v.object({
   ),
   role: ReviewRecipientRole,
   hasMyReview: v.pipe(v.boolean(), v.description('Мой отзыв адресату записан')),
+  takenBackAt: v.optional(
+    F.timestamp('когда я снял отзыв; нет — не снимал или окно ещё открыто'),
+  ),
 });
+
+/** Строка с ходами после «Готово». */
+const sentRow = v.object({
+  userId: F.uuid('адресата'),
+  label: v.pipe(v.string(), v.description('Нейтральная подпись строки')),
+});
+const sentRows = (what: string) =>
+  v.pipe(v.array(sentRow), v.description(what));
 
 const params = { campaignId: CAMPAIGN_A };
 
@@ -82,6 +96,28 @@ const WRITTEN_ROUND = {
   })),
 };
 
+const rowOf = ({ userId, label }: { userId: string; label: string }) => ({
+  ...{ userId, label },
+});
+/** Он же после «Готово»: ментору написал, соученикам — нет. */
+const SENT_ROUND = {
+  ...WRITTEN_ROUND,
+  sent: {
+    written: STUDENT_ROUND.recipients.slice(0, 1).map(rowOf),
+    unwritten: STUDENT_ROUND.recipients.slice(1).map(rowOf),
+  },
+};
+
+/** Окно закрылось, и отзыв ментору он снял. */
+const TAKEN_BACK_ROUND = {
+  ...STUDENT_ROUND,
+  recipients: STUDENT_ROUND.recipients.map((one) => ({
+    ...one,
+    ...(one.role === 'mentor' && { takenBackAt: Date.UTC(2027, 0, 5, 7) }),
+  })),
+  sent: { written: [], unwritten: STUDENT_ROUND.recipients.map(rowOf) },
+};
+
 /** Студент ушёл: пишет только ментору. */
 const LEFT_ROUND = {
   ...STUDENT_ROUND,
@@ -117,21 +153,27 @@ const MENTOR_WRITTEN = {
   })),
 };
 
+const MENTOR_SENT = {
+  ...MENTOR_WRITTEN,
+  sent: { written: MENTOR_ROUND.recipients.map(rowOf), unwritten: [] },
+};
+
 /**
  * Окно отзывов: кому написать, что записано и «Готово». Слова уходят людям
- * только с «Готово». Имя и ключ адреса прежние — по ним находят экран кнопки
+ * только с «Готово»; исправить и снять отзыв можно и после него, но прежний текст
+ * останется виден. Имя и ключ адреса прежние — по ним находят экран кнопки
  * старых сообщений; в ключе — строка спрошенного из polis.
  */
 export const ReviewRoundScreenDef = ScreenDef.define({
   name: 'reviewCampaign',
   label: 'Окно отзывов',
   description:
-    'Кому человек может написать, что уже записал и отправил ли: до «Готово» отзывы не видит никто.',
+    'Кому человек может написать, что уже записал и отправил ли: до «Готово» отзывы не видит никто. Отправленный отзыв отсюда исправляют и снимают.',
   hint: 'Напиши, кому хочешь, и нажми «Готово»',
   params: v.strictObject({
     campaignId: F.uuid('строки спрошенного — чей это ответ в круге отзывов'),
   }),
-  reads: [GetMyAnswerUcDef, GetStreamUcDef, GetUsersByIdsUcDef],
+  reads: [GetMyAnswerUcDef, GetRoundUcDef, GetStreamUcDef, GetUsersByIdsUcDef],
   data: v.object({
     status: ReviewRoundStatus,
     campaign: v.optional(
@@ -142,6 +184,17 @@ export const ReviewRoundScreenDef = ScreenDef.define({
           recipients: v.pipe(
             v.array(recipient),
             v.description('О ком спрашивают, по порядку показа'),
+          ),
+          sent: v.optional(
+            v.pipe(
+              v.object({
+                written: sentRows('О ком отзыв стоит: исправить или снять'),
+                unwritten: sentRows(
+                  'О ком отзыва нет или он снят: написать, в том числе заново',
+                ),
+              }),
+              v.description('Ходы после «Готово»; нет — ещё не отправлено'),
+            ),
           ),
         }),
         v.description('Окно; закрылось без «Готово» или его нет — поля нет'),
@@ -160,9 +213,33 @@ export const ReviewRoundScreenDef = ScreenDef.define({
     finish: {
       label: '✅ Готово',
       description:
-        'Отправляет всё записанное; дальше переписать нельзя. Повтор безвреден.',
+        'Отправляет всё записанное; исправить или снять отзыв можно и потом, но прежний текст останется виден. Повтор безвреден.',
       hint: 'Отправить отзывы: без этого их никто не увидит',
       uc: FinishAnswerUcDef,
+    },
+    revise: {
+      label: '✏️ Исправить',
+      description: 'Новый текст отправленного отзыва.',
+      hint: 'Исправить отзыв: прежний текст останется виден',
+      input: v.object({ userId: F.uuid('адресата') }),
+      row: { list: 'campaign.sent.written', key: 'userId', label: 'label' },
+      to: (): readonly AnyScreenDef[] => [ReviewRevisionScreenDef],
+    },
+    takeBack: {
+      label: '🚫 Снять',
+      description: 'К вопросу, снять ли отзыв об этом человеке.',
+      hint: 'Снять отзыв: прежний текст останется виден',
+      input: v.object({ userId: F.uuid('адресата') }),
+      row: { list: 'campaign.sent.written', key: 'userId', label: 'label' },
+      to: (): readonly AnyScreenDef[] => [ReviewTakeBackScreenDef],
+    },
+    rewrite: {
+      label: '✍️ Написать',
+      description: 'Отзыв после «Готово»: впервые или заново вместо снятого.',
+      hint: 'Написать отзыв: он уйдёт сразу',
+      input: v.object({ userId: F.uuid('адресата') }),
+      row: { list: 'campaign.sent.unwritten', key: 'userId', label: 'label' },
+      to: (): readonly AnyScreenDef[] => [ReviewRevisionScreenDef],
     },
     hub: {
       label: '↩️ Мои отзывы',
@@ -200,13 +277,19 @@ export const ReviewRoundScreenDef = ScreenDef.define({
       label: 'Отправлено, ждём второго',
       description: '«Готово» нажато, ментор ещё не ответил.',
       params,
-      data: { status: 'sent', campaign: WRITTEN_ROUND },
+      data: { status: 'sent', campaign: SENT_ROUND },
     },
     opened: {
       label: 'Отправлено, отзывы открыты',
       description: 'Ответили оба или окно закрылось.',
       params,
-      data: { status: 'opened', campaign: WRITTEN_ROUND },
+      data: { status: 'opened', campaign: SENT_ROUND },
+    },
+    takenBack: {
+      label: 'Отзыв снят',
+      description: 'Окно закрылось, отзыв ментору автор снял: пишут заново.',
+      params,
+      data: { status: 'opened', campaign: TAKEN_BACK_ROUND },
     },
     left: {
       label: 'Студент ушёл',
@@ -243,7 +326,7 @@ export const ReviewRoundScreenDef = ScreenDef.define({
       label: 'Ментор, отправлено',
       description: 'Ментор нажал «Готово», студент ещё не ответил.',
       params,
-      data: { status: 'sent', campaign: MENTOR_WRITTEN },
+      data: { status: 'sent', campaign: MENTOR_SENT },
     },
     unnamed: {
       label: 'Адресат без имени',

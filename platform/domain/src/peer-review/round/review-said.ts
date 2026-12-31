@@ -21,6 +21,8 @@ export class ReviewSaid {
   readonly text: string | undefined;
   /** День слов: тех, что стоят, а у снятого — последних. */
   readonly writtenAt: Timestamp;
+  /** День самого первого текста: правка и снятие его не меняют. */
+  readonly firstWrittenAt: Timestamp;
   /** Когда автор снял отзыв; нет — отзыв стоит. */
   readonly takenBackAt: Timestamp | undefined;
   /** Прежние тексты по дням, старые — первыми. */
@@ -34,6 +36,7 @@ export class ReviewSaid {
     const last = before.at(-1);
     this.text = now?.text;
     this.writtenAt = (now ?? last)?.at ?? day.finishedAt;
+    this.firstWrittenAt = (before[0] ?? now)?.at ?? day.finishedAt;
     this.takenBackAt = now ? undefined : (last?.until ?? day.erasedAt);
     this.past = before.map((gone, i) => ({
       ...{ text: gone.text, until: gone.until },

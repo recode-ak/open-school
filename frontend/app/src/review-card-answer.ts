@@ -1,4 +1,7 @@
-import { ReviewRoundRefs } from '@o-scl/domain/peer-review/contract';
+import {
+  ReviewRoundRefs,
+  ReviewSaid,
+} from '@o-scl/domain/peer-review/contract';
 import type { ReviewAnswerCard, ReviewPersonStatus } from '@o-scl/ui';
 import * as v from 'valibot';
 import type { People } from './people';
@@ -36,7 +39,11 @@ const MEMBER_STATUSES: Readonly<
 export class ReviewCardOfAnswer {
   private readonly study: v.InferOutput<typeof ReviewRoundRefs> | undefined;
 
-  constructor(private readonly answer: PersonAnswer) {
+  /** `viewerId` — кто смотрит карточку; гость — нет. */
+  constructor(
+    private readonly answer: PersonAnswer,
+    private readonly viewerId?: string,
+  ) {
     const refs = v.safeParse(ReviewRoundRefs, answer.refs);
     this.study = refs.success ? refs.output : undefined;
   }
@@ -59,7 +66,11 @@ export class ReviewCardOfAnswer {
     members: readonly StreamMember[] = [],
   ): ReviewAnswerCard {
     const { answer } = this;
-    const { author, personId, as, asked, answered } = answer;
+    const { author, personId, as, asked, answered, roundId, askedId } = answer;
+    const { text, firstWrittenAt, writtenAt, takenBackAt, past } =
+      ReviewSaid.of(answer);
+    const isRevised = text !== undefined && past.length > 0;
+    const ownWord = this.ownWord();
     const byMentor = as?.code === AS.student;
     const known =
       author.personId === undefined
@@ -67,7 +78,9 @@ export class ReviewCardOfAnswer {
         : people.nameOf(author.personId);
     return {
       occasion: this.occasion(people, stream),
-      writtenAt: this.writtenAt,
+      writtenAt: firstWrittenAt,
+      ...(isRevised && { revisedAt: writtenAt }),
+      ...(takenBackAt !== undefined && { takenBackAt }),
       author: ReviewCardOfAnswer.person(
         known ?? author.name,
         byMentor ? 'mentor' : 'student',
@@ -80,21 +93,26 @@ export class ReviewCardOfAnswer {
           ? ReviewCardOfAnswer.statusIn(members, personId)
           : this.outcomeOf(personId),
       ),
-      text: answer.said
-        .flatMap(({ words }) => (words === undefined ? [] : [words]))
-        .join('\n\n'),
-      asked,
-      answered,
+      ...(text !== undefined && { text }),
+      ...(ownWord && { ownWord }),
+      address: { roundId, askedId, personId },
+      hasPast: past.length > 0 || !!answer.ownWord?.previous?.length,
+      isAboutMe: this.viewerId === personId && author.personId !== personId,
+      isMine: this.viewerId !== undefined && this.viewerId === author.personId,
+      ...{ asked, answered },
     };
   }
 
-  /**
-   * День отзыва — единственное место, где он берётся: `at` сказанного, а нет его —
-   * «Готово». У отзыва один вопрос, поэтому и слово одно.
-   */
-  private get writtenAt(): number {
-    const { said, finishedAt } = this.answer;
-    return said[0]?.at ?? finishedAt;
+  /** Своё слово адресата; у снятого день — снятия. */
+  private ownWord(): ReviewAnswerCard['ownWord'] {
+    const { ownWord } = this.answer;
+    if (!ownWord) return undefined;
+    const { text, at, erasedAt, previous = [] } = ownWord;
+    return {
+      ...(text !== undefined && { text }),
+      at: text === undefined ? (erasedAt ?? at) : at,
+      isRevised: previous.length > 0,
+    };
   }
 
   /** Срок учёбы: старт потока, если он не позже её последнего дня. */

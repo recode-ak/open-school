@@ -1,6 +1,8 @@
 import { type AnyStoryDef, StoryDef } from 'dmg-ui';
 import { ReviewGuideScreenDef } from '../shared/review-guide.screen';
+import { ReviewRevisionScreenDef } from '../shared/review-revision.screen';
 import { ReviewRoundScreenDef } from '../shared/review-round.screen';
+import { ReviewTakeBackScreenDef } from '../shared/review-take-back.screen';
 import { ReviewWordsScreenDef } from '../shared/review-words.screen';
 import { WriteRoundReviewsStoryDef } from '../write-round-reviews/write-round-reviews.story';
 
@@ -14,7 +16,13 @@ export const WriteRoundStoryDef = StoryDef.define({
   callers: ['user'],
   goal: 'чтобы ментор, соученики и школа узнали, что было полезно и что мешало',
   start: ReviewRoundScreenDef,
-  screens: [ReviewRoundScreenDef, ReviewWordsScreenDef, ReviewGuideScreenDef],
+  screens: [
+    ReviewRoundScreenDef,
+    ReviewWordsScreenDef,
+    ReviewRevisionScreenDef,
+    ReviewTakeBackScreenDef,
+    ReviewGuideScreenDef,
+  ],
   outcomes: {
     written: {
       label: '📝 Отзыв записан',

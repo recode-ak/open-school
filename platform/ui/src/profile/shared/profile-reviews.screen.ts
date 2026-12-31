@@ -9,8 +9,13 @@ import { ReviewAnswerCard } from '../../peer-review/read-scope-reviews/review-an
 import {
   EARLIER_REVIEW_TO_MENTOR,
   REVIEW_TO_MENTOR,
+  REVISED_REVIEW,
 } from '../../peer-review/read-scope-reviews/review-answer-examples';
+import { REVIEW_CARD_ACTIONS } from '../../peer-review/read-scope-reviews/review-card-texts';
 import { reviewCount } from '../../peer-review/shared/review-data';
+import { ReviewHistoryScreenDef } from '../../peer-review/shared/review-history.screen';
+import { ReviewOwnWordScreenDef } from '../../peer-review/shared/review-own-word.screen';
+import { ReviewRoundScreenDef } from '../../peer-review/shared/review-round.screen';
 
 const PERSON = 'c0a1b2c3-1111-4a5b-8c6d-7e8f90a1b301';
 const STREAM = 'c0a1b2c3-9999-4a5b-8c6d-7e8f90a1b399';
@@ -53,6 +58,18 @@ export const ProfileReviewsScreenDef = ScreenDef.define({
       hint: 'Показать более ранний отзыв',
       to: (): readonly AnyScreenDef[] => [ProfileReviewsScreenDef],
     },
+    history: {
+      ...REVIEW_CARD_ACTIONS.history,
+      to: (): readonly AnyScreenDef[] => [ReviewHistoryScreenDef],
+    },
+    myReview: {
+      ...REVIEW_CARD_ACTIONS.myReview,
+      to: (): readonly AnyScreenDef[] => [ReviewRoundScreenDef],
+    },
+    ownWord: {
+      ...REVIEW_CARD_ACTIONS.ownWord,
+      to: (): readonly AnyScreenDef[] => [ReviewOwnWordScreenDef],
+    },
   },
   examples: {
     single: {
@@ -66,6 +83,12 @@ export const ProfileReviewsScreenDef = ScreenDef.define({
       description: 'Средняя карточка: листание в обе стороны.',
       params: at(1),
       data: { review: EARLIER_REVIEW_TO_MENTOR, index: 1, total: 3 },
+    },
+    revised: {
+      label: 'Исправлен, своё слово рядом',
+      description: 'Открыл адресат: видны прежний текст и «Дописать своё».',
+      params: at(0),
+      data: { review: REVISED_REVIEW, index: 0, total: 1 },
     },
     empty: {
       label: 'Отзывов нет',

@@ -65,6 +65,17 @@ describe('ReviewSaid.of — запись listPersonAnswers', () => {
     ]);
   });
 
+  it('написан впервые — день первого текста: правка и снятие его не меняют', () => {
+    const past = { words: 'Старый', until: 200 };
+    const firstOf = (said: Parameters<typeof recordOf>[0]) =>
+      ReviewSaid.of(recordOf(said)).firstWrittenAt;
+
+    expect(firstOf({ words: 'Молодец' })).toBe(DONE);
+    expect(firstOf({ words: 'Поздний', at: 150 })).toBe(150);
+    expect(firstOf({ words: 'Новый', at: 200, previous: [past] })).toBe(DONE);
+    expect(firstOf({ previous: [{ ...past, at: 150 }] })).toBe(150);
+  });
+
   it('снял и написал заново — стоит; прежний помечен снятым', () => {
     const review = ReviewSaid.of(
       recordOf({

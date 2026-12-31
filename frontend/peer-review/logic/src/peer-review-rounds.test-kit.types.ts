@@ -11,6 +11,8 @@ export type RoundSpec = {
   readonly leftBy?: StudentLeftBy;
   /** Что записано: человек → текст. */
   readonly said?: Readonly<Record<string, string>>;
+  /** Что автор снял: человек → прежний текст. */
+  readonly takenBack?: Readonly<Record<string, string>>;
   readonly finished?: boolean;
   readonly closed?: 'all' | 'expired' | 'app';
   /** Круг не про отзывы: чужое приложение или другой повод. */

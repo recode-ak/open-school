@@ -1,7 +1,7 @@
-import { ReviewAnswerText } from '@o-scl/fe-peer-review-chat/public';
+import { ReviewCardMessage } from '@o-scl/fe-peer-review-chat/public';
 import { LocalZone } from '@o-scl/kernel';
 import { ProfileReviewsScreenDef } from '@o-scl/ui';
-import { ScreenPresenter, TextBuilder, ViewRows } from 'dmg-ui/chat-ui';
+import { ScreenPresenter, TextBuilder } from 'dmg-ui/chat-ui';
 
 /** Пусто: нейтрально, пол неизвестен. */
 const EMPTY = '📭 Отзывов об этом человеке пока нет.';
@@ -25,13 +25,7 @@ export const ProfileReviewsView = ScreenPresenter.of(ProfileReviewsScreenDef, {
 
     if (data.total > 1) text.text(` · ${data.index + 1}/${data.total}`);
     text.paragraph().bold('Отзывов:').text(` ${data.total}`);
-    new ReviewAnswerText(LocalZone.of(context.timeZone)).appendTo(
-      text,
-      data.review,
-    );
-    return kit.message(
-      text.build(),
-      ViewRows.of(kit.options).join('pages', ['prev', 'next']).options,
-    );
+    const zone = LocalZone.of(context.timeZone);
+    return new ReviewCardMessage(kit, zone).under(text, data.review);
   },
 });

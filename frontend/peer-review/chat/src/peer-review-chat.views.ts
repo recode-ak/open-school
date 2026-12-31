@@ -1,8 +1,14 @@
 import { PeerReviewUiModuleDef } from '@o-scl/ui';
 import { ChatViews } from 'dmg-ui/chat-ui';
 import { ScopeReviewsView } from './read-scope-reviews/scope-reviews.view';
+import { OwnReviewWordView } from './shared/own-review-word.view';
 import { ReviewGuideView } from './shared/review-guide.view';
+import { ReviewHistoryView } from './shared/review-history.view';
+import { ReviewOwnWordView } from './shared/review-own-word.view';
+import { ReviewRevisedView } from './shared/review-revised.view';
+import { ReviewRevisionView } from './shared/review-revision.view';
 import { ReviewRoundView } from './shared/review-round.view';
+import { ReviewTakeBackView } from './shared/review-take-back.view';
 import { ReviewWordsView } from './shared/review-words.view';
 import { ReviewsToldView } from './shared/reviews-told.view';
 import { RoundLastDayView } from './shared/round-last-day.view';
@@ -20,5 +26,11 @@ export const peerReviewChatViews = ChatViews.of(PeerReviewUiModuleDef, [
   ReviewsToldView,
   RoundLastDayView,
   RoundMissedView,
+  ReviewHistoryView,
+  ReviewOwnWordView,
+  ReviewRevisedView,
+  OwnReviewWordView,
+  ReviewRevisionView,
+  ReviewTakeBackView,
   // gen:views
 ]);

@@ -1,10 +1,14 @@
 import { type AnyStoryDef, StoryDef } from 'dmg-ui';
 import { ViewStreamStoryDef } from '../../streams/view-stream/view-stream.story';
+import { ReadReviewHistoryStoryDef } from '../read-review-history/read-review-history.story';
+import { SayOwnReviewWordStoryDef } from '../say-own-review-word/say-own-review-word.story';
+import { WriteRoundStoryDef } from '../write-round/write-round.story';
 import { ScopeReviewsScreenDef } from './scope-reviews.screen';
 
 /**
  * Прочитать отзывы потока: один экран, возврат в карточку потока —
- * структурный переход, поэтому связь `leads` на `viewStream`. Входы — ссылка
+ * структурный переход, поэтому связь `leads` на `viewStream`; прежний текст и
+ * своё слово — свои сторис. Входы — ссылка
  * уведомления и код адреса.
  */
 export const ReadScopeReviewsStoryDef = StoryDef.define({
@@ -18,5 +22,10 @@ export const ReadScopeReviewsStoryDef = StoryDef.define({
   start: ScopeReviewsScreenDef,
   screens: [ScopeReviewsScreenDef],
   outcomes: {},
-  leads: (): readonly AnyStoryDef[] => [ViewStreamStoryDef],
+  leads: (): readonly AnyStoryDef[] => [
+    ViewStreamStoryDef,
+    ReadReviewHistoryStoryDef,
+    SayOwnReviewWordStoryDef,
+    WriteRoundStoryDef,
+  ],
 });

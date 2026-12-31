@@ -43,6 +43,7 @@ export type {
   ReviewsCount,
   ShownAnswer,
 } from './review-card-feed.types';
+export { ReviewCardMoves } from './review-card-moves';
 export { ReviewCardRounds } from './review-card-rounds';
 export type {
   ReviewRoundsRead,

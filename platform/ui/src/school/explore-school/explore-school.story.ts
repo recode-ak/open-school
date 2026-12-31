@@ -1,4 +1,7 @@
 import { type AnyStoryDef, StoryDef } from 'dmg-ui';
+import { ReadReviewHistoryStoryDef } from '../../peer-review/read-review-history/read-review-history.story';
+import { SayOwnReviewWordStoryDef } from '../../peer-review/say-own-review-word/say-own-review-word.story';
+import { WriteRoundStoryDef } from '../../peer-review/write-round/write-round.story';
 import { BrowseStreamsStoryDef } from '../../streams/browse-streams/browse-streams.story';
 import { SchoolCommunityScreenDef } from './school-community.screen';
 import { SchoolHubScreenDef } from './school-hub.screen';
@@ -32,5 +35,10 @@ export const ExploreSchoolStoryDef = StoryDef.define({
       after: 'home',
     },
   },
-  leads: (): readonly AnyStoryDef[] => [BrowseStreamsStoryDef],
+  leads: (): readonly AnyStoryDef[] => [
+    BrowseStreamsStoryDef,
+    ReadReviewHistoryStoryDef,
+    SayOwnReviewWordStoryDef,
+    WriteRoundStoryDef,
+  ],
 });

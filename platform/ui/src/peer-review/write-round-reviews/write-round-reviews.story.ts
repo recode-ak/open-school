@@ -1,6 +1,8 @@
 import { StoryDef } from 'dmg-ui';
 import { ReviewGuideScreenDef } from '../shared/review-guide.screen';
+import { ReviewRevisionScreenDef } from '../shared/review-revision.screen';
 import { ReviewRoundScreenDef } from '../shared/review-round.screen';
+import { ReviewTakeBackScreenDef } from '../shared/review-take-back.screen';
 import { ReviewWordsScreenDef } from '../shared/review-words.screen';
 import { ReviewRoundsScreenDef } from './review-rounds.screen';
 
@@ -21,6 +23,8 @@ export const WriteRoundReviewsStoryDef = StoryDef.define({
     ReviewRoundsScreenDef,
     ReviewRoundScreenDef,
     ReviewWordsScreenDef,
+    ReviewRevisionScreenDef,
+    ReviewTakeBackScreenDef,
     ReviewGuideScreenDef,
   ],
   outcomes: {

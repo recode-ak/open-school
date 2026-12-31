@@ -8,11 +8,18 @@ import * as v from 'valibot';
 import { StreamCardScreenDef } from '../../streams/view-stream/stream-card.screen';
 import { reviewCount } from '../shared/review-data';
 import { STREAM_A, STREAM_TITLE } from '../shared/review-examples';
+import { ReviewHistoryScreenDef } from '../shared/review-history.screen';
+import { ReviewOwnWordScreenDef } from '../shared/review-own-word.screen';
+import { ReviewRoundScreenDef } from '../shared/review-round.screen';
 import { ReviewAnswerCard } from './review-answer-card';
 import {
   EARLIER_REVIEW_TO_MENTOR,
+  LONGEST_REVIEW,
   REVIEW_TO_MENTOR,
+  REVISED_REVIEW,
+  TAKEN_BACK_REVIEW,
 } from './review-answer-examples';
+import { REVIEW_CARD_ACTIONS } from './review-card-texts';
 
 /** Адрес примеров: поток и номер карточки. */
 const at = (page: number) => ({ streamId: STREAM_A, page });
@@ -28,7 +35,7 @@ export const ScopeReviewsScreenDef = ScreenDef.define({
   name: 'scopeReviews',
   label: '💬 Отзывы потока',
   description:
-    'Отзывы потока по одному, новые сверху: повод с потоком и сроком учёбы, дата, автор и адресат с ролью и статусом, сколько ответило, листание. Видны отзывы только закрытых окон.',
+    'Отзывы потока по одному, новые сверху: повод с потоком и сроком учёбы, дата, автор и адресат с ролью и статусом, сколько ответило, листание; изменён или снят, прежний текст и своё слово адресата. Видны отзывы только закрытых окон.',
   hint: 'Прочитай, что участники потока написали друг о друге',
   params: v.strictObject({
     streamId: F.uuid('потока'),
@@ -55,6 +62,18 @@ export const ScopeReviewsScreenDef = ScreenDef.define({
       label: 'След. ▶️',
       description: 'Следующий отзыв.',
       hint: 'Показать более ранний отзыв',
+    },
+    history: {
+      ...REVIEW_CARD_ACTIONS.history,
+      to: (): readonly AnyScreenDef[] => [ReviewHistoryScreenDef],
+    },
+    myReview: {
+      ...REVIEW_CARD_ACTIONS.myReview,
+      to: (): readonly AnyScreenDef[] => [ReviewRoundScreenDef],
+    },
+    ownWord: {
+      ...REVIEW_CARD_ACTIONS.ownWord,
+      to: (): readonly AnyScreenDef[] => [ReviewOwnWordScreenDef],
     },
     toStream: {
       label: '⬅️ К потоку',
@@ -114,6 +133,24 @@ export const ScopeReviewsScreenDef = ScreenDef.define({
         index: 2,
         total: 3,
       },
+    },
+    revised: {
+      label: 'Исправлен, своё слово рядом',
+      description: 'Открыл адресат: видны прежний текст и «Дописать своё».',
+      params: at(0),
+      data: { review: REVISED_REVIEW, index: 0, total: 1 },
+    },
+    takenBack: {
+      label: 'Снят',
+      description: 'Автор снял отзыв: вместо текста — день снятия.',
+      params: at(0),
+      data: { review: TAKEN_BACK_REVIEW, index: 0, total: 1 },
+    },
+    longestOwnWord: {
+      label: 'Отзыв и слово предельной длины',
+      description: 'Отзыв целиком, слово обрезано: дочитывают отдельно.',
+      params: at(0),
+      data: { review: LONGEST_REVIEW, index: 0, total: 1 },
     },
     unknownNames: {
       label: 'Имена неизвестны',

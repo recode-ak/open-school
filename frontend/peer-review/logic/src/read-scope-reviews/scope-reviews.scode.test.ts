@@ -12,6 +12,7 @@ import { CoreErrors, err, ok } from 'dmg-core';
 import { testUuid } from 'dmg-core/testing';
 import type { DataOf } from 'dmg-ui';
 import { RuntimeKit, requestTrace } from 'dmg-ui/testing/fixtures';
+import { optionsOf } from '../peer-review-rounds.test-kit';
 import { PeerReviewTestSet } from '../peer-review-test-set.test-kit';
 
 // Код отзывов потока на кругах polis: состав потока, один отзыв, имена — больше
@@ -205,6 +206,30 @@ describe('отзывы потока из polis — отказы и перехо�
       refusal: { code: StreamErrors.NOT_FOUND.code },
     });
     expect(kit.ucs.names()).toEqual(['getStreamMembers']);
+  });
+
+  test('снятый отзыв — с днём снятия и ходом к прежнему; «Дописать своё» — адресату', async () => {
+    const kit = kitOf(
+      new ReviewWorldPolis().with({
+        ...{ streamId: STREAM, mentorId: MENTOR, subjectId: SUBJECT },
+        ...{ closedAt: CLOSED, takenBack: { [SUBJECT]: [MENTOR] } },
+        said: { [SUBJECT]: { [MENTOR]: 'о менторе' } },
+      }),
+    );
+    const openAs = async (uuid: string) => {
+      const at = ScopeReviewsScreenDef.at({ streamId: STREAM, page: 0 });
+      return (await kit.runtime.open(at, optionsOf(uuid))).view();
+    };
+
+    const [mine, others] = [await openAs(MENTOR), await openAs(PEER)];
+
+    const { review } = mine.data as Data;
+    expect(review).not.toHaveProperty('text');
+    expect(review?.takenBackAt).toBe(CLOSED + 60_000);
+    const namesOf = ({ actions }: typeof mine) =>
+      actions.map(({ name }) => name);
+    expect(namesOf(mine)).toEqual(['history', 'ownWord', 'toStream']);
+    expect(namesOf(others)).toEqual(['history', 'toStream']);
   });
 
   test('«След.» — свой адрес от показанного номера, «К потоку» — его карточка', async () => {

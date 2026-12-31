@@ -189,3 +189,18 @@ describe('отзывы о школе из polis — отказ и листани
     expect(instance.view().actions.map(({ name }) => name)).toEqual(['next']);
   });
 });
+
+test('ходы карточки: чужому — только прежний текст, адресату — и своё слово', async () => {
+  const kit = kitOf();
+  const at = SchoolReviewsScreenDef.at({ page: 0 });
+  const mine = await kit.runtime.open(
+    at,
+    RuntimeKit.options({ subject: { uuid: MENTOR_2 } }),
+  );
+
+  const actionsOf = (screen: typeof mine) =>
+    screen.view().actions.map(({ name }) => name);
+
+  expect(actionsOf(mine)).toContain('ownWord');
+  expect(actionsOf(await open(kit, 0))).not.toContain('ownWord');
+});
