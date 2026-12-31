@@ -1,17 +1,31 @@
 import { afterEach, describe, expect, it } from 'bun:test';
-import { RoundsMovedMark } from '@o-scl/assembly';
+import { RoundsMovedMark, TEST_SCHOOL } from '@o-scl/assembly';
+import { TestOpenSchoolApp } from '@o-scl/assembly/testing';
+import { openSchoolSubject } from '@o-scl/domain/member/testing';
+import {
+  PeerReviewModuleDef,
+  ReviseReviewUcDef,
+  SayOwnReviewWordUcDef,
+} from '@o-scl/domain/peer-review/contract';
 import {
   OpenAppTaskUcDef,
   ProjectsModuleDef,
+  SCHOOL_APP,
 } from '@o-scl/domain/projects/contract';
 import {
   CloseRoundUcDef,
   ListRoundsUcDef,
 } from '@o-scl/domain/questionnaires/contract';
-import { expectOk, testUuid, useTempDir } from 'dmg-core/testing';
+import { type Command, UserCaller } from 'dmg-core';
+import { expectOk, testTrace, testUuid, useTempDir } from 'dmg-core/testing';
 import { PolisLink } from './polis-link';
-import { MovedWorld, SECRET } from './rounds-move/moved-world.test-kit';
-import { person, SCHOOL_POLIS } from './rounds-move/rounds-move.test-kit';
+import { MovedWorld, rounds, SECRET } from './rounds-move/moved-world.test-kit';
+import {
+  day,
+  MENTOR,
+  person,
+  SCHOOL_POLIS,
+} from './rounds-move/rounds-move.test-kit';
 
 // Возврат с настоящим polis: новые круги, задачи и ответы — его операциями.
 
@@ -214,6 +228,79 @@ describe('rounds-move back', () => {
     const left = expectOk(await world.call(ListRoundsUcDef, { open: true }));
     expect(left.items).toHaveLength(1);
   }, 30_000);
+});
+
+/** Перенесённый закрытый круг, где ментор написал о студенте. */
+const reviewed = () => {
+  const student = person('студент');
+  const round = rounds.find(({ refs }) => refs.subjectId === student);
+  const mine = round?.asked.find(({ personId }) => personId === MENTOR);
+  if (!round?.closed || !mine) throw new Error('в образце нет круга отзывов');
+  return { roundId: round.roundId, askedId: mine.askedId, student };
+};
+
+/** Действие человека в школе новой версии: боевая сборка, polis — по HTTP. */
+const act = async (world: MovedWorld, uuid: string, command: Command) => {
+  world.polis.setNow(day(91));
+  const { app, bus } = new TestOpenSchoolApp(
+    world.dbDir,
+    { polis: { ...TEST_SCHOOL.polis, id: SCHOOL_POLIS } },
+    {
+      openPolis: { url: world.url, app: SCHOOL_APP },
+      clock: () => day(91),
+    },
+  );
+  const by = new UserCaller(openSchoolSubject({ uuid }));
+  const res = await app.apiApp.dispatch(
+    ...([PeerReviewModuleDef, command as never, by, testTrace()] as const),
+  );
+  expect(expectOk(res)).toEqual({ changed: true });
+  await bus.delivered();
+};
+
+describe('перенесённый отзыв тронули на новой версии', () => {
+  const { roundId, askedId, student } = reviewed();
+  const revise = (text: string | null) =>
+    ReviseReviewUcDef.command({ askedId, recipientId: student, text });
+
+  it.each([
+    [
+      'исправили',
+      MENTOR,
+      revise(`Уточню: ${SECRET}`),
+      'слова, дни слов, ответ тронут',
+    ],
+    ['сняли', MENTOR, revise(null), 'слова, дни слов, ответ тронут'],
+    [
+      'дописали своё',
+      student,
+      SayOwnReviewWordUcDef.command({ roundId, text: SECRET }),
+      'есть своё слово',
+    ],
+  ])(
+    '%s — plan называет круг, back и отмена в polis отказывают',
+    async (_, who, command, why) => {
+      const world = await start();
+      const open = await world.started('открыл');
+      await act(world, who, command);
+
+      const { code, out } = await world.plan();
+      expect(code).toBe(0);
+      expect(out).toContain('Перенесённых кругов: 10, тронутых людьми: 1');
+      expect(out).toContain(`  ${roundId} — ${why}`);
+      expect(out).not.toContain(SECRET);
+
+      const back = await world.back();
+      expect(back).toMatchObject({ code: 1, asked: [] });
+      expect(back.err).toContain('Перенесённых касались на новой версии');
+      expect(back.err).toContain(roundId);
+      expect(await world.isClosed(open.roundId)).toBe(false);
+      expect(await world.wishes('открыл')).toEqual(['pending']);
+
+      const undone = await world.polis.undo();
+      expect(undone).toEqual({ removed: 0, touched: [roundId] });
+    },
+  );
 });
 
 describe('rounds-move unmark', () => {
