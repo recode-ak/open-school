@@ -252,7 +252,7 @@ export const QuestionnaireScreenDef = ScreenDef.define({
       data: {
         ...inProgress,
         intro: true,
-        inviteText: 'Анкета короткая: 3 вопроса.',
+        inviteText: 'В анкете 3 вопроса.',
         question: QuestionnaireExamples.question(
           'single',
           'Какой у тебя опыт?',
