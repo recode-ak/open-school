@@ -8,7 +8,14 @@ import {
 import { COURSE_ROUND_PART, WishErrors } from '@o-scl/domain/wish/contract';
 import { movedTo } from '@o-scl/fe-app/testing';
 import { QuestionnaireScreenDef } from '@o-scl/ui';
-import { type DomainError, ErrorDef, err, type InputOf, ok } from 'dmg-core';
+import {
+  CoreErrors,
+  type DomainError,
+  ErrorDef,
+  err,
+  type InputOf,
+  ok,
+} from 'dmg-core';
 import { ReadStub } from 'dmg-ui/testing';
 import { RuntimeKit } from 'dmg-ui/testing/fixtures';
 import { QuestionnaireTestSet } from './questionnaire-test-set.test-kit';
@@ -113,6 +120,8 @@ export const REFUSALS = {
     refuse(AnswerErrors.NOT_WHOLE.make({ part: COURSE_ROUND_PART })),
   notAbandonable: () => refuse(WishErrors.NOT_ABANDONABLE.make()),
   notAsked: () => refuse(AnswerErrors.NOT_ASKED.make()),
+  silent: () =>
+    refuse(CoreErrors.SERVICE_UNAVAILABLE.make({ service: 'polis' })),
 };
 
 const CLOSED = { by: 'app', at: Date.UTC(2026, 11, 20) } as const;

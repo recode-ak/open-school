@@ -5,6 +5,7 @@ import {
   FinishCourseQuestionnaireUcDef,
   findCoursePool,
 } from '@o-scl/domain/wish/contract';
+import { NOT_NOW } from '@o-scl/ui';
 import { ok } from 'dmg-core';
 import { RuntimeKit, requestTrace } from 'dmg-ui/testing/fixtures';
 import {
@@ -352,6 +353,46 @@ describe('анкета — ответ словами', () => {
 
     expect(await act(screen, 'write', { text: 'Много' })).toMatchObject({
       ...{ kind: 'refused', refusal: { field: 'text' } },
+    });
+  });
+});
+
+describe('анкета — polis молчит', () => {
+  test.each<[string, number, AddressExtra, Record<string, string>?]>([
+    ['pick', 0, {}, { code: 'pro' }],
+    ['next', 1, { at: 'topics', picked: ['fe'] }],
+    ['complete', 4, {}],
+    ['abandon', 0, {}],
+    ['reconsider', 0, { intro: true }],
+  ])(
+    '«%s» — тот же экран с просьбой повторить',
+    async (action, told, extra, input) => {
+      const kit = world(told).kit();
+      for (const uc of [
+        SaveAnswerUcDef,
+        FinishCourseQuestionnaireUcDef,
+        AbandonCourseQuestionnaireUcDef,
+      ]) {
+        kit.ucs.answer(uc, REFUSALS.silent());
+      }
+      const screen = await open(kit, extra);
+      const { address } = screen.view();
+
+      expect(await act(screen, action, input, true)).toMatchObject({
+        ...{ kind: 'stayed', note: NOT_NOW },
+      });
+      // Отметки, вопрос и приглашение — те же: повторить нажатием
+      expect(screen.view().address).toEqual(address);
+    },
+  );
+
+  test('ответ словами — остаётся в форме', async () => {
+    const kit = world(3).kit();
+    kit.ucs.answer(SaveAnswerUcDef, REFUSALS.silent());
+    const screen = await open(kit);
+
+    expect(await act(screen, 'write', { text: 'Обо мне' })).toMatchObject({
+      ...{ kind: 'refused', refusal: { caught: true } },
     });
   });
 });

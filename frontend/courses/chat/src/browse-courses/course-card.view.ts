@@ -1,4 +1,4 @@
-import { CourseCardScreenDef } from '@o-scl/ui';
+import { CourseCardScreenDef, NOT_NOW_TEXTS } from '@o-scl/ui';
 import { ScreenPresenter, TextBuilder, ViewRows } from 'dmg-ui/chat-ui';
 import { ChildRows } from '../shared/child-rows';
 import { CoursesCrumbs } from '../shared/courses-crumbs';
@@ -9,6 +9,7 @@ import { CoursesCrumbs } from '../shared/courses-crumbs';
  * варианты вида, «Назад» даёт беседа (D-UI-108).
  */
 export const CourseCardView = ScreenPresenter.of(CourseCardScreenDef, {
+  caught: NOT_NOW_TEXTS,
   render: ({ data }, kit) => {
     if (data === undefined) return kit.message(CourseCardScreenDef.label);
     const course = data.course;

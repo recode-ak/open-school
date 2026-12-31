@@ -8,12 +8,21 @@ describe('findCoursePool', () => {
   test('курс с вопросами — пул со словами до и после анкеты; без вопросов — нет', () => {
     expect(courseIds.length).toBeGreaterThan(0);
     for (const courseId of courseIds) {
-      expect(findCoursePool(courseId)).toMatchObject({
-        inviteText: expect.any(String),
-        completionText: expect.any(String),
-      });
+      const pool = findCoursePool(courseId);
+      expect(pool?.inviteText).toBeString();
+      expect(pool?.completionText).toBeString();
     }
     expect(findCoursePool('нет такого курса')).toBeUndefined();
+  });
+
+  test('число вопросов в приглашении — только у анкеты без ветвления, и верное', () => {
+    for (const courseId of courseIds) {
+      const { inviteText = '', questions = [] } =
+        findCoursePool(courseId) ?? {};
+      const promised = /\d+/.exec(inviteText)?.[0];
+      const branches = questions.some(({ condition }) => condition);
+      expect(promised).toBe(branches ? undefined : String(questions.length));
+    }
   });
 
   test('к «Другое» просят уточнение в каждом пуле', () => {

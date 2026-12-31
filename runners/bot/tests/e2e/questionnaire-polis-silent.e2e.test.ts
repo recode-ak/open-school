@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { join } from 'node:path';
+import { NOT_NOW } from '@o-scl/ui';
 import { OpenSchoolWorld } from '../helpers/open-school-world';
 import type {
   SchoolPerson,
@@ -19,7 +20,6 @@ const BEGIN = '▶️ Начать анкету';
 const NEXT = 'След. ▶️';
 const DONE = '✅ Готово';
 const ABANDON = '⏹ Прервать анкету';
-const UNAVAILABLE = 'Сервис недоступен';
 
 /** Что школа записала о желаниях — байт в байт. */
 const written = (world: SchoolWorld) =>
@@ -57,7 +57,7 @@ describe('E2E: анкета, polis замолчал', () => {
     const before = await written(world);
     polis.down = true;
     await press();
-    expect(guest.last().text).toStartWith(UNAVAILABLE);
+    expect(guest.last().text).toStartWith(NOT_NOW);
     expect(await written(world)).toBe(before);
     polis.down = false;
   };

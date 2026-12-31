@@ -5,10 +5,11 @@ import {
   COURSE_QUESTIONNAIRE_TASK_KINDS,
   WishErrors,
 } from '@o-scl/domain/wish/contract';
-import { F } from 'dmg-core';
+import { CoreErrors, F } from 'dmg-core';
 import { type AnyScreenDef, PlugDef } from 'dmg-ui';
 import * as v from 'valibot';
 import { WISH_PENDING_NOTE } from '../../courses/shared/wish-data';
+import { NOT_NOW } from '../../not-now';
 import { TaskKindSocketDef } from '../../tasks/shared/task-kind.socket';
 import {
   QUESTIONNAIRE_ABANDON_CONFIRM,
@@ -75,6 +76,8 @@ export const QUESTIONNAIRE_TASK_CARD = {
           error: WishErrors.NOT_ABANDONABLE,
           note: 'ℹ️ Анкета уже завершена или прервана — задача ушла.',
         },
+        { error: CoreErrors.SERVICE_UNAVAILABLE, note: NOT_NOW },
+        { error: CoreErrors.SERVER_INTERNAL, note: NOT_NOW },
       ],
     },
   },

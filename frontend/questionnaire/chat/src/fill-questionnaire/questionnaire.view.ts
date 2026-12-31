@@ -1,4 +1,4 @@
-import { QuestionnaireScreenDef } from '@o-scl/ui';
+import { NOT_NOW_TEXTS, QuestionnaireScreenDef } from '@o-scl/ui';
 import { ScreenPresenter, ViewRows } from 'dmg-ui/chat-ui';
 import { QuestionnaireText } from '../shared/questionnaire-text';
 
@@ -13,6 +13,7 @@ import { QuestionnaireText } from '../shared/questionnaire-text';
  */
 export const QuestionnaireView = ScreenPresenter.of(QuestionnaireScreenDef, {
   choices: { pick: 'numbers', mark: 'numbers' },
+  caught: NOT_NOW_TEXTS,
   render: (view, kit) => {
     if (view.data === undefined)
       return kit.message(QuestionnaireScreenDef.label);

@@ -6,7 +6,7 @@ import {
   WishErrors,
 } from '@o-scl/domain/wish/contract';
 import type { WishState, WishStatus } from '@o-scl/domain/wish/testing';
-import { CourseWishScreenDef } from '@o-scl/ui';
+import { CourseWishScreenDef, NOT_NOW } from '@o-scl/ui';
 import { CoreErrors, ok } from 'dmg-core';
 import { RuntimeKit, requestTrace } from 'dmg-ui/testing/fixtures';
 import { CoursesTestSet } from '../courses-test-set.test-kit';
@@ -242,6 +242,18 @@ describe('желание курса — «Хочу»', () => {
     expect(outcome).toEqual({ kind: 'stayed', revision: 2 });
     expect(screen.view().status).toBe('ready');
     expect(screen.view().data).toMatchObject({ wish: 'expressed' });
+  });
+
+  test('polis молчит — тот же экран с просьбой повторить', async () => {
+    const kit = kitOf();
+    const silent = CoreErrors.SERVICE_UNAVAILABLE.make({ service: 'polis' });
+    kit.ucs.answer(CreateCourseWishUcDef, refuse(silent));
+    const screen = await openWish(kit);
+
+    expect(
+      await screen.act({ action: 'want', revision: 1, trace }),
+    ).toMatchObject({ kind: 'stayed', note: NOT_NOW });
+    expect(actionNames(screen)).toEqual(['want']);
   });
 });
 

@@ -3,7 +3,11 @@ import {
   GetOpenCourseQuestionnaireUcDef,
   ListUserWishesUcDef,
 } from '@o-scl/domain/wish/contract';
-import { CourseWishScreenDef, QuestionnaireScreenDef } from '@o-scl/ui';
+import {
+  CourseWishScreenDef,
+  NOT_NOW_TEXTS,
+  QuestionnaireScreenDef,
+} from '@o-scl/ui';
 import { type DomainError, ok, type Result } from 'dmg-core';
 import {
   type ActionSteps,
@@ -11,6 +15,7 @@ import {
   type AvailabilityFns,
   type DataOf,
   type LoadContext,
+  type ParamsOf,
   ScreenCode,
 } from 'dmg-ui';
 import type { CoursesSubject } from '../shared/courses-subject';
@@ -36,7 +41,7 @@ export class CourseWishScreenCode extends ScreenCode<Wish, CoursesSubject> {
               questionnaireId: output.questionnaireId,
               intro: true,
             }),
-      caught: ({ params }) => CourseWishScreenDef.at(params),
+      caught: ({ params }, error) => this.again(params, error),
     },
     questionnaire: {
       done: ({ data }) => {
@@ -51,7 +56,7 @@ export class CourseWishScreenCode extends ScreenCode<Wish, CoursesSubject> {
     cancel: {
       command: ({ params }) => ({ kind: 'course', courseId: params.courseId }),
       done: ({ params }) => CourseWishScreenDef.at(params),
-      caught: ({ params }) => CourseWishScreenDef.at(params),
+      caught: ({ params }, error) => this.again(params, error),
     },
   };
 
@@ -65,6 +70,14 @@ export class CourseWishScreenCode extends ScreenCode<Wish, CoursesSubject> {
         : Availability.hidden(),
     cancel: TargetWish.cancel,
   };
+
+  /** Гонка — экран как есть сейчас; polis не ответил — ещё и просьба повторить. */
+  private again(params: ParamsOf<Wish>, { code }: DomainError) {
+    const to = CourseWishScreenDef.at(params);
+    return Object.hasOwn(NOT_NOW_TEXTS, code)
+      ? { to, note: CourseWishScreenDef.notes.notNow.with() }
+      : to;
+  }
 
   override async load({
     params,

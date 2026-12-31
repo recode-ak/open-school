@@ -12,6 +12,7 @@ import {
 import { F } from 'dmg-core';
 import { type AnyScreenDef, ScreenDef } from 'dmg-ui';
 import * as v from 'valibot';
+import { NOT_NOW, NOT_NOW_CATCHES } from '../../not-now';
 import {
   QUESTIONNAIRE_ABANDON_CONFIRM,
   QuestionnaireData,
@@ -220,7 +221,14 @@ export const QuestionnaireScreenDef = ScreenDef.define({
     RoundErrors.CLOSED,
     WishErrors.NOT_ABANDONABLE,
     { error: AnswerErrors.TOO_LONG, field: 'text' },
+    ...NOT_NOW_CATCHES,
   ],
+  notes: {
+    notNow: {
+      label: NOT_NOW,
+      description: 'polis не ответил: повтор доведёт до конца.',
+    },
+  },
   exits: {
     completed: {
       label: '✅ Анкета пройдена',
@@ -244,7 +252,7 @@ export const QuestionnaireScreenDef = ScreenDef.define({
       data: {
         ...inProgress,
         intro: true,
-        inviteText: 'Ответь на несколько вопросов — это займёт пару минут.',
+        inviteText: 'Анкета короткая: 3 вопроса.',
         question: QuestionnaireExamples.question(
           'single',
           'Какой у тебя опыт?',

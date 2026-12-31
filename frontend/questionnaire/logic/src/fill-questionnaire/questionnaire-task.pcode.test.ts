@@ -6,7 +6,7 @@ import {
   COURSE_QUESTIONNAIRE_TASK_KINDS,
 } from '@o-scl/domain/wish/contract';
 import { movedTo, TaskCaseHost } from '@o-scl/fe-app/testing';
-import { CoursesUiModuleDef, MyTasksScreenDef } from '@o-scl/ui';
+import { CoursesUiModuleDef, MyTasksScreenDef, NOT_NOW } from '@o-scl/ui';
 import { CoreErrors, type DomainError, ErrorDef, err, ok } from 'dmg-core';
 import { RuntimeKit, requestTrace } from 'dmg-ui/testing/fixtures';
 import { questionnaireCodes } from '../questionnaire-codes';
@@ -216,6 +216,17 @@ describe('начатая анкета в «На мне» — варианты', 
       { questionnaireId: QUESTIONNAIRE_ID },
     ]);
     expect(caseOf(screen)).toBeUndefined();
+  });
+
+  test('«Прервать», polis молчит — просьба повторить, задача на месте', async () => {
+    const kit = kitOf();
+    kit.ucs.answer(AbandonCourseQuestionnaireUcDef, REFUSALS.silent());
+    const screen = await open(kit);
+
+    expect(await act(screen, ABANDON, true)).toMatchObject({
+      ...{ kind: 'stayed', note: NOT_NOW },
+    });
+    expect(caseOf(screen)).toBeDefined();
   });
 
   test('«Прервать» законченную — заметка «задача ушла»', async () => {

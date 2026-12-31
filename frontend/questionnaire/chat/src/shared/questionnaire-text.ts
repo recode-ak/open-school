@@ -44,9 +44,9 @@ export class QuestionnaireText {
       text
         .bold('📋 Анкета')
         .paragraph()
-        .text(data.inviteText ?? INVITE_FALLBACK)
-        .paragraph()
-        .text(QUESTIONNAIRE_WORDS.readers);
+        .text(
+          `${data.inviteText ?? INVITE_FALLBACK} ${QUESTIONNAIRE_WORDS.readers}`,
+        );
     } else if (data.status === 'in_progress' && question !== undefined) {
       text
         .bold(`Вопрос ${question.index} из ${question.total}`)

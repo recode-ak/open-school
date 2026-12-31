@@ -1,6 +1,6 @@
 import { GetMyAnswerUcDef } from '@o-scl/domain/questionnaires/contract';
 import { COURSE_ROUND_PART } from '@o-scl/domain/wish/contract';
-import { QuestionnaireScreenDef } from '@o-scl/ui';
+import { NOT_NOW_TEXTS, QuestionnaireScreenDef } from '@o-scl/ui';
 import { type DomainError, ok, type Result } from 'dmg-core';
 import {
   type ActionSteps,
@@ -37,14 +37,16 @@ export class QuestionnaireScreenCode extends ScreenCode<Screen> {
     reconsider: {
       command: ({ params }) => this.mine(params),
       done: () => QuestionnaireScreenDef.exits.reconsidered.with(),
-      caught: ({ params }) => QuestionnaireScreenDef.at(params),
+      caught: ({ params }, error) =>
+        this.stay(params, error) ?? QuestionnaireScreenDef.at(params),
     },
     pick: {
       command: ({ params, data, input }) =>
         this.save(params, data, this.reply(data).choice([input.code])),
       done: ({ params, data, input }, output) =>
         this.chosen(params, data, [input.code], output),
-      caught: ({ params }) => this.at(params, params.at),
+      caught: ({ params }, error) =>
+        this.stay(params, error) ?? this.at(params, params.at),
     },
     mark: {
       done: ({ params, data, input }) => {
@@ -63,7 +65,8 @@ export class QuestionnaireScreenCode extends ScreenCode<Screen> {
         this.save(params, data, this.reply(data).choice(this.marked(data))),
       done: ({ params, data }, output) =>
         this.chosen(params, data, this.marked(data), output),
-      caught: ({ params }) => this.at(params, params.at),
+      caught: ({ params }, error) =>
+        this.stay(params, error) ?? this.at(params, params.at),
     },
     write: {
       command: ({ params, data, input }) =>
@@ -77,12 +80,14 @@ export class QuestionnaireScreenCode extends ScreenCode<Screen> {
     complete: {
       command: ({ params }) => this.mine(params),
       done: ({ params }) => this.at(params),
-      caught: ({ params }) => this.at(params),
+      caught: ({ params }, error) =>
+        this.stay(params, error) ?? this.at(params),
     },
     abandon: {
       command: ({ params }) => this.mine(params),
       done: () => QuestionnaireScreenDef.exits.abandoned.with(),
-      caught: ({ params }) => QuestionnaireScreenDef.at(params),
+      caught: ({ params }, error) =>
+        this.stay(params, error) ?? QuestionnaireScreenDef.at(params),
     },
     finish: { done: () => QuestionnaireScreenDef.exits.completed.with() },
     leave: { done: () => QuestionnaireScreenDef.exits.abandoned.with() },
@@ -132,6 +137,13 @@ export class QuestionnaireScreenCode extends ScreenCode<Screen> {
     return mine.ok
       ? ok(new QuestionnairePlace(mine.value, params).data())
       : mine;
+  }
+
+  /** polis не ответил: то же место с отметками и просьбой повторить. */
+  private stay(params: Params, { code }: DomainError) {
+    if (!Object.hasOwn(NOT_NOW_TEXTS, code)) return undefined;
+    const to = QuestionnaireScreenDef.at(params);
+    return { to, note: QuestionnaireScreenDef.notes.notNow.with() };
   }
 
   /** Тот же экран на вопросе `at`; не назван — на первом без ответа. */

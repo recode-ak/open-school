@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'bun:test';
 import { CreateCourseWishUcDef, WishErrors } from '@o-scl/domain/wish/contract';
 import { movedTo } from '@o-scl/fe-app/testing';
-import { CourseCardScreenDef } from '@o-scl/ui';
-import { ok } from 'dmg-core';
+import { CourseCardScreenDef, NOT_NOW } from '@o-scl/ui';
+import { CoreErrors, ok } from 'dmg-core';
 import { RuntimeKit, requestTrace } from 'dmg-ui/testing/fixtures';
 import {
   CatalogWorld,
@@ -299,6 +299,18 @@ describe('карточка курса — желание', () => {
     expect(await screen.act({ action: 'want', revision: 1, trace })).toEqual(
       movedTo('courseWish', { courseId: courseId(1) }),
     );
+  });
+
+  test('polis молчит — «Хочу» оставляет на карточке с просьбой повторить', async () => {
+    const kit = world().kit();
+    const silent = CoreErrors.SERVICE_UNAVAILABLE.make({ service: 'polis' });
+    kit.ucs.answer(CreateCourseWishUcDef, refuse(silent));
+    const screen = await open(kit, { courseId: courseId(1) });
+
+    expect(
+      await screen.act({ action: 'want', revision: 1, trace }),
+    ).toMatchObject({ kind: 'stayed', note: NOT_NOW });
+    expect(actionNames(screen)).toContain('want');
   });
 
   test('активное желание — «Моё желание» ведёт на courseWish без UC, «Хочу» скрыто', async () => {

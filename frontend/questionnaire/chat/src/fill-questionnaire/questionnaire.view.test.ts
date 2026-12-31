@@ -111,8 +111,7 @@ describe('анкета — текст беседы: запасные фразы'
 
     expect(linesOf(text)).toEqual([
       '📋 Анкета',
-      'Ответь на несколько вопросов.',
-      QUESTIONNAIRE_WORDS.readers,
+      `Ответь на несколько вопросов. ${QUESTIONNAIRE_WORDS.readers}`,
     ]);
   });
 

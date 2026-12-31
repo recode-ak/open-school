@@ -9,6 +9,7 @@ import {
   CourseCardScreenDef,
   CourseWishScreenDef,
   ModuleCardScreenDef,
+  NOT_NOW_TEXTS,
   QuestionnaireScreenDef,
   StageCardScreenDef,
 } from '@o-scl/ui';
@@ -82,10 +83,15 @@ export class CourseCardScreenCode extends ScreenCode<Card, CoursesSubject> {
               questionnaireId: output.questionnaireId,
               intro: true,
             }),
-      caught: ({ data }) =>
-        CourseWishScreenDef.at({
-          courseId: CourseCardScreenCode.card(data).courseId,
-        }),
+      caught: ({ params, data }, { code }) => {
+        const { courseId } = CourseCardScreenCode.card(data);
+        return Object.hasOwn(NOT_NOW_TEXTS, code)
+          ? {
+              to: CourseCardScreenDef.at(params),
+              note: CourseCardScreenDef.notes.notNow.with(),
+            }
+          : CourseWishScreenDef.at({ courseId });
+      },
     },
     myWish: {
       done: ({ data }) =>

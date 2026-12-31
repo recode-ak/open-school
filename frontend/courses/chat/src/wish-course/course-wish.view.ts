@@ -1,4 +1,8 @@
-import { CourseWishScreenDef, WISH_PENDING_NOTE } from '@o-scl/ui';
+import {
+  CourseWishScreenDef,
+  NOT_NOW_TEXTS,
+  WISH_PENDING_NOTE,
+} from '@o-scl/ui';
 import { ScreenPresenter, TextBuilder } from 'dmg-ui/chat-ui';
 
 /**
@@ -7,6 +11,7 @@ import { ScreenPresenter, TextBuilder } from 'dmg-ui/chat-ui';
  * вид и автокнопка беседы (D-UI-108).
  */
 export const CourseWishView = ScreenPresenter.of(CourseWishScreenDef, {
+  caught: NOT_NOW_TEXTS,
   render: ({ data }, kit) => {
     if (data === undefined) return kit.message(CourseWishScreenDef.label);
     const { title, remaining } = data;

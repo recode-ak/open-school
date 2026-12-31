@@ -7,8 +7,10 @@ import {
   WishErrors,
   WishEvents,
 } from '@o-scl/domain/wish/contract';
+import { CoreErrors } from 'dmg-core';
 import { type AnyScreenDef, ScreenDef } from 'dmg-ui';
 import * as v from 'valibot';
+import { NOT_NOW } from '../../not-now';
 import { QuestionnaireScreenDef } from '../../questionnaire/fill-questionnaire/questionnaire.screen';
 import { WishScreenFields, WishTargetId } from '../shared/wish-data';
 
@@ -87,7 +89,18 @@ export const CourseWishScreenDef = ScreenDef.define({
       subject: 'userId',
     },
   ],
-  catches: [WishErrors.ALREADY_EXISTS, WishErrors.NOT_FOUND],
+  catches: [
+    WishErrors.ALREADY_EXISTS,
+    WishErrors.NOT_FOUND,
+    CoreErrors.SERVICE_UNAVAILABLE,
+    CoreErrors.SERVER_INTERNAL,
+  ],
+  notes: {
+    notNow: {
+      label: NOT_NOW,
+      description: 'polis не ответил: повтор доведёт до конца.',
+    },
+  },
   examples: {
     none: {
       label: 'Желания нет',

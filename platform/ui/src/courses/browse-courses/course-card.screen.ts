@@ -8,8 +8,10 @@ import {
   ListUserWishesUcDef,
   WishErrors,
 } from '@o-scl/domain/wish/contract';
+import { CoreErrors } from 'dmg-core';
 import { type AnyScreenDef, ScreenDef } from 'dmg-ui';
 import * as v from 'valibot';
+import { NOT_NOW } from '../../not-now';
 import { QuestionnaireScreenDef } from '../../questionnaire/fill-questionnaire/questionnaire.screen';
 import {
   BrowseItemId,
@@ -153,7 +155,17 @@ export const CourseCardScreenDef = ScreenDef.define({
       hint: 'Вернуться в главное меню и выбрать другой раздел',
     },
   },
-  catches: [WishErrors.ALREADY_EXISTS],
+  catches: [
+    WishErrors.ALREADY_EXISTS,
+    CoreErrors.SERVICE_UNAVAILABLE,
+    CoreErrors.SERVER_INTERNAL,
+  ],
+  notes: {
+    notNow: {
+      label: NOT_NOW,
+      description: 'polis не ответил: повтор доведёт до конца.',
+    },
+  },
   exits: {
     mainMenu: {
       label: 'В главное меню',
