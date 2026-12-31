@@ -146,5 +146,4 @@ e2e: переписать `outcome-reviews`, `streams-reenroll`, `peer-review-no
 | 5 | переключатель: таблица раздела 5, письмо, чтения, уведомления, процесс и все e2e | А, когда Б сдала 4 |
 | 6 | листы, `docs:gen`, раздел «Сдача» | А |
 
-- **А:** `frontend/peer-review` кроме `read-scope-reviews`, `platform/ui/src/peer-review` кроме него же, `backend`, `platform/domain`, `runners/assembly`, `peer-review.ui-module.ts`, `peer-review-codes.ts`, `docs/state`, миры e2e.
-- **Б:** `read-scope-reviews`, `frontend/app/src/review-card*`, `profile`, `school`, `streams`, `learning`, `mentoring` и их `platform/ui`. Общие файлы правит только А. Подключение своих разделов и их e2e Б готовит вместе с А в коммите 5: до него новый код экранов чтения никто не вызывает.
+**Сдача.** Коммиты 1–5 и слияние 4б — по разделам 5–8; прогоны, отступления и найденное — [журнал](../journal.md), «фаза 4а». Сверх брифа: миг переноса из `RoundsMovedMark` и пропуск по `imported` — без них сверка 4б написала бы о перенесённых кругах.
