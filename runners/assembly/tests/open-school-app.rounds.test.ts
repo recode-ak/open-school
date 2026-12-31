@@ -79,7 +79,7 @@ import {
   TEST_SCHOOL,
   usersSource,
 } from '../src';
-import { OLD_ROUND_FILES } from '../src/data-layout';
+import { OLD_ROUND_FILES, ROUNDS_MOVED_FILE } from '../src/data-layout';
 import { PolisFeed, TASK_SYNCS } from '../src/polis-feed';
 import { ReviewRoundIds } from '../src/review-round-ids';
 import { SilentLogger } from '../src/testing/silent-logger';
@@ -1008,6 +1008,65 @@ describe('OpenSchoolApp: круг отзывов в мире без сервис
     expect(expectOk(await world.round())).toMatchObject({ roundId: ROUND });
     expect(await world.tasks()).toEqual(BOTH_TASKS);
     expect(await readdir(tmp.path)).not.toContain('peer-review');
+  });
+});
+
+describe('OpenSchoolApp: круги отзывов в production', () => {
+  prepare(true, { isStarted: false });
+
+  /** Прогон сверки в production над тем же polis; часы там — системные. */
+  const tellMissed = async () => {
+    const logger = new SilentLogger();
+    const app = new OpenSchoolApp(
+      {
+        ...{ mode: 'production', dbDir: tmp.path },
+        users: usersSource(tmp.path, 'http://127.0.0.1:9'),
+        openPolis: world.polis.source,
+        communityGroup: { id: 1, url: 'https://t.me/comm' },
+        studentGroup: { id: 2, inviteUrl: 'https://t.me/stud' },
+      },
+      { logger },
+    );
+    const said: string[] = [];
+    for (const event of Object.values(RoundMarkEvents)) {
+      app.eventBus.subscribe(event, async () => {
+        said.push(event.name);
+      });
+    }
+    const job = TellMissedRoundsJobDef;
+    const res = await app.apiApp
+      .runJob(PeerReviewModuleDef, job, Trace.forJob(job))
+      .catch((error: unknown) => error);
+    await app.stop();
+    return { res, said, logger };
+  };
+  const MARKS = 'peer-review/round-marks.json';
+
+  test('отметки о переносе нет — сверка со сбоем, о круге ни слова; появилась — круг сверен', async () => {
+    world.clock.at = Date.now();
+    expectOk(await world.openRound());
+    await world.answerAll({ heard: false });
+
+    const without = await tellMissed();
+    expect(without.res).toMatchObject({ ok: false });
+    expect(without.said).toEqual([]);
+    expect(await Bun.file(join(tmp.path, MARKS)).exists()).toBeFalse();
+    // Сбой виден в журнале — с путём к отметке, которой нет
+    expect(Bun.inspect(without.logger.records, { depth: 9 })).toContain(
+      ROUNDS_MOVED_FILE,
+    );
+
+    await put(
+      ROUNDS_MOVED_FILE,
+      JSON.stringify({
+        ...{ at: world.clock.at - 1, polisUrl: 'http://127.0.0.1:9' },
+        numbers: { rounds: 0, reviews: 0, questionnaires: 0, answers: 0 },
+      }),
+    );
+    const after = await tellMissed();
+    expect(after.res).toMatchObject({ ok: true, value: { failed: 0 } });
+    // Ночью о круге скажут утром, поэтому смотрим отметку, а не сообщения
+    expect(await readFile(join(tmp.path, MARKS), 'utf8')).toContain(ROUND);
   });
 });
 
