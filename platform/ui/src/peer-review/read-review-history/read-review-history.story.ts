@@ -1,6 +1,6 @@
 import { type AnyStoryDef, StoryDef } from 'dmg-ui';
 import { ReadScopeReviewsStoryDef } from '../read-scope-reviews/read-scope-reviews.story';
-import { ReviewHistoryScreenDef } from '../shared/review-history.screen';
+import { ReviewHistoryScreenDef } from './review-history.screen';
 
 /** Прежний текст отзыва: вход — карточка отзыва и сообщение о правке. */
 export const ReadReviewHistoryStoryDef = StoryDef.define({

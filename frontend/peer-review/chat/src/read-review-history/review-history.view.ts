@@ -1,8 +1,8 @@
 import { LocalZone } from '@o-scl/kernel';
 import { ReviewHistoryScreenDef } from '@o-scl/ui';
 import { ScreenPresenter, TextBuilder, ViewRows } from 'dmg-ui/chat-ui';
-import { UNKNOWN_NAME } from './review-texts';
-import { OLD_BUTTON_TEXT } from './round-texts';
+import { UNKNOWN_NAME } from '../shared/review-texts';
+import { OLD_BUTTON_TEXT } from '../shared/round-texts';
 
 /** Прежний текст в беседе: чей, до какого дня и сам текст; один на странице. */
 export const ReviewHistoryView = ScreenPresenter.of(ReviewHistoryScreenDef, {

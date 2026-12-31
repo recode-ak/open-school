@@ -1,9 +1,9 @@
 import { LocalZone } from '@o-scl/kernel';
 import { ReviewOwnWordScreenDef } from '@o-scl/ui';
 import { ScreenPresenter, TextBuilder, TextTrimmer } from 'dmg-ui/chat-ui';
-import { ReviewOptions } from './review-options';
-import { QUOTE_MAX } from './review-texts';
-import { aboutStream, OLD_BUTTON_TEXT } from './round-texts';
+import { ReviewOptions } from '../shared/review-options';
+import { QUOTE_MAX } from '../shared/review-texts';
+import { aboutStream, OLD_BUTTON_TEXT } from '../shared/round-texts';
 
 /** Своё слово в беседе: текст шлют сразу, поэтому кнопки «Дописать» нет. */
 export const ReviewOwnWordView = ScreenPresenter.of(ReviewOwnWordScreenDef, {

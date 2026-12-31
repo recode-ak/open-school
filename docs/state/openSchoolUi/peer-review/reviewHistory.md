@@ -6,7 +6,7 @@
 
 Что в отзыве и в своём слове рядом с ним было раньше, по одному тексту на странице: чьё, до какого дня и что с ним стало. Видно всем, когда окно отзывов закрыто.
 
-Код: `platform/ui/src/peer-review/shared/review-history.screen.ts`, `frontend/peer-review/logic/src/shared/review-history.scode.ts`, `frontend/peer-review/chat/src/shared/review-history.view.ts`
+Код: `platform/ui/src/peer-review/read-review-history/review-history.screen.ts`, `frontend/peer-review/logic/src/read-review-history/review-history.scode.ts`, `frontend/peer-review/chat/src/read-review-history/review-history.view.ts`
 
 ## Связи
 

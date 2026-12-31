@@ -1,6 +1,6 @@
 import { type AnyStoryDef, StoryDef } from 'dmg-ui';
 import { ReadScopeReviewsStoryDef } from '../read-scope-reviews/read-scope-reviews.story';
-import { ReviewOwnWordScreenDef } from '../shared/review-own-word.screen';
+import { ReviewOwnWordScreenDef } from './review-own-word.screen';
 
 /** Своё слово адресата: вход — карточка отзыва о нём. */
 export const SayOwnReviewWordStoryDef = StoryDef.define({

@@ -13,8 +13,8 @@ import { CoreErrors, F } from 'dmg-core';
 import { type AnyScreenDef, ScreenDef } from 'dmg-ui';
 import * as v from 'valibot';
 import { ScopeReviewsScreenDef } from '../read-scope-reviews/scope-reviews.screen';
-import { STREAM_A, STREAM_TITLE } from './review-examples';
-import { EXAMPLE_CLOSES_AT } from './review-round-data';
+import { STREAM_A, STREAM_TITLE } from '../shared/review-examples';
+import { EXAMPLE_CLOSES_AT } from '../shared/review-round-data';
 
 const PARAMS = { roundId: '00000000-0000-4000-8000-0000000e0501' };
 const READY = {

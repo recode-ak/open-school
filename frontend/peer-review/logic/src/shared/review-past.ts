@@ -10,7 +10,7 @@ type OwnWord = NonNullable<WholeRound['ownWords']>[number];
  * Закрытый круг отзывов, каким его читают «Прежний текст» и «Дописать своё»: кто
  * что говорил раньше и сказано ли о человеке. Пока круг открыт, ответов в нём нет.
  *
- * @see ./review-history.scode.test.ts
+ * @see ../read-review-history/review-history.scode.test.ts
  */
 export class ReviewPast {
   private constructor(

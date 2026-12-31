@@ -78,18 +78,18 @@ export { OpenSchoolAgentUi } from './open-school-agent-ui';
 export { OpenSchoolUiSetDef } from './open-school-ui.set';
 export { PeerReviewUiModuleDef } from './peer-review/peer-review.ui-module';
 export { ReadReviewHistoryStoryDef } from './peer-review/read-review-history/read-review-history.story';
+export { ReviewHistoryScreenDef } from './peer-review/read-review-history/review-history.screen';
 export { ReadScopeReviewsStoryDef } from './peer-review/read-scope-reviews/read-scope-reviews.story';
 export {
   ReviewAnswerCard,
   ReviewPersonStatus,
 } from './peer-review/read-scope-reviews/review-answer-card';
 export { ScopeReviewsScreenDef } from './peer-review/read-scope-reviews/scope-reviews.screen';
+export { ReviewOwnWordScreenDef } from './peer-review/say-own-review-word/review-own-word.screen';
 export { SayOwnReviewWordStoryDef } from './peer-review/say-own-review-word/say-own-review-word.story';
 export { OwnReviewWordNotificationDef } from './peer-review/shared/own-review-word.notification';
 export { REVIEW_READERS } from './peer-review/shared/review-data';
 export { ReviewGuideScreenDef } from './peer-review/shared/review-guide.screen';
-export { ReviewHistoryScreenDef } from './peer-review/shared/review-history.screen';
-export { ReviewOwnWordScreenDef } from './peer-review/shared/review-own-word.screen';
 export { ReviewRevisedNotificationDef } from './peer-review/shared/review-revised.notification';
 export { ReviewRevisionScreenDef } from './peer-review/shared/review-revision.screen';
 export { ReviewRoundScreenDef } from './peer-review/shared/review-round.screen';

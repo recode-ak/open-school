@@ -8,9 +8,9 @@ import { CoreErrors, F } from 'dmg-core';
 import { type AnyScreenDef, ScreenDef } from 'dmg-ui';
 import * as v from 'valibot';
 import { ScopeReviewsScreenDef } from '../read-scope-reviews/scope-reviews.screen';
-import { reviewCount } from './review-data';
-import { CAMPAIGN_A, STREAM_A, STUDENT } from './review-examples';
-import { EXAMPLE_CLOSES_AT } from './review-round-data';
+import { reviewCount } from '../shared/review-data';
+import { CAMPAIGN_A, STREAM_A, STUDENT } from '../shared/review-examples';
+import { EXAMPLE_CLOSES_AT } from '../shared/review-round-data';
 
 const personName = (who: string) =>
   v.optional(

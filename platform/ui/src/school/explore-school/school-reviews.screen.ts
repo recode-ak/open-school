@@ -4,6 +4,7 @@ import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
 import { F } from 'dmg-core';
 import { type AnyScreenDef, ScreenDef } from 'dmg-ui';
 import * as v from 'valibot';
+import { ReviewHistoryScreenDef } from '../../peer-review/read-review-history/review-history.screen';
 import { ReviewAnswerCard } from '../../peer-review/read-scope-reviews/review-answer-card';
 import {
   EARLIER_REVIEW_TO_MENTOR,
@@ -11,9 +12,8 @@ import {
   REVISED_REVIEW,
 } from '../../peer-review/read-scope-reviews/review-answer-examples';
 import { REVIEW_CARD_ACTIONS } from '../../peer-review/read-scope-reviews/review-card-texts';
+import { ReviewOwnWordScreenDef } from '../../peer-review/say-own-review-word/review-own-word.screen';
 import { reviewCount } from '../../peer-review/shared/review-data';
-import { ReviewHistoryScreenDef } from '../../peer-review/shared/review-history.screen';
-import { ReviewOwnWordScreenDef } from '../../peer-review/shared/review-own-word.screen';
 import { ReviewRoundScreenDef } from '../../peer-review/shared/review-round.screen';
 
 /**

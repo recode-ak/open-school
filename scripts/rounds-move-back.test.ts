@@ -233,7 +233,7 @@ describe('rounds-move back', () => {
 /** Перенесённый закрытый круг, где ментор написал о студенте. */
 const reviewed = () => {
   const student = person('студент');
-  const round = rounds.find(({ refs }) => refs.subjectId === student);
+  const round = rounds.find(({ refs }) => refs?.subjectId === student);
   const mine = round?.asked.find(({ personId }) => personId === MENTOR);
   if (!round?.closed || !mine) throw new Error('в образце нет круга отзывов');
   return { roundId: round.roundId, askedId: mine.askedId, student };

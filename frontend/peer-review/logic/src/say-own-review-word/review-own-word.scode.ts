@@ -14,7 +14,7 @@ import {
   type LoadContext,
   ScreenCode,
 } from 'dmg-ui';
-import { ReviewPast } from './review-past';
+import { ReviewPast } from '../shared/review-past';
 
 type Screen = typeof ReviewOwnWordScreenDef;
 

@@ -6,7 +6,7 @@
 
 Тот, о ком написали отзывы, ставит рядом своё слово — одно на все отзывы окна; его можно исправить и снять, прежнее остаётся видно.
 
-Код: `platform/ui/src/peer-review/shared/review-own-word.screen.ts`, `frontend/peer-review/logic/src/shared/review-own-word.scode.ts`, `frontend/peer-review/chat/src/shared/review-own-word.view.ts`
+Код: `platform/ui/src/peer-review/say-own-review-word/review-own-word.screen.ts`, `frontend/peer-review/logic/src/say-own-review-word/review-own-word.scode.ts`, `frontend/peer-review/chat/src/say-own-review-word/review-own-word.view.ts`
 
 ## Связи
 

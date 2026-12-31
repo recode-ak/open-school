@@ -97,14 +97,14 @@ export const peerReviewCodes = (): CodeLoaders =>
       ReviewHistoryScreenDef,
       async () =>
         new (
-          await import('./shared/review-history.scode')
+          await import('./read-review-history/review-history.scode')
         ).ReviewHistoryScreenCode(),
     ),
     CodeLoader.screen(
       ReviewOwnWordScreenDef,
       async () =>
         new (
-          await import('./shared/review-own-word.scode')
+          await import('./say-own-review-word/review-own-word.scode')
         ).ReviewOwnWordScreenCode(),
     ),
     CodeLoader.notification(

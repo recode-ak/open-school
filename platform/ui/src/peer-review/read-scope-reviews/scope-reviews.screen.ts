@@ -6,10 +6,10 @@ import { F } from 'dmg-core';
 import { type AnyScreenDef, ScreenDef } from 'dmg-ui';
 import * as v from 'valibot';
 import { StreamCardScreenDef } from '../../streams/view-stream/stream-card.screen';
+import { ReviewHistoryScreenDef } from '../read-review-history/review-history.screen';
+import { ReviewOwnWordScreenDef } from '../say-own-review-word/review-own-word.screen';
 import { reviewCount } from '../shared/review-data';
 import { STREAM_A, STREAM_TITLE } from '../shared/review-examples';
-import { ReviewHistoryScreenDef } from '../shared/review-history.screen';
-import { ReviewOwnWordScreenDef } from '../shared/review-own-word.screen';
 import { ReviewRoundScreenDef } from '../shared/review-round.screen';
 import { ReviewAnswerCard } from './review-answer-card';
 import {

@@ -29,7 +29,7 @@ import {
   pastKit,
   ROUND,
   roundOf,
-} from './review-past.test-kit';
+} from '../shared/review-past.test-kit';
 
 // «Прежний текст»: что автор и тот, о ком сказано, говорили раньше.
 

@@ -22,7 +22,7 @@ import {
   pastKit,
   ROUND,
   roundOf,
-} from './review-past.test-kit';
+} from '../shared/review-past.test-kit';
 
 // «Дописать своё»: одно слово на все отзывы круга о человеке.
 

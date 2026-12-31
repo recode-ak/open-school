@@ -1,10 +1,10 @@
 import { PeerReviewUiModuleDef } from '@o-scl/ui';
 import { ChatViews } from 'dmg-ui/chat-ui';
+import { ReviewHistoryView } from './read-review-history/review-history.view';
 import { ScopeReviewsView } from './read-scope-reviews/scope-reviews.view';
+import { ReviewOwnWordView } from './say-own-review-word/review-own-word.view';
 import { OwnReviewWordView } from './shared/own-review-word.view';
 import { ReviewGuideView } from './shared/review-guide.view';
-import { ReviewHistoryView } from './shared/review-history.view';
-import { ReviewOwnWordView } from './shared/review-own-word.view';
 import { ReviewRevisedView } from './shared/review-revised.view';
 import { ReviewRevisionView } from './shared/review-revision.view';
 import { ReviewRoundView } from './shared/review-round.view';
