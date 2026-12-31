@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'bun:test';
+import { afterEach, describe, expect, it, setDefaultTimeout } from 'bun:test';
 import { RoundsMovedMark, TEST_SCHOOL } from '@o-scl/assembly';
 import { DerivedPolisIds, TestOpenSchoolApp } from '@o-scl/assembly/testing';
 import { openSchoolSubject } from '@o-scl/domain/member/testing';
@@ -27,6 +27,7 @@ import {
 import { UserCaller } from 'dmg-core';
 import { Trace } from 'dmg-core/app';
 import { expectOk, testTrace, testUuid, useTempDir } from 'dmg-core/testing';
+import { LIVE_POLIS_TIMEOUT_MS } from './rounds-move/live-polis.test-kit';
 import { MovedWorld } from './rounds-move/moved-world.test-kit';
 import {
   COURSE,
@@ -41,6 +42,8 @@ import {
 
 // Школа на перенесённых данных: `export` → перенос polis → `check` → `mark` →
 // боевая сборка с тем же polis по HTTP. И она же после возврата.
+
+setDefaultTimeout(LIVE_POLIS_TIMEOUT_MS);
 
 const dir = useTempDir('rounds-move-school-');
 const DAY = 86_400_000;

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'bun:test';
+import { afterEach, describe, expect, it, setDefaultTimeout } from 'bun:test';
 import { RoundsMovedMark } from '@o-scl/assembly';
 import {
   GetMyAnswerUcDef,
@@ -10,7 +10,10 @@ import {
 import { type OutputOf, UserCaller } from 'dmg-core';
 import { expectOk, useTempDir } from 'dmg-core/testing';
 import { RoundsMoveRun } from './rounds-move';
-import { LivePolis } from './rounds-move/live-polis.test-kit';
+import {
+  LIVE_POLIS_TIMEOUT_MS,
+  LivePolis,
+} from './rounds-move/live-polis.test-kit';
 import example from './rounds-move/rounds.example.json';
 import {
   EXPORTED_AT,
@@ -26,6 +29,8 @@ import type {
 import { memoryIo } from './script-io.test-kit';
 
 // Сверка с настоящим polis: круги в него пишет его же `from-school.ts`.
+
+setDefaultTimeout(LIVE_POLIS_TIMEOUT_MS);
 
 const dir = useTempDir('rounds-move-check-');
 const { rounds } = example as unknown as MovedFile;

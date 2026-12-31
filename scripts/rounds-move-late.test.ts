@@ -1,7 +1,8 @@
-import { afterEach, describe, expect, it } from 'bun:test';
+import { afterEach, describe, expect, it, setDefaultTimeout } from 'bun:test';
 import { DATA_FILES, RoundsMovedMark } from '@o-scl/assembly';
 import { WishJsonRepo } from '@o-scl/be-wish';
 import { useTempDir } from 'dmg-core/testing';
+import { LIVE_POLIS_TIMEOUT_MS } from './rounds-move/live-polis.test-kit';
 import { MovedWorld } from './rounds-move/moved-world.test-kit';
 import {
   COURSE,
@@ -13,6 +14,8 @@ import type { OldRecords } from './rounds-move/rounds-move.types';
 import { WaitingWishes } from './rounds-move/waiting-wishes';
 
 // Отметка стоит, а новая версия не запустилась: прежний бот поднялся и писал своё.
+
+setDefaultTimeout(LIVE_POLIS_TIMEOUT_MS);
 
 const dir = useTempDir('rounds-move-late-');
 let started: MovedWorld | undefined;

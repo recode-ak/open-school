@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'bun:test';
+import { afterEach, describe, expect, it, setDefaultTimeout } from 'bun:test';
 import { RoundsMovedMark, TEST_SCHOOL } from '@o-scl/assembly';
 import { TestOpenSchoolApp } from '@o-scl/assembly/testing';
 import { openSchoolSubject } from '@o-scl/domain/member/testing';
@@ -19,6 +19,7 @@ import {
 import { type Command, UserCaller } from 'dmg-core';
 import { expectOk, testTrace, testUuid, useTempDir } from 'dmg-core/testing';
 import { PolisLink } from './polis-link';
+import { LIVE_POLIS_TIMEOUT_MS } from './rounds-move/live-polis.test-kit';
 import { MovedWorld, rounds, SECRET } from './rounds-move/moved-world.test-kit';
 import {
   day,
@@ -28,6 +29,8 @@ import {
 } from './rounds-move/rounds-move.test-kit';
 
 // Возврат с настоящим polis: новые круги, задачи и ответы — его операциями.
+
+setDefaultTimeout(LIVE_POLIS_TIMEOUT_MS);
 
 const dir = useTempDir('rounds-move-back-');
 let started: MovedWorld | undefined;
@@ -227,7 +230,7 @@ describe('rounds-move back', () => {
     expect(out).toContain('Закрыто кругов: 52');
     const left = expectOk(await world.call(ListRoundsUcDef, { open: true }));
     expect(left.items).toHaveLength(1);
-  }, 30_000);
+  });
 });
 
 /** Перенесённый закрытый круг, где ментор написал о студенте. */

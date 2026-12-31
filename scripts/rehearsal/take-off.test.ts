@@ -1,13 +1,16 @@
-import { afterEach, describe, expect, it } from 'bun:test';
+import { afterEach, describe, expect, it, setDefaultTimeout } from 'bun:test';
 import { DATA_FILES, RoundsMovedMark } from '@o-scl/assembly';
 import { ReviseAnswerUcDef } from '@o-scl/domain/questionnaires/contract';
 import { useTempDir } from 'dmg-core/testing';
+import { LIVE_POLIS_TIMEOUT_MS } from '../rounds-move/live-polis.test-kit';
 import { MovedWorld } from '../rounds-move/moved-world.test-kit';
 import type { CallPolis } from '../rounds-move/rounds-move.types';
 import { memoryIo } from '../script-io.test-kit';
 import { ReviewTakeOff } from './take-off';
 
 // Последний шаг чистового прогона: сняли перенесённый отзыв — назад не пускает.
+
+setDefaultTimeout(LIVE_POLIS_TIMEOUT_MS);
 
 const dir = useTempDir('rehearsal-take-off-');
 let started: MovedWorld | undefined;
