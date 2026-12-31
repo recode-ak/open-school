@@ -40,8 +40,8 @@ import { SayOwnReviewWordUcDef } from './round-mark/uc/say-own-review-word.uc';
  * сказать утром о закрытом ночью, напомнить в последний день; 2 чтения отзывов из
  * кругов — для агента. Сообщения людям — `NotificationDef` UI на `RoundMarkEvents`.
  *
- * Кампании и отзывы (агрегаты и UC) — прежние данные: новых записей в них нет, и
- * никто их не показывает; снимет их уборка фазы 4б.
+ * Кампании и отзывы (агрегаты и UC) — мёртвый код прежней версии: операций никто не
+ * зовёт, файлы никто не пишет; снимет их уборка D-DEBT-82.
  */
 export const PeerReviewModuleDef = ModuleDef.define({
   name: 'peer-review',

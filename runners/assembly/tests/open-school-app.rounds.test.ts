@@ -6,10 +6,11 @@ import {
   setDefaultTimeout,
   test,
 } from 'bun:test';
-import { mkdir, readdir, readFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { RoundOpening } from '@o-scl/be-peer-review';
 import { DerivedPolisIds } from '@o-scl/be-stream';
+import { OpenSchoolAppDef } from '@o-scl/domain';
 import { openSchoolSubject } from '@o-scl/domain/member/testing';
 import {
   CloseReturnedRoundsJobDef,
@@ -78,6 +79,7 @@ import {
   TEST_SCHOOL,
   usersSource,
 } from '../src';
+import { OLD_ROUND_FILES, ROUNDS_MOVED_FILE } from '../src/data-layout';
 import { PolisFeed, TASK_SYNCS } from '../src/polis-feed';
 import { ReviewRoundIds } from '../src/review-round-ids';
 import { SilentLogger } from '../src/testing/silent-logger';
@@ -545,6 +547,11 @@ const ABOUT_ALL = [
 let tmp: TempDir;
 let world: World;
 
+const put = async (file: string, text: string) => {
+  await mkdir(join(tmp.path, file, '..'), { recursive: true });
+  await Bun.write(join(tmp.path, file), text);
+};
+
 const prepare = (
   hasService: boolean,
   how?: { readonly isStarted: boolean },
@@ -552,8 +559,7 @@ const prepare = (
   beforeEach(async () => {
     tmp = TempDir.create('open-school-app-rounds-');
     for (const [file, rows] of Object.entries(FILES)) {
-      await mkdir(join(tmp.path, file, '..'), { recursive: true });
-      await Bun.write(join(tmp.path, file), JSON.stringify(rows));
+      await put(file, JSON.stringify(rows));
     }
     world = await World.open(tmp.path, hasService, how);
   });
@@ -1002,5 +1008,148 @@ describe('OpenSchoolApp: круг отзывов в мире без сервис
     expect(expectOk(await world.round())).toMatchObject({ roundId: ROUND });
     expect(await world.tasks()).toEqual(BOTH_TASKS);
     expect(await readdir(tmp.path)).not.toContain('peer-review');
+  });
+});
+
+describe('OpenSchoolApp: круги отзывов в production', () => {
+  prepare(true, { isStarted: false });
+
+  /** Прогон сверки в production над тем же polis; часы там — системные. */
+  const tellMissed = async () => {
+    const logger = new SilentLogger();
+    const app = new OpenSchoolApp(
+      {
+        ...{ mode: 'production', dbDir: tmp.path },
+        users: usersSource(tmp.path, 'http://127.0.0.1:9'),
+        openPolis: world.polis.source,
+        communityGroup: { id: 1, url: 'https://t.me/comm' },
+        studentGroup: { id: 2, inviteUrl: 'https://t.me/stud' },
+      },
+      { logger },
+    );
+    const said: string[] = [];
+    for (const event of Object.values(RoundMarkEvents)) {
+      app.eventBus.subscribe(event, async () => {
+        said.push(event.name);
+      });
+    }
+    const job = TellMissedRoundsJobDef;
+    const res = await app.apiApp
+      .runJob(PeerReviewModuleDef, job, Trace.forJob(job))
+      .catch((error: unknown) => error);
+    await app.stop();
+    return { res, said, logger };
+  };
+  const MARKS = 'peer-review/round-marks.json';
+
+  test('отметки о переносе нет — сверка со сбоем, о круге ни слова; появилась — круг сверен', async () => {
+    world.clock.at = Date.now();
+    expectOk(await world.openRound());
+    await world.answerAll({ heard: false });
+
+    const without = await tellMissed();
+    expect(without.res).toMatchObject({ ok: false });
+    expect(without.said).toEqual([]);
+    expect(await Bun.file(join(tmp.path, MARKS)).exists()).toBeFalse();
+    // Сбой виден в журнале — с путём к отметке, которой нет
+    expect(Bun.inspect(without.logger.records, { depth: 9 })).toContain(
+      ROUNDS_MOVED_FILE,
+    );
+
+    await put(
+      ROUNDS_MOVED_FILE,
+      JSON.stringify({
+        ...{ at: world.clock.at - 1, polisUrl: 'http://127.0.0.1:9' },
+        numbers: { rounds: 0, reviews: 0, questionnaires: 0, answers: 0 },
+      }),
+    );
+    const after = await tellMissed();
+    expect(after.res).toMatchObject({ ok: true, value: { failed: 0 } });
+    // Ночью о круге скажут утром, поэтому смотрим отметку, а не сообщения
+    expect(await readFile(join(tmp.path, MARKS), 'utf8')).toContain(ROUND);
+  });
+});
+
+describe('OpenSchoolApp: прежние файлы отзывов и анкет', () => {
+  prepare(false);
+
+  // Отступы не те, что пишет школа: перезапись видна и без новых строк
+  const old = (rows: readonly object[]) => JSON.stringify(rows, null, 7);
+  const WINDOW = testUuid('прежнее окно');
+  const OLD_TEXT = 'Прежний отзыв: объяснял терпеливо и с примерами.';
+  const OLD_FILES = {
+    // Окно той же судьбы и ещё открыто: прежняя школа дописывала бы в него
+    [OLD_ROUND_FILES.windows]: old([
+      {
+        ...{ uuid: WINDOW, context: 'stream_fate' },
+        ...{ scopeId: STREAM, subjectId: LEARNER, participants: [MATE] },
+        ...{ createdAt: T0, expiresAt: T0 + 30 * 86_400_000 },
+        payload: { subjectOutcome: 'completed_passed', mentorId: MENTOR },
+      },
+    ]),
+    [OLD_ROUND_FILES.reviews]: old([
+      {
+        ...{ uuid: testUuid('прежний отзыв'), campaignId: WINDOW },
+        ...{ scopeId: STREAM, authorId: MENTOR, recipientId: LEARNER },
+        ...{ direction: 'mentor_student', text: OLD_TEXT, createdAt: T0 },
+      },
+    ]),
+    [OLD_ROUND_FILES.questionnaires]: old([
+      { uuid: testUuid('прежняя анкета'), userId: LEARNER },
+    ]),
+  };
+  /** Текст и сам файл: запись заменяет его новым, даже тем же текстом. */
+  const lying = () =>
+    Promise.all(
+      Object.keys(OLD_FILES).map(async (file) => {
+        const path = join(tmp.path, file);
+        const { ino, mtimeMs } = await stat(path);
+        return { file, text: await readFile(path, 'utf8'), ino, mtimeMs };
+      }),
+    );
+
+  test('школа стартует, ведёт круг, гоняет все задания и останавливается — файлы те же побайтно', async () => {
+    await world.stop();
+    for (const [file, text] of Object.entries(OLD_FILES)) await put(file, text);
+    const before = await lying();
+    world = await World.open(tmp.path, false);
+
+    expectOk(
+      await world.ask(
+        StreamModuleDef,
+        CompleteStudentUcDef.command({
+          ...{ streamId: STREAM, studentId: LEARNER_ROW, outcome: 'advanced' },
+        }),
+        MENTOR,
+      ),
+    );
+    await world.settled();
+    await world.answerAll();
+    await world.settled();
+    expect(world.told).toHaveLength(ABOUT_ALL.length);
+
+    const jobs = OpenSchoolAppDef.modules.flatMap((module) =>
+      module.jobs.map((job) => [job, module] as const),
+    );
+    expect(jobs.length).toBeGreaterThan(10);
+    for (const [job, module] of jobs) await world.run(job, module);
+
+    const read = expectOk(
+      await world.ask(
+        PeerReviewModuleDef,
+        ListPersonReviewsUcDef.command({ userId: LEARNER }),
+        MATE,
+      ),
+    );
+    expect(JSON.stringify(read)).toContain(WORD);
+    expect(JSON.stringify(read)).not.toContain(OLD_TEXT);
+
+    await world.stop();
+    expect(await lying()).toEqual(before);
+    expect((await readdir(join(tmp.path, 'peer-review'))).toSorted()).toEqual([
+      'campaigns.json',
+      'reviews.json',
+      'round-marks.json',
+    ]);
   });
 });

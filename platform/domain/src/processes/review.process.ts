@@ -6,6 +6,7 @@ import {
   OpenMissedRoundsJobDef,
   OpenReviewRoundErDef,
   RemindLastDayJobDef,
+  TellMissedRoundsJobDef,
   TellNightRoundsJobDef,
   TellRoundErDef,
 } from '../peer-review/contract';
@@ -51,7 +52,11 @@ export const ReviewProcessDef = ProcessDef.define({
       description:
         'Отправленные отзывы видят все. Тому, о ком написали, приходит сообщение; кто не успел до срока, узнаёт, что окно закрылось. Ночью сообщений нет — они приходят утром.',
       who: ['program'],
-      operations: [TellRoundErDef, TellNightRoundsJobDef],
+      operations: [
+        TellRoundErDef,
+        TellNightRoundsJobDef,
+        TellMissedRoundsJobDef,
+      ],
       next: [{ when: 'всем сказано', outcome: 'closed' }],
     },
   },
