@@ -2,6 +2,7 @@ import { join } from 'node:path';
 import { U7_SCHOOL_STATIC } from '@o-scl/assembly';
 import { PEER_REVIEW_TASK_KINDS } from '@o-scl/domain/peer-review/contract';
 import { ReminderTime } from '@o-scl/domain/task/contract';
+import { HttpFeed } from 'dmg-core/app';
 import { MemoryBotApi, TestUpdates } from 'dmg-ui/tg-bot/testing';
 import { Outbound } from '../full-world/outbound';
 import { TelegramStandIn } from '../full-world/telegram-stand-in';
@@ -14,6 +15,7 @@ import type { CopyDir } from './copy-dir';
 import { JobRuns } from './job-runs';
 import { MessageKinds } from './message-kinds';
 import { OldRounds } from './old-rounds';
+import { PolisNews } from './polis-news';
 import type { RehearsalArgs } from './rehearsal.types';
 import { DIGEST, REQUIRED_BEFORE, REQUIRED_JOBS } from './required-jobs';
 import { SchoolBot } from './school-bot';
@@ -46,6 +48,8 @@ export class Rehearsal {
   /** Беды журнала за работу бота; контроль в счёт не идёт. */
   private readonly troubles = { warn: 0, error: 0 };
   private isControl = false;
+  /** Первая строка журнала бота о вестях polis, прошедших мимо него. */
+  private lost: string | undefined;
   /** Чем прогон негоден; пусто — годен. */
   private readonly faults: string[] = [];
   private readonly jobs: JobRuns;
@@ -87,6 +91,10 @@ export class Rehearsal {
       telegram.stop();
       this.network.stop();
     }
+    // И когда прогон оборвался: чаще всего — вместе с polis
+    if (this.lost !== undefined) {
+      this.faults.push(`бот мог пропустить вести polis: ${this.lost}`);
+    }
     io.log(
       `Журнал: предупреждений ${this.troubles.warn}, ошибок ${this.troubles.error}`,
     );
@@ -118,8 +126,10 @@ export class Rehearsal {
     telegram.serve(calls.side);
     await SchoolBot.checkNoUsers();
     const before = await SchoolTasks.read(args.polisUrl, SCRIPT);
+    const feedUrl = await this.feed();
+    await new PolisNews(new HttpFeed({ url: feedUrl })).placeIn(args.copy);
     const from = this.clock.now();
-    const bot = this.bot(telegram, await this.feed());
+    const bot = this.bot(telegram, feedUrl);
     io.log(`Бот запущен за ${await bot.started()} с`);
     await bot.works(args.ms);
     const after = await SchoolTasks.read(args.polisUrl, SCRIPT);
@@ -262,6 +272,7 @@ export class Rehearsal {
       ...{ polisUrl: args.polisUrl, cwd: run.dir('cwd'), telegram },
       onLine: (line) => {
         run.append('bot.log', `${line}\n`);
+        this.lost ??= PolisNews.lost(line);
         const level = TROUBLE.exec(line)?.[0].toLowerCase();
         if (level && !this.isControl)
           this.troubles[level.includes('warn') ? 'warn' : 'error']++;

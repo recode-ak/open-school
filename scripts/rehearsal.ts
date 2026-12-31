@@ -18,7 +18,8 @@
  * Код 1 — прогон негоден: бот не поднялся или не узнал человека из копии,
  * изменились дела перенесённых анкет или прежние файлы, обязательное задание
  * (`rehearsal/required-jobs.ts`) не шло или кончилось отказом, час — не тот, в
- * который шлют сводку дел. Порядок — docs/guides/ops/rounds-move.md.
+ * который шлют сводку дел, polis не подключился к шине или бот мог пропустить
+ * его вести (`rehearsal/polis-news.ts`). Порядок — docs/guides/ops/rounds-move.md.
  */
 import { join, resolve } from 'node:path';
 import { RehearsalCallLine } from './rehearsal/call-line';
