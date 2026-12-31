@@ -27,7 +27,7 @@ export const ReviewOwnWordView = ScreenPresenter.of(ReviewOwnWordScreenDef, {
       .text(aboutStream(title))
       .paragraph()
       .text(
-        'Оно одно на все отзывы этого окна. Его прочтёт любой в школе, а авторам придёт сообщение.',
+        'Оно одно на все отзывы этого окна. Его увидит любой, не только в школе, — с твоим именем. Авторам отзывов придёт сообщение.',
       )
       .paragraph();
     if (currentText === undefined) {
