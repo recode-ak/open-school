@@ -1,4 +1,5 @@
 import { CourseModuleDef } from '@o-scl/domain/course/contract';
+import { MemberModuleDef } from '@o-scl/domain/member/contract';
 import { PolisModuleDef } from '@o-scl/domain/polis/contract';
 import { ProjectsModuleDef } from '@o-scl/domain/projects/contract';
 import { QuestionnairesModuleDef } from '@o-scl/domain/questionnaires/contract';
@@ -31,6 +32,7 @@ export const WishModuleDef = ModuleDef.define({
     'Желания пользователей пройти курс или модуль: фиксация сразу или после анкеты, отмена и реализация зачислением на поток.',
   dependsOn: [
     UserModuleDef,
+    MemberModuleDef,
     CourseModuleDef,
     QuestionnairesModuleDef,
     StreamModuleDef,

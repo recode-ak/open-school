@@ -10,6 +10,7 @@ import {
   SaveAnswerUcDef,
 } from '@o-scl/domain/questionnaires/contract';
 import {
+  DeclineEnrollmentRequestUcDef,
   StreamModuleDef,
   SyncOrganizerTasksJobDef,
 } from '@o-scl/domain/stream/contract';
@@ -344,6 +345,41 @@ describe('E2E: чтения агента — что уходит модели', 
       expect(key?.text).toBe('Недостаточно прав для правки потока');
       expect(probe.bodies.slice(before).join('\n')).not.toContain(KEY);
     }
+  });
+
+  test('анкета курса — организатору и ментору потока, пока заявка ждёт; прочим отказ без её слов', async () => {
+    const reads = [
+      read('wish__getRequestQuestionnaire', { studentId: REQUEST }),
+    ];
+    const heard = async (person: string) => {
+      const before = probe.bodies.length;
+      const [got] = await probe.ask(person, reads);
+      return { got, bodies: probe.bodies.slice(before).join('\n') };
+    };
+    const expectDenied = async (person: string) => {
+      const { got, bodies } = await heard(person);
+      expect(got?.text).toBe(
+        'Анкету читают организаторы школы и ментор потока, пока заявка ждёт решения.',
+      );
+      expect(bodies).not.toContain(GOAL);
+    };
+    const expectRead = async (person: string) =>
+      expect((await heard(person)).got?.text).toContain(GOAL);
+
+    await expectRead('school-organizer');
+    for (const person of ['andrey', 'mentor2', 'admin', 'candidate']) {
+      await expectDenied(person);
+    }
+
+    await probe.run(
+      StreamModuleDef,
+      DeclineEnrollmentRequestUcDef.command({
+        ...{ streamId: OPEN, studentId: REQUEST, reason: 'Набор закрыт' },
+      }),
+      'dev',
+    );
+    await expectDenied('dev');
+    await expectRead('school-organizer');
   });
 
   test('итоги курса — числа законченных потоков', () => {

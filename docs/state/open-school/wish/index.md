@@ -12,7 +12,7 @@
 
 ## Связи
 
-- → Зависит от: [Курсы](../course/index.md), [Полис (open-polis)](../polis/index.md) (внешний модуль), [Проекты (open-polis)](../projects/index.md) (внешний модуль), [Анкеты (open-polis)](../questionnaires/index.md) (внешний модуль), [Потоки](../stream/index.md), [Задачи](../task/index.md), [Пользователи](../user/index.md) (внешний модуль)
+- → Зависит от: [Курсы](../course/index.md), [Участник Open School](../member/index.md), [Полис (open-polis)](../polis/index.md) (внешний модуль), [Проекты (open-polis)](../projects/index.md) (внешний модуль), [Анкеты (open-polis)](../questionnaires/index.md) (внешний модуль), [Потоки](../stream/index.md), [Задачи](../task/index.md), [Пользователи](../user/index.md) (внешний модуль)
 
 ## Состав
 
@@ -42,7 +42,7 @@
 | [Выразить желание пройти модуль](createModuleWish.md) `createModuleWish` | Фиксирует желание пользователя пройти отдельный модуль опубликованного курса. | type: command; callers: user |
 | [Закончить анкету курса](finishCourseQuestionnaire.md) `finishCourseQuestionnaire` | Заканчивает анкету в polis и подтверждает ждущее её желание. Обязательный вопрос не отвечен — отказ, ничего не записано. Повтор безвреден. | type: command; callers: user |
 | [Моя открытая анкета курса](getOpenCourseQuestionnaire.md) `getOpenCourseQuestionnaire` | Анкета курса, которую человек начал и не закончил, и сколько в ней осталось. Находит и перенесённую в polis. | type: query; callers: user |
-| [Анкета подавшего заявку](getRequestQuestionnaire.md) `getRequestQuestionnaire` | Ответы анкеты курса человека, который просился в поток: курс — из желаний человека, включающий модуль потока, анкета — последняя законченная. Читает любой. | type: query; callers: user |
+| [Анкета подавшего заявку](getRequestQuestionnaire.md) `getRequestQuestionnaire` | Ответы анкеты курса человека, который просился в поток: курс — из желаний человека, включающий модуль потока, анкета — последняя законченная. Читает организатор школы, а ментор потока — пока заявка ждёт решения. | type: query; callers: user |
 | [Мои желания](listUserWishes.md) `listUserWishes` | Все желания вызывающего пользователя: любые статусы, курсы и модули. | type: query; callers: user |
 
 ## Реакция на событие

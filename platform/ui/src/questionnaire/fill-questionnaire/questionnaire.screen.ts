@@ -188,7 +188,7 @@ export const QuestionnaireScreenDef = ScreenDef.define({
     complete: {
       label: '✅ Готово',
       description:
-        'Заканчивает анкету: желание записано, ответы открыты всем и больше не меняются.',
+        'Заканчивает анкету: желание записано, ответы видны организаторам и ментору и больше не меняются.',
       hint: 'Закончить анкету и записать желание',
       uc: FinishCourseQuestionnaireUcDef,
     },

@@ -26,7 +26,8 @@ const answerLine = ({ choices, text }: Answer): string => {
 /**
  * Анкета подавшего заявку в беседе: заголовок с курсом (не прочитан — без
  * названия), «имя · заполнена <дата>» в зоне места беседы, ответы по
- * вопросам с номерами; ответы стёрты — «имя · ответы сняты <дата>»; анкеты нет — заголовок и «имя · не заполнена». Кнопок своих нет — «Назад» беседы.
+ * вопросам с номерами; ответы стёрты — «имя · ответы сняты <дата>»; анкеты нет — заголовок и
+ * «имя · не заполнена»; читать нельзя — кому она видна. Кнопок своих нет — «Назад» беседы.
  */
 export const RequestQuestionnaireView = ScreenPresenter.of(
   RequestQuestionnaireScreenDef,
@@ -36,6 +37,9 @@ export const RequestQuestionnaireView = ScreenPresenter.of(
         return kit.message(RequestQuestionnaireScreenDef.label);
       }
       const texts = REQUEST_QUESTIONNAIRE_TEXTS;
+      if (data.state === 'closed') {
+        return kit.message(texts.closed, kit.options);
+      }
       if (data.state === 'none') {
         const text = new TextBuilder()
           .bold(texts.title)

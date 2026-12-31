@@ -3,13 +3,14 @@ import {
   CourseModuleDef,
   GetCourseEnrollmentUcDef,
 } from '@o-scl/domain/course/contract';
+import { openSchoolSubject } from '@o-scl/domain/member/testing';
 import {
   GetRoundUcDef,
   QuestionnairesModuleDef,
   RoundNoticeEvents,
 } from '@o-scl/domain/questionnaires/contract';
 import { CreateCourseWishUcDef, type WishState } from '@o-scl/domain/wish';
-import { type Identified, ok, UserCaller } from 'dmg-core';
+import { ok, UserCaller } from 'dmg-core';
 import { ModuleFacades } from 'dmg-core/app';
 import {
   AwaitingBus,
@@ -29,7 +30,7 @@ import { createWishModule } from './wish.module';
 // доставка события через `subscribe`. Сценарии UC, ER и заданий — в их тестах.
 // Фасады курсов и анкет — `StubFacade` по Def (ARC-06): за ними чужие модули.
 
-const ACTOR: Identified = { uuid: PERSON };
+const ACTOR = openSchoolSubject({ uuid: PERSON });
 const T0 = Date.UTC(2026, 0, 1, 10);
 
 const dir = useTempDir('wish-module-');

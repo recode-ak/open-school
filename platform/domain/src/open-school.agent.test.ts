@@ -120,7 +120,7 @@ describe('OpenSchoolAgentManifest: открытые чтения', () => {
 });
 
 describe('OpenSchoolAgentManifest: личное', () => {
-  // Анкету агент читает законченной, а она открыта всем; черновик и отзыв без
+  // Анкету агент читает законченной и по праву спросившего (D-OS-32); черновик и отзыв без
   // подписи ему не открыты
   test('личного и секретного среди открытых чтений нет', () => {
     const marked = OpenSchoolAgentManifest.operations.flatMap((operation) =>

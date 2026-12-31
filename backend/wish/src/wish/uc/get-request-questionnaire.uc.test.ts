@@ -1,8 +1,9 @@
-import { beforeEach, describe, expect, it } from 'bun:test';
+import { beforeEach, describe, expect, it, spyOn } from 'bun:test';
 import {
   CourseModuleDef,
   GetCoursesIncludingModuleUcDef,
 } from '@o-scl/domain/course/contract';
+import { openSchoolSubject } from '@o-scl/domain/member/testing';
 import {
   ListPersonAnswersUcDef,
   QuestionnairesModuleDef,
@@ -10,19 +11,14 @@ import {
 import {
   GetStreamUcDef,
   GetStudentUcDef,
+  StreamErrors,
   StreamModuleDef,
   type StreamWithRights,
   type StudentView,
 } from '@o-scl/domain/stream/contract';
 import { streamPolisOf } from '@o-scl/domain/stream/testing';
 import { WishModuleDef, type WishState } from '@o-scl/domain/wish';
-import {
-  CoreErrors,
-  type Identified,
-  type OutputOf,
-  ok,
-  UserCaller,
-} from 'dmg-core';
+import { CoreErrors, type OutputOf, ok, UserCaller } from 'dmg-core';
 import { ModuleFacades } from 'dmg-core/app';
 import {
   expectErr,
@@ -37,12 +33,14 @@ import { SCHOOL, wishDeps } from '../../wish.fixture';
 import { WishRepoFake } from '../wish.repo.fake';
 import { GetRequestQuestionnaireUc } from './get-request-questionnaire.uc';
 
-// Анкета подавшего заявку: читает любой, курс — из желаний подавшего.
+// Анкета подавшего заявку: читает организатор школы, а ментор потока — пока
+// заявка ждёт; курс — из желаний подавшего.
 // Кандидаты-курсы (статусы, повторы, чужие и модульные желания) — тест
 // `WishSelectionDqs.courseIds`, ответы подписями — `CourseAnswersDqs`; здесь —
 // проводка.
 
 const MENTOR = '1d2e3f4a-5b6c-4d7e-8f9a-0b1c2d3e4f5a';
+const ORGANIZER = '2e3f4a5b-6c7d-4e8f-9a0b-1c2d3e4f5a6b';
 const APPLICANT = '5e3d1c2b-7a6f-4e8d-b9c0-a1f2e3d4c5b6';
 const STUDENT = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const STREAM = '5b6c7d8e-9f0a-4b1c-8d3e-4f5a6b7c8d9e';
@@ -157,17 +155,16 @@ beforeEach(() => {
   );
 });
 
-const ask = (uuid = MENTOR) => {
+const mentor = openSchoolSubject({ uuid: MENTOR, school: ['MENTOR'] });
+const organizer = openSchoolSubject({ uuid: ORGANIZER, school: ['ORGANIZER'] });
+
+const ask = (subject = mentor) => {
   const { app } = testAppContext();
   const facades = new ModuleFacades([streams, courses, questionnaires]);
   return new GetRequestQuestionnaireUc(
     wishDeps({ app, facades, wishes }),
     WishModuleDef,
-  ).handle(
-    { studentId: STUDENT },
-    new UserCaller<Identified>({ uuid }),
-    TEST_TRACE,
-  );
+  ).handle({ studentId: STUDENT }, new UserCaller(subject), TEST_TRACE);
 };
 
 /** Что получил фасад: операция, от чьего имени и с каким входом. */
@@ -201,14 +198,70 @@ describe('GetRequestQuestionnaireUc', () => {
     ]);
   });
 
-  it.each([
-    ['сам подавший', APPLICANT, 'requested'],
-    ['посторонний, заявка давно принята', testUuid('other'), 'in_progress'],
-  ] as const)('законченная открыта всем: %s', async (_, uuid, category) => {
-    streams.answer(GetStudentUcDef, () => ok({ student: studentOf(category) }));
+  it.each(['requested', 'in_progress', 'declined'] as const)(
+    'организатор школы читает всегда: %s',
+    async (category) => {
+      streams.answer(GetStudentUcDef, () =>
+        ok({ student: studentOf(category) }),
+      );
 
-    expect(expectOk(await ask(uuid)).questionnaire).toEqual(ANSWERS);
+      expect(expectOk(await ask(organizer)).questionnaire).toEqual(ANSWERS);
+    },
+  );
+
+  /** Отказ раньше, чем прочитаны желания, курсы и ответы. */
+  const expectDenied = async (subject = mentor) => {
+    const findByUser = spyOn(wishes, 'findByUser');
+    expectErr(await ask(subject), 'ACCESS_DENIED');
+    expect(findByUser).not.toHaveBeenCalled();
+    expect(courses.received).toEqual([]);
+    expect(questionnaires.received).toEqual([]);
+  };
+
+  it.each([
+    [
+      'другой ментор школы',
+      openSchoolSubject({ uuid: testUuid('mentor'), school: ['MENTOR'] }),
+    ],
+    ['сам подавший', openSchoolSubject({ uuid: APPLICANT })],
+    ['посторонний', openSchoolSubject({ uuid: testUuid('other') })],
+    [
+      'модератор',
+      openSchoolSubject({ uuid: testUuid('moderator'), moderator: true }),
+    ],
+  ])('%s — отказ до чтения', async (_, subject) => {
+    await expectDenied(subject);
   });
+
+  it.each(['in_progress', 'declined'] as const)(
+    'ментор потока, заявку решили (%s) — отказ до чтения',
+    async (category) => {
+      streams.answer(GetStudentUcDef, () =>
+        ok({ student: studentOf(category) }),
+      );
+
+      await expectDenied();
+    },
+  );
+
+  it.each([
+    ['записи', () => streams.answer(GetStudentUcDef, () => ok({}))],
+    [
+      'потока',
+      () =>
+        streams.answer(GetStreamUcDef, ({ streamId }) =>
+          StreamErrors.NOT_FOUND.err({ streamId }),
+        ),
+    ],
+  ])(
+    '%s нет — ментору тот же отказ, организатору «не найдено»',
+    async (_, arrange) => {
+      arrange();
+
+      await expectDenied();
+      expectErr(await ask(organizer), 'STUDENT_NOT_FOUND');
+    },
+  );
 
   it('на странице не нашлось — следующая по `next`; нашлась — дальше не листает', async () => {
     const review = spoken({
@@ -247,12 +300,6 @@ describe('GetRequestQuestionnaireUc', () => {
 
     expect(expectOk(await ask())).toStrictEqual({ userId: APPLICANT });
     expect(questionnaires.received).toEqual([]);
-  });
-
-  it('записи нет — отказ', async () => {
-    streams.answer(GetStudentUcDef, () => ok({}));
-
-    expectErr(await ask(), 'STUDENT_NOT_FOUND');
   });
 
   it.each([

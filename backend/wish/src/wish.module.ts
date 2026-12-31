@@ -1,6 +1,6 @@
+import type { OpenSchoolSubject } from '@o-scl/domain/member/contract';
 import type { TaskTurns } from '@o-scl/domain/projects/contract';
 import { WishModuleDef } from '@o-scl/domain/wish';
-import type { Identified } from 'dmg-core';
 import { type ModuleDeps, ModuleFromDef, type ModuleMap } from 'dmg-core/app';
 import type { CourseRoundIdsOf } from './wish/course-round-opening';
 import { FulfillWishEr } from './wish/er/fulfill-wish.er';
@@ -61,11 +61,11 @@ export const wishMap = {
     remindCourseQuestionnaires: RemindCourseQuestionnairesJob,
     // gen:defs:jobs
   },
-} satisfies ModuleMap<typeof WishModuleDef, WishDeps, Identified>;
+} satisfies ModuleMap<typeof WishModuleDef, WishDeps, OpenSchoolSubject>;
 
 /** Модуль wish с зависимостями — для сборки приложения. */
 export function createWishModule(deps: WishDeps) {
-  return new ModuleFromDef<typeof WishModuleDef, WishDeps, Identified>(
+  return new ModuleFromDef<typeof WishModuleDef, WishDeps, OpenSchoolSubject>(
     WishModuleDef,
     wishMap,
     deps,

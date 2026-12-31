@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'bun:test';
+import { openSchoolSubject } from '@o-scl/domain/member/testing';
 import { allowed } from 'dmg-core';
 import { WishAr } from './wish.ar';
-import { type WishCtx, WishPolicy } from './wish.policy';
+import {
+  type RequestQuestionnaireCtx,
+  type WishCtx,
+  WishPolicy,
+} from './wish.policy';
 
 type User = { readonly uuid: string };
 
@@ -37,5 +42,52 @@ describe('WishPolicy.canCancel', () => {
       allowed: false,
       rule: 'isAuthor',
     });
+  });
+});
+
+describe('WishPolicy.canReadRequestQuestionnaire', () => {
+  const MENTOR = '1d2e3f4a-5b6c-4d7e-8f9a-0b1c2d3e4f5a';
+  type Request = NonNullable<RequestQuestionnaireCtx['request']>;
+  const ctxOf = (
+    category: Request['category'] = 'requested',
+  ): RequestQuestionnaireCtx => ({
+    request: {
+      userId: OWNER,
+      moduleId: '6c7d8e9f-0a1b-4c2d-9e4f-5a6b7c8d9e0f',
+      mentorId: MENTOR,
+      category,
+    },
+  });
+  const canRead = WishPolicy.rules.canReadRequestQuestionnaire;
+  const organizer = openSchoolSubject({ uuid: OTHER, school: ['ORGANIZER'] });
+  const mentor = openSchoolSubject({ uuid: MENTOR, school: ['MENTOR'] });
+
+  it.each([
+    ['организатор школы, заявка ждёт', organizer, ctxOf()],
+    ['организатор школы, заявка принята', organizer, ctxOf('in_progress')],
+    ['организатор школы, заявка отклонена', organizer, ctxOf('declined')],
+    ['ментор потока, заявка ждёт', mentor, ctxOf()],
+  ])('%s — allowed', (_, subject, ctx) => {
+    expect(canRead.evaluate(subject, ctx)).toEqual(allowed);
+  });
+
+  it.each([
+    [
+      'другой ментор школы',
+      openSchoolSubject({ uuid: OTHER, school: ['MENTOR'] }),
+      ctxOf(),
+    ],
+    ['сам подавший', openSchoolSubject({ uuid: OWNER }), ctxOf()],
+    ['посторонний', openSchoolSubject({ uuid: OTHER }), ctxOf()],
+    [
+      'модератор и автор курсов',
+      openSchoolSubject({ uuid: OTHER, moderator: true, author: true }),
+      ctxOf(),
+    ],
+    ['ментор потока, заявка принята', mentor, ctxOf('in_progress')],
+    ['ментор потока, заявка отклонена', mentor, ctxOf('declined')],
+    ['ментор, записи нет', mentor, {}],
+  ])('%s — denied', (_, subject, ctx) => {
+    expect(canRead.evaluate(subject, ctx).allowed).toBe(false);
   });
 });

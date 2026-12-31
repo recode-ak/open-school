@@ -450,6 +450,7 @@ const SCREEN_CASES: readonly [AnyScreenDef, string][] = [
   [RequestQuestionnaireScreenDef, 'long'],
   [RequestQuestionnaireScreenDef, 'erased'],
   [RequestQuestionnaireScreenDef, 'none'],
+  [RequestQuestionnaireScreenDef, 'closed'],
   [KeepTermScreenDef, 'open'],
   [KeepTermScreenDef, 'afterWarning'],
   [KeepTermScreenDef, 'noPauseLeft'],

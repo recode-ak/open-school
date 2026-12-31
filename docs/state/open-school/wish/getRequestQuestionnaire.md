@@ -4,14 +4,14 @@
 
 Вид: UC (`useCase`) · id: `open-school/wish/getRequestQuestionnaire` · открыт человеку
 
-Ответы анкеты курса человека, который просился в поток: курс — из желаний человека, включающий модуль потока, анкета — последняя законченная. Читает любой.
+Ответы анкеты курса человека, который просился в поток: курс — из желаний человека, включающий модуль потока, анкета — последняя законченная. Читает организатор школы, а ментор потока — пока заявка ждёт решения.
 
 Код: `platform/domain/src/wish/wish/uc/get-request-questionnaire.uc.ts`, `backend/wish/src/wish/uc/get-request-questionnaire.uc.ts`
 
 ## Связи
 
 - → Вызывает UC: [Курсы, включающие модуль](../course/getCoursesIncludingModule.md), [Сказанное о людях](../questionnaires/listPersonAnswers.md) (внешний модуль), [Поток](../stream/getStream.md), [Запись студента](../stream/getStudent.md)
-- → Отказывает ошибкой: [Поток не найден](../stream/errors.md#stream/STREAM_NOT_FOUND), [Студент не найден](../stream/errors.md#student/STUDENT_NOT_FOUND)
+- → Отказывает ошибкой: [Студент не найден](../stream/errors.md#student/STUDENT_NOT_FOUND)
 - → Работает с агрегатом: [Желание](wish.md)
 - ← Читает для агента: [Спросить агента](../agent/ask.md)
 - ← Читает UC: [Заявка в идущий поток](../../openSchoolUi/streams/index.md#enrollmentRequestTask), [📝 Анкета](../../openSchoolUi/streams/requestQuestionnaire.md)
@@ -20,7 +20,7 @@
 
 - `type`: query
 - `callers`: user
-- `policy`: без ограничений
+- `policy`: `canReadRequestQuestionnaire` — Организатор школы или ментор потока, пока заявка ждёт: `isSchoolOrganizer` — Организатор школы или `isRequestMentor` — Ментор потока заявки, пока она ждёт; отказ: «Анкету читают организаторы школы и ментор потока, пока заявка ждёт решения.»
 
 ### `input`
 

@@ -52,13 +52,14 @@ const ANSWERS = [
 /**
  * Анкета подавшего заявку в идущий поток: ответы анкеты курса, только чтение.
  * Вход — вариант «📝 Анкета» карточки заявки в «На мне»; «Назад» беседы — к
- * карточке. Права нет: законченная анкета открыта всем.
+ * карточке. Читает организатор школы, а ментор потока — пока заявка ждёт; отказ
+ * права — одна фраза без причины (`closed`).
  */
 export const RequestQuestionnaireScreenDef = ScreenDef.define({
   name: 'requestQuestionnaire',
   label: '📝 Анкета',
   description:
-    'Ответы подавшего заявку на анкету курса по вопросам: курс, имя, когда заполнена; ответы стёр или не заполнял — строка об этом. Только чтение.',
+    'Ответы подавшего заявку на анкету курса по вопросам: курс, имя, когда заполнена; ответы стёр или не заполнял — строка об этом; читать нельзя — кому она видна. Только чтение.',
   hint: 'Прочитай ответы анкеты, прежде чем решать заявку',
   params: v.strictObject({ studentId: F.uuid('записи-заявки') }),
   reads: [GetRequestQuestionnaireUcDef, GetUsersByIdsUcDef, GetCourseUcDef],
@@ -88,6 +89,12 @@ export const RequestQuestionnaireScreenDef = ScreenDef.define({
         v.description('Подавший анкету курса не заполнял'),
       ),
       name: Name,
+    }),
+    v.object({
+      state: v.pipe(
+        v.literal('closed'),
+        v.description('Читать нельзя: заявку решили или она чужая'),
+      ),
     }),
   ]),
   actions: {},
@@ -139,6 +146,12 @@ export const RequestQuestionnaireScreenDef = ScreenDef.define({
       description: 'Подавший анкету курса не заполнял или прервал.',
       params: { studentId: REQUEST },
       data: { state: 'none', name: NAME },
+    },
+    closed: {
+      label: 'Не видна',
+      description: 'Заявку решили, она чужая или её нет — кому видна анкета.',
+      params: { studentId: REQUEST },
+      data: { state: 'closed' },
     },
   },
 });
