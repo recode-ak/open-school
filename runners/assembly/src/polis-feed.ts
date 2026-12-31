@@ -1,4 +1,8 @@
 import {
+  PeerReviewModuleDef,
+  TellMissedRoundsJobDef,
+} from '@o-scl/domain/peer-review/contract';
+import {
   StreamModuleDef,
   SyncOrganizerTasksJobDef,
   SyncStreamTasksJobDef,
@@ -26,12 +30,13 @@ import {
 import { polisEvents } from 'open-polis/connect';
 import { POLIS_FEED_FILE } from './data-layout';
 
-/** Сверки школы с polis — дел и анкет курса: какой модуль и какое задание. */
+/** Сверки школы с polis — дела, анкеты курса и закрытые круги отзывов: какой модуль и какое задание. */
 export const TASK_SYNCS: readonly (readonly [AnyModuleDef, AnyJobDef])[] = [
   [StreamModuleDef, SyncOrganizerTasksJobDef],
   [StreamModuleDef, SyncStudentTasksJobDef],
   [StreamModuleDef, SyncStreamTasksJobDef],
   [WishModuleDef, SyncCourseRoundsJobDef],
+  [PeerReviewModuleDef, TellMissedRoundsJobDef],
 ];
 
 /**

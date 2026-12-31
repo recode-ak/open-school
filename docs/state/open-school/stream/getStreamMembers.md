@@ -12,7 +12,7 @@
 
 - → Работает с агрегатом: [Поток](stream.md)
 - ← Читает для агента: [Спросить агента](../agent/ask.md)
-- ← Вызывает UC: [Закрыть круги вернувшихся](../peer-review/index.md#closeReturnedRounds), [Открыть пропущенные круги отзывов](../peer-review/index.md#openMissedRounds), [Спросить отзывы, когда учёба кончилась](../peer-review/index.md#openReviewRound)
+- ← Вызывает UC: [Закрыть круги вернувшихся](../peer-review/index.md#closeReturnedRounds), [Отзывы потока](../peer-review/listStreamReviews.md), [Открыть пропущенные круги отзывов](../peer-review/index.md#openMissedRounds), [Спросить отзывы, когда учёба кончилась](../peer-review/index.md#openReviewRound)
 - ← Читает UC: [💬 Отзывы потока](../../openSchoolUi/peer-review/scopeReviews.md), [Поток можно завершить](../../openSchoolUi/streams/index.md#completableTask), [Пора запустить поток](../../openSchoolUi/streams/index.md#startDueTask), [Карточка потока](../../openSchoolUi/streams/streamCard.md)
 
 ## Свойства

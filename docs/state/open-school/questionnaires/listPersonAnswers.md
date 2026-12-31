@@ -9,7 +9,7 @@
 ## Связи
 
 - → Работает с агрегатом: [Ответ](answer.md) (внешний модуль)
-- ← Вызывает UC: [Анкета подавшего заявку](../wish/getRequestQuestionnaire.md)
+- ← Вызывает UC: [Отзывы о человеке](../peer-review/listPersonReviews.md), [Отзывы потока](../peer-review/listStreamReviews.md), [Анкета подавшего заявку](../wish/getRequestQuestionnaire.md)
 - ← Читает UC: [💬 Отзывы потока](../../openSchoolUi/peer-review/scopeReviews.md), [🧭 Менторство](../../openSchoolUi/profile/profileMentoring.md), [📥 Отзывы](../../openSchoolUi/profile/profileReviews.md), [Отзывы о школе](../../openSchoolUi/school/schoolReviews.md), [🎓 Карточка студента](../../openSchoolUi/streams/studentCard.md)
 
 ## Свойства

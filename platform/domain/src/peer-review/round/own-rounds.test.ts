@@ -23,6 +23,14 @@ describe('OwnRounds — круги, о которых говорит и забо
     expect(rounds.has(round('study-ended'))).toBeTrue();
   });
 
+  it('закрытые ищут за неделю, но не раньше переноса', () => {
+    const week = 7 * 24 * 60 * 60 * 1000;
+
+    expect(new OwnRounds(undefined).closedSince(MOVED)).toBe(MOVED - week);
+    expect(new OwnRounds(MOVED).closedSince(MOVED + 1)).toBe(MOVED);
+    expect(new OwnRounds(MOVED).closedSince(MOVED + week + 1)).toBe(MOVED + 1);
+  });
+
   it('ушёл — только его повод и только свой', () => {
     const rounds = new OwnRounds(MOVED);
 

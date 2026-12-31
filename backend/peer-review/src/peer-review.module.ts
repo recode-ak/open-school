@@ -25,8 +25,11 @@ import { TellRoundEr } from './round-mark/er/tell-round.er';
 import { CloseReturnedRoundsJob } from './round-mark/job/close-returned-rounds.job';
 import { OpenMissedRoundsJob } from './round-mark/job/open-missed-rounds.job';
 import { RemindLastDayJob } from './round-mark/job/remind-last-day.job';
+import { TellMissedRoundsJob } from './round-mark/job/tell-missed-rounds.job';
 import { TellNightRoundsJob } from './round-mark/job/tell-night-rounds.job';
 import type { RoundMarkRepo } from './round-mark/round-mark.repo';
+import { ListPersonReviewsUc } from './round-mark/uc/list-person-reviews.uc';
+import { ListStreamReviewsUc } from './round-mark/uc/list-stream-reviews.uc';
 // gen:defs:imports
 
 /**
@@ -73,6 +76,8 @@ export const peerReviewMap = {
     listScopeFacts: ListScopeFactsUc,
     getReviewOccasions: GetReviewOccasionsUc,
     listReviewsAbout: ListReviewsAboutUc,
+    listPersonReviews: ListPersonReviewsUc,
+    listStreamReviews: ListStreamReviewsUc,
     // gen:defs:useCases
   },
   reactions: {
@@ -83,6 +88,7 @@ export const peerReviewMap = {
   },
   jobs: {
     openMissedRounds: OpenMissedRoundsJob,
+    tellMissedRounds: TellMissedRoundsJob,
     tellNightRounds: TellNightRoundsJob,
     remindLastDay: RemindLastDayJob,
     closeReturnedRounds: CloseReturnedRoundsJob,

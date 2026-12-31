@@ -902,6 +902,7 @@ const JOBS = [
   'syncStreamTasks',
   'syncStudentTasks',
   'syncStudyLessons',
+  'tellMissedRounds',
   'tellNightRounds',
 ] as const;
 
@@ -923,6 +924,7 @@ const RUN_AT_START_JOBS = [
   'syncStreamTasks',
   'syncStudentTasks',
   'syncStudyLessons',
+  'tellMissedRounds',
   'tellNightRounds',
 ] as const;
 

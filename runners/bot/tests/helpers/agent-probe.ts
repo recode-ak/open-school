@@ -9,6 +9,7 @@ import {
   type AnyModuleDef,
   type Caller,
   type Command,
+  SystemCaller,
   UserCaller,
 } from 'dmg-core';
 import { AgentModuleDef, AskUcDef } from 'dmg-core/agent';
@@ -110,23 +111,25 @@ export class AgentProbe {
       }));
   }
 
-  /** Человек мира делает дело сам, мимо агента: данные, которых в файлах нет. */
-  async act<M extends AnyModuleDef, D extends M['useCases'][number]>(
-    person: string,
-    module: M,
-    command: Command<D>,
-  ) {
-    const caller = await this.caller(person);
-    const { apiApp } = this.app;
-    return expectOk(
-      await apiApp.dispatch(module, command, caller, testTrace()),
-    );
-  }
-
   /** Разовый прогон задания: данные, которые заводит расписание. */
   async runJob<M extends AnyModuleDef>(module: M, job: M['jobs'][number]) {
     expectOk(await this.app.apiApp.runJob(module, job, Trace.forJob(job)));
     await this.bus.delivered();
+  }
+
+  /** Операция мимо модели: данные, которых в файлах мира нет. `by` нет — от приложения. */
+  async run<M extends AnyModuleDef, D extends M['useCases'][number]>(
+    module: M,
+    command: Command<D>,
+    by?: string,
+  ) {
+    const caller =
+      by === undefined
+        ? new SystemCaller({ kind: 'useCase', module: 'test', name: 'test' })
+        : await this.caller(by);
+    return expectOk(
+      await this.app.apiApp.dispatch(module, command, caller, testTrace()),
+    );
   }
 
   async dispose(): Promise<void> {
