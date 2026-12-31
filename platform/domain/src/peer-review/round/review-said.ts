@@ -1,4 +1,5 @@
 import type { Timestamp } from 'dmg-core';
+import { OwnRounds } from './own-rounds';
 import { REVIEW_QUESTION_CODE } from './review-round.const';
 import type { RoundAnswer, SaidRecord, Words } from './review-said.types';
 
@@ -23,8 +24,10 @@ export class ReviewSaid {
     this.firstWrittenAt = first.at ?? finishedAt;
   }
 
-  /** Из записи `listPersonAnswers`; `undefined` — отзыв не стоит. */
-  static of({ said, finishedAt }: SaidRecord): ReviewSaid | undefined {
+  /** Из записи `listPersonAnswers`; `undefined` — не отзыв или он не стоит. */
+  static of(record: SaidRecord): ReviewSaid | undefined {
+    if (!OwnRounds.isReview(record)) return undefined;
+    const { said, finishedAt } = record;
     const told = said.find(({ question }) => question === REVIEW_QUESTION_CODE);
     const wordsOf = (
       all: readonly Pick<SaidRecord['said'][number], 'words' | 'at'>[],

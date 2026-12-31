@@ -6,6 +6,8 @@ const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 /** Что о круге нужно знать, чтобы узнать свой. */
 type Round = {
   readonly occasion: { readonly kind: string };
+  /** Ответы не для всех. */
+  readonly personal?: true | undefined;
   readonly openedAt: Timestamp;
   /** Перенесён из прежних окон; в списке кругов polis этого не говорит. */
   readonly imported?: boolean | undefined;
@@ -23,8 +25,16 @@ export class OwnRounds {
   /** `movedAt` — миг переноса; нет — перенесённых кругов ещё не бывает. */
   constructor(private readonly movedAt: Timestamp | undefined) {}
 
-  /** Круг отзывов, свой или перенесённый: анкета желания — не он. */
-  static isReview({ occasion }: Pick<Round, 'occasion'>): boolean {
+  /**
+   * Круг отзывов, свой или перенесённый: анкета желания — не он, и персональный не
+   * он, каким бы ни был повод. Правило одно на ленты, счётчики, экран отзыва,
+   * ответ агенту и сообщения (D-OS-32).
+   */
+  static isReview({
+    occasion,
+    personal,
+  }: Pick<Round, 'occasion' | 'personal'>): boolean {
+    if (personal) return false;
     return Object.values(REVIEW_ROUND_OCCASIONS).some(
       ({ kind }) => kind === occasion.kind,
     );

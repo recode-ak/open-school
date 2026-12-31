@@ -69,11 +69,22 @@ describe('rounds-move export', () => {
       'Отзывов: 6',
       'Анкет: 6 — законченных: 3, прерванных: 2, идущих: 1',
       'Ответов в анкетах: 31, в файле — 31',
+      'Персональных: 6',
       'Окон, чей id сменился: 4',
       'Снято ответов на скрытые вопросы: 0',
       'Ждущих желаний с кончившейся анкетой: законченных — 0, прерванных — 0',
       `Файл: ${file}, права 600`,
     ]);
+  });
+
+  it('персональны анкеты и только они', async () => {
+    await put(sample());
+    const { rounds } = await readFile((await run()).file);
+
+    for (const round of rounds) {
+      const isQuestionnaire = round.occasion.kind === 'course-wish';
+      expect('personal' in round).toBe(isQuestionnaire);
+    }
   });
 
   it('порядок записей в прежних файлах на выгрузку не влияет', async () => {

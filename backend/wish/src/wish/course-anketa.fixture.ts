@@ -39,6 +39,7 @@ const ABOUT = {
   ...{ roundId: ROUND, app: 'open-school', polisId: testUuid('polis') },
   occasion: { kind: 'course-wish', key: COURSE, label: 'Анкета курса' },
   ...{ refs: {}, openedAt: OPENED },
+  personal: true as const,
 };
 /** Повод отзывов: тоже круг школы, но не анкета курса. */
 export const REVIEW = {

@@ -54,6 +54,8 @@ const POOL_COURSE = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
 /** Слово в анкете, которую не закончили: его видит только автор. */
 const DRAFT = 'Боюсь потерять работу';
 const GOAL = 'Хочу стать разработчиком';
+/** Слова круга, чьи ответы персональные. */
+const PERSONAL = 'Только для своих';
 /** Поток в наборе с кодовым словом. */
 const KEYED = 'e4e4e4e4-e4e4-e4e4-e4e4-e4e4e4e4e4e4';
 const KEY = 'secret123';
@@ -110,28 +112,30 @@ const ASKED = {
   student: testUuid('agent-reads:asked-student'),
 };
 
-/** Закрытый круг об Андрее: в файлах мира кругов нет, они в polis. */
-const holdRound = async (probe: AgentProbe) => {
-  const round = new ReviewRound({
-    ...{ roundId: testUuid('agent-reads:round'), askedIds: ASKED },
+const roundOf = (roundId: string, askedIds: typeof ASKED) =>
+  new ReviewRound({
+    ...{ roundId, askedIds },
     polisId: new DerivedPolisIds(U7_SCHOOL_ID, LIVE).polisId,
     key: { scopeId: LIVE, subjectId: ANDREY, fateKind: 'completed' },
     ...{ mentorId: MENTOR, settledAt: AT },
     fate: { outcome: 'completed_passed', participantIds: [] },
-  });
-  await probe.run(
-    QuestionnairesModuleDef,
-    OpenRoundUcDef.command(round.input()),
-  );
+  }).input();
+
+/** Ментор и Андрей сказали друг о друге: круг закрыт. */
+const tellIn = async (
+  probe: AgentProbe,
+  askedIds: typeof ASKED,
+  words: string,
+) => {
   for (const [by, askedId, part, personId] of [
-    ['dev', ASKED.mentor, 'student', ANDREY],
-    ['andrey', ASKED.student, 'mentor', MENTOR],
+    ['dev', askedIds.mentor, 'student', ANDREY],
+    ['andrey', askedIds.student, 'mentor', MENTOR],
   ] as const) {
     await probe.run(
       QuestionnairesModuleDef,
       SaveAnswerUcDef.command({
         ...{ askedId, part, personId, question: 'text' },
-        said: { words: `Отзыв: ${part}` },
+        said: { words: `${words}: ${part}` },
       }),
       by,
     );
@@ -141,6 +145,13 @@ const holdRound = async (probe: AgentProbe) => {
       by,
     );
   }
+};
+
+/** Закрытый круг об Андрее: в файлах мира кругов нет, они в polis. */
+const holdRound = async (probe: AgentProbe) => {
+  const round = roundOf(testUuid('agent-reads:round'), ASKED);
+  await probe.run(QuestionnairesModuleDef, OpenRoundUcDef.command(round));
+  await tellIn(probe, ASKED, 'Отзыв');
 };
 
 const read = (tool: string, input: object = {}): AgentRead => ({ tool, input });
@@ -380,6 +391,36 @@ describe('E2E: чтения агента — что уходит модели', 
     );
     await expectDenied('dev');
     await expectRead('school-organizer');
+  });
+
+  test('персонального среди отзывов нет: ни анкеты курса, ни круга в полисе потока', async () => {
+    const mine = {
+      mentor: testUuid('agent-reads:personal-mentor'),
+      student: testUuid('agent-reads:personal-student'),
+    };
+    const round = roundOf(testUuid('agent-reads:personal'), mine);
+    await probe.run(
+      QuestionnairesModuleDef,
+      OpenRoundUcDef.command({ ...round, personal: true }),
+    );
+    await tellIn(probe, mine, PERSONAL);
+    const before = probe.bodies.length;
+    const got = await probe.ask('dev', [
+      read('peer-review__listPersonReviews', { userId: CANDIDATE }),
+      read('peer-review__listPersonReviews', { userId: MENTOR }),
+      read('peer-review__listStreamReviews', { streamId: LIVE }),
+    ]);
+
+    // Анкету отсеивают уже полис и роль: в число она тоже не входит
+    expect(answer(got[0] as AgentSeen)).toMatchObject({
+      reviews: [],
+      total: 0,
+    });
+    expect(answer(got[1] as AgentSeen).reviews).toHaveLength(1);
+    expect(answer(got[2] as AgentSeen).reviews).toHaveLength(2);
+    const outside = probe.bodies.slice(before).join('\n');
+    expect(outside).toContain('Отзыв: mentor');
+    for (const words of [PERSONAL, GOAL]) expect(outside).not.toContain(words);
   });
 
   test('итоги курса — числа законченных потоков', () => {

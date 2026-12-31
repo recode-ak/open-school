@@ -33,7 +33,7 @@ export class SchoolReviewsDqs {
     };
   }
 
-  /** Снятый мимо школы отзыв для неё не существует — на странице его нет. */
+  /** Не отзыв или снят мимо школы — на странице его нет. */
   private review(answer: Page['items'][number]): SchoolReview[] {
     const review = ReviewSaid.of(answer);
     if (!review) return [];

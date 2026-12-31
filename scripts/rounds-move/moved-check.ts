@@ -15,6 +15,8 @@ type Numbers = RoundsMoved['numbers'];
 type Checked = {
   readonly problems: readonly Refusal[];
   readonly numbers: Numbers;
+  /** Кругов с меткой: столько же, сколько анкет. */
+  readonly personal: number;
 };
 
 /**
@@ -29,6 +31,7 @@ export class MovedCheck {
   async run({ rounds }: MovedFile): Promise<Checked> {
     const problems: Refusal[] = [];
     const numbers = { rounds: 0, reviews: 0, questionnaires: 0, answers: 0 };
+    let personal = 0;
     for (const round of rounds) {
       const { roundId: id } = round;
       const seen = await this.polis.round(id);
@@ -45,13 +48,15 @@ export class MovedCheck {
       ];
       if (why.length > 0) problems.push({ id, why: why.join(', ') });
       numbers.rounds++;
+      if (seen.personal) personal++;
       if (seen.refs?.streamId) numbers.reviews += view.said;
       else {
         numbers.questionnaires++;
         numbers.answers += view.said;
       }
     }
-    return { problems: [...problems, ...(await this.extra(rounds))], numbers };
+    problems.push(...(await this.extra(rounds)));
+    return { problems, numbers, personal };
   }
 
   /** Ответы тех, кто не закончил: и не начатые — в них не должно быть слов. */

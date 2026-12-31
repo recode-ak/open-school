@@ -517,6 +517,7 @@
       "refs": {
         "courseId": "29adc3be-873e-47ec-aa30-61f5e6e25d4e"
       },
+      "personal": true,
       "sheets": [
         {
           "code": "course",
@@ -944,6 +945,7 @@
       "refs": {
         "courseId": "29adc3be-873e-47ec-aa30-61f5e6e25d4e"
       },
+      "personal": true,
       "sheets": [
         {
           "code": "course",
@@ -1360,6 +1362,7 @@
       "refs": {
         "courseId": "dddddddd-dddd-4ddd-8ddd-dddddddddddd"
       },
+      "personal": true,
       "sheets": [
         {
           "code": "course",
@@ -1473,6 +1476,7 @@
       "refs": {
         "courseId": "29adc3be-873e-47ec-aa30-61f5e6e25d4e"
       },
+      "personal": true,
       "sheets": [
         {
           "code": "course",
@@ -1836,6 +1840,7 @@
       "refs": {
         "courseId": "29adc3be-873e-47ec-aa30-61f5e6e25d4e"
       },
+      "personal": true,
       "sheets": [
         {
           "code": "course",
@@ -2174,6 +2179,7 @@
       "refs": {
         "courseId": "29adc3be-873e-47ec-aa30-61f5e6e25d4e"
       },
+      "personal": true,
       "sheets": [
         {
           "code": "course",

@@ -13,9 +13,10 @@ export type RoundSpec = {
   readonly said?: Readonly<Record<string, string>>;
   readonly finished?: boolean;
   readonly closed?: 'all' | 'expired' | 'app';
-  /** Круг не про отзывы: чужое приложение или другой повод. */
+  /** Круг не про отзывы: чужое приложение, другой повод или персональный. */
   readonly foreign?: {
     readonly app?: string;
     readonly occasion?: { readonly kind: string };
+    readonly personal?: true;
   };
 };

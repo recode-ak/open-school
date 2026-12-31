@@ -16,6 +16,14 @@ describe('OwnRounds — круги, о которых говорит и забо
     expect(new OwnRounds(undefined).has(round(kind))).toBe(isOwn);
   });
 
+  it('персональный — не отзывы, какой бы ни был повод: слова в нём не для всех', () => {
+    const personal = { ...round('study-ended'), personal: true } as const;
+
+    expect(OwnRounds.isReview(round('study-ended'))).toBeTrue();
+    expect(OwnRounds.isReview(personal)).toBeFalse();
+    expect(new OwnRounds(undefined).has(personal)).toBeFalse();
+  });
+
   it('открыт раньше мига переноса — перенесённый: о нём не говорят; в самый миг — свой', () => {
     const rounds = new OwnRounds(MOVED);
 

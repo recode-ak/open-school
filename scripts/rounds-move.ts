@@ -219,11 +219,13 @@ export class RoundsMoveRun {
       );
     }
     const rounds = new PolisRounds(polis(polisUrl));
-    const { problems, numbers } = await new MovedCheck(rounds).run(made.file);
+    const check = await new MovedCheck(rounds).run(made.file);
+    const { problems, numbers } = check;
     io.log(`В polis перенесённых кругов: ${numbers.rounds}`);
     io.log(
       `Отзывов: ${numbers.reviews}, анкет: ${numbers.questionnaires}, ответов в анкетах: ${numbers.answers}`,
     );
+    io.log(`Персональных: ${check.personal}`);
     io.log(await this.waiting(made.file));
     if (problems.length > 0) {
       const what = `polis не совпал с файлом (${problems.length}):`;

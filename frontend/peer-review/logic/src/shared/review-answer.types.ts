@@ -20,7 +20,7 @@ export type WholeRound = OutputOf<typeof GetRoundUcDef>;
 /** Круг из списка или из своего ответа — общее у обоих. */
 export type AnyRound = Pick<
   OutputOf<typeof ListRoundsUcDef>['items'][number],
-  'app' | 'occasion' | 'refs' | 'expiresAt' | 'closed'
+  'app' | 'occasion' | 'personal' | 'refs' | 'expiresAt' | 'closed'
 >;
 
 /** Окно по отношению к человеку. */

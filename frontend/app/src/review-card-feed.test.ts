@@ -169,6 +169,37 @@ describe('отзыв, снятый мимо школы', () => {
   });
 });
 
+describe('персональный ответ — не отзыв', () => {
+  test('не показан и не посчитан, где бы ни стоял; номера не разъехались', async () => {
+    for (const personal of [0, 1, 2]) {
+      const polis = new ReviewWorldPolis();
+      for (let n = 0; n < 3; n++) {
+        const subjectId = testUuid(`студент ${n}`);
+        polis.with({
+          ...{ streamId: STREAM, mentorId: MENTOR, subjectId },
+          closedAt: START + n * DAY,
+          said: { [subjectId]: { [MENTOR]: `о менторе ${n}` } },
+          ...(n === personal && { personal: true }),
+        });
+      }
+      const feed = new ReviewCardFeed(polis.read, aboutMentor);
+      const left = [2, 1, 0].filter((n) => n !== personal);
+      const shown = [await feed.at(0), await feed.at(1), await feed.at(2)];
+
+      expect(await feed.count()).toEqual({ reviews: 2 });
+      // «Дальше» с последнего остаётся на нём
+      expect(shown.map(wordsOf)).toEqual(
+        [...left, left[1]].map((n) => `о менторе ${n}`),
+      );
+      expect(shown).toMatchObject([
+        { value: { index: 0, total: 2 } },
+        { value: { index: 1, total: 2 } },
+        { value: { index: 1, total: 2 } },
+      ]);
+    }
+  });
+});
+
 describe('число отзывов', () => {
   test('только о той роли и в тех потоках, о которых спросили', async () => {
     // Ментор этого потока учился в другом: там о нём писали как о студенте.

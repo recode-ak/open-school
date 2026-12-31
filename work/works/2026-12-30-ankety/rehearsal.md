@@ -23,7 +23,7 @@ cd ~/dev/worktrees/polis/ankety && git bundle create /tmp/polis.bundle HEAD anke
 R=~/rehearsal-ankety; cd $R
 git clone -q -b ankety school.bundle school && git -C school rev-parse HEAD
 git clone -q polis.bundle polis-src
-grep -o 'polis.git#dd0a1ea5916c363646d8b7413b5a888cbf5d6648' school/bun.lock   # одна строка: тег v0.29.0
+grep -o 'polis.git#37c88fcc89423b1717284c4e4b5699e31e07c2b4' school/bun.lock   # одна строка: тег v0.30.0
 export BUN_INSTALL_CACHE_DIR=$R/bun-cache
 ( cd school && bun install --frozen-lockfile < /dev/null; echo "код $?" )
 git -C school worktree add --detach $R/school-0.43.1 v0.43.1
@@ -78,7 +78,9 @@ move mark $F --polis $P                      # без вопроса: «уже �
 
 Повтор `mark` — то же, что в день 2 перед каждым `deploy.sh`. **«Ждущих желаний с кончившейся анкетой»** — печатают `export` и `check`; числа прислать отдельно: законченные первый же запуск закрепит и напишет ментору.
 
-**Успех:** «Расхождений: 0», числа — как у `export` и `from-school.ts`; отметка стоит.
+**Анкеты персональные** (D-OS-32): у каждой в файле `personal: true`, у отзыва — нет. `export` печатает «Персональных: N» по файлу, `check` — по polis; N равно числу анкет, на живых данных ждём 93. Метка потерялась или стоит у отзыва — расхождение «персональность».
+
+**Успех:** «Расхождений: 0», «Персональных» — столько же, сколько анкет, числа — как у `export` и `from-school.ts`; отметка стоит.
 
 **Стоп:** расхождения названы номерами кругов — отметки нет, дальше не идти, отдать мне вывод.
 

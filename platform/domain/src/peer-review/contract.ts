@@ -77,12 +77,13 @@ export {
 export { GetWindowMissUcDef } from './review-campaign/uc/get-window-miss.uc';
 /** Кто: уведомление о закрытом окне (UI). Зачем: кому оно — не написавшим. */
 export { ListWindowMissersUcDef } from './review-campaign/uc/list-window-missers.uc';
+/** Кто: экраны отзывов (UI). Зачем: круг отзывов ли это — одним правилом с операциями. */
+export { OwnRounds } from './round/own-rounds';
 /** Кто: `scripts/rounds-move.ts`. Зачем: перенесённое окно — тем же кругом, что и новое. */
 export { ReviewRound } from './round/review-round';
 /**
- * Кто: экраны окна, «Мои отзывы» и вклады «На мне» (UI), тесты сборки. Зачем:
- * отличить круг отзывов от чужих по поводу, назвать вопрос в `saveAnswer`,
- * сделать вклад на каждый вид задачи.
+ * Кто: экраны окна и вклады «На мне» (UI), тесты сборки. Зачем: назвать повод и
+ * вопрос в `saveAnswer`, сделать вклад на каждый вид задачи.
  */
 export {
   REVIEW_QUESTION_CODE,

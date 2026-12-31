@@ -63,9 +63,10 @@ test('сначала — о менторе; дальше — следующий,
   expect(answerOf({ role: 'mentor' })?.first?.personId).toBe(SUBJECT);
 });
 
-test.each([
+test.each<[string, RoundSpec['foreign']]>([
   ['чужого приложения', { app: 'another' }],
   ['анкета курса', { occasion: { kind: 'course-wish' } }],
+  ['персональный', { personal: true }],
 ])('%s — не окно отзывов', (_, foreign) => {
-  expect(answerOf({ foreign })).toBeUndefined();
+  expect(answerOf({ ...(foreign && { foreign }) })).toBeUndefined();
 });

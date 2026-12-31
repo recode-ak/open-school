@@ -1,19 +1,15 @@
 import {
   type CampaignAuthorRole,
-  REVIEW_ROUND_OCCASIONS,
+  OwnRounds,
   ReviewRoundRefs,
 } from '@o-scl/domain/peer-review/contract';
 import { SCHOOL_APP } from '@o-scl/domain/projects/contract';
 import * as v from 'valibot';
 import type { AnyRound, RoundCard } from './review-answer.types';
 
-const KINDS: readonly string[] = Object.values(REVIEW_ROUND_OCCASIONS).map(
-  ({ kind }) => kind,
-);
-
 /**
- * Круг polis как окно отзывов: о чьей учёбе и до какого часа. Анкета курса и
- * круг чужого приложения — не окно.
+ * Круг polis как окно отзывов: о чьей учёбе и до какого часа. Анкета курса,
+ * персональный круг и круг чужого приложения — не окно.
  *
  * @see ./review-answer.test.ts
  */
@@ -25,7 +21,7 @@ export class ReviewRoundFacts {
   ) {}
 
   static of(round: AnyRound): ReviewRoundFacts | undefined {
-    if (round.app !== SCHOOL_APP || !KINDS.includes(round.occasion.kind)) {
+    if (round.app !== SCHOOL_APP || !OwnRounds.isReview(round)) {
       return undefined;
     }
     const closesAt = round.closed?.at ?? round.expiresAt;

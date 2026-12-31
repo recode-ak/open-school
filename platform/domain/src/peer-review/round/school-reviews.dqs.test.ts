@@ -91,6 +91,14 @@ describe('SchoolReviewsDqs', () => {
     expect(total).toBe(3);
   });
 
+  it('персональный ответ — не отзыв: на странице его нет, и сбоя нет', () => {
+    const personal = answer({ personal: true, refs: {}, as: undefined });
+
+    expect(page(personal, answer()).reviews).toMatchObject([
+      { text: 'Молодец' },
+    ]);
+  });
+
   it('круг собран не школой — сбой, а не пустой ответ', () => {
     expect(() => page(answer({ refs: {} }))).toThrow();
     expect(() => page(answer({ as: undefined }))).toThrow();

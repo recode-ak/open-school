@@ -39,13 +39,13 @@ const PACE: CourseQuestion = {
 };
 
 describe('CourseRound', () => {
-  it('круг: спрошен один желающий, повод — курс, срока нет', () => {
+  it('круг: спрошен один желающий, повод — курс, срока нет, ответы персональные', () => {
     const { sheets, ...rest } = inputOf([TEXT]);
 
     expect(rest).toEqual({
       ...{ roundId: ROUND, polisId: POLIS },
       occasion: { kind: 'course-wish', key: COURSE, label: 'Анкета курса' },
-      refs: { courseId: COURSE },
+      ...{ refs: { courseId: COURSE }, personal: true },
       asked: [
         {
           ...{ askedId: ASKED, personId: PERSON, sheet: 'course' },

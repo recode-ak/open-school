@@ -17,6 +17,7 @@ const recordOf = (
     ? [{ ...{ part: 'student', question: 'text', text: 'Отзыв' }, ...said }]
     : [],
   finishedAt: DONE,
+  occasion: { kind: 'study-ended', key: PERSON, label: 'Учёба закончена' },
 });
 
 describe('ReviewSaid.of — запись listPersonAnswers', () => {
@@ -45,6 +46,12 @@ describe('ReviewSaid.of — запись listPersonAnswers', () => {
 
     expect(ReviewSaid.of(recordOf({ previous }))).toBeUndefined();
     expect(ReviewSaid.of(recordOf())).toBeUndefined();
+  });
+
+  it('персональный ответ — не отзыв, хоть слова и есть', () => {
+    const told = recordOf({ words: 'Моё личное' });
+
+    expect(ReviewSaid.of({ ...told, personal: true })).toBeUndefined();
   });
 });
 

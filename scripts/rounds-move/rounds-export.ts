@@ -73,6 +73,7 @@ export class RoundsExport {
       `Отзывов: ${reviews.length}`,
       `Анкет: ${questionnaires.length} — законченных: ${status('completed')}, прерванных: ${status('abandoned')}, идущих: ${status('in_progress')}`,
       `Ответов в анкетах: ${old.length}, в файле — ${moved.length}`,
+      `Персональных: ${rounds.filter(({ personal }) => personal).length}`,
       `Окон, чей id сменился: ${renamed}`,
       `Снято ответов на скрытые вопросы: ${trimmed.length}`,
       ...trimmed.map((it) => `  ${it}`),

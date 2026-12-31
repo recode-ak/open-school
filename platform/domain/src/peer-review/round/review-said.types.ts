@@ -7,7 +7,7 @@ import type { OutputOf, Timestamp } from 'dmg-core';
 /** Сказанное одним человеком о другом — запись `listPersonAnswers`. */
 export type SaidRecord = Pick<
   OutputOf<typeof ListPersonAnswersUcDef>['items'][number],
-  'said' | 'finishedAt'
+  'said' | 'finishedAt' | 'occasion' | 'personal'
 >;
 
 /** Ответ одного спрошенного в закрытом круге — строка `getRound`. */

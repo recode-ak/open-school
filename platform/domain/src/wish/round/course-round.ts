@@ -13,9 +13,10 @@ type Question = Input['sheets'][number]['parts'][number]['questions'][number];
 
 /**
  * Круг анкеты желающего на курс — вход `openRound`: спрошен он один, о себе, без
- * срока. Порядок, коды и ветки вопросов — из пула; ответить надо на все, что
- * на пути. Задача лежит в полисе школы, и текст видят все: в нём нет ни имени,
- * ни курса.
+ * срока. Ответы персональные: кому их показать, решает школа, а не polis
+ * (D-OS-32), и пометить круг можно, только открывая его. Порядок, коды и ветки
+ * вопросов — из пула; ответить надо на все, что на пути. Задача лежит в полисе
+ * школы, и текст видят все: в нём нет ни имени, ни курса.
  *
  * @see ./course-round.test.ts
  */
@@ -27,7 +28,7 @@ export class CourseRound {
     return {
       ...{ roundId, polisId },
       occasion: { ...COURSE_ROUND_OCCASION, key: courseId },
-      refs: { courseId },
+      ...{ refs: { courseId }, personal: true },
       sheets: [
         {
           code: COURSE_ROUND_SHEET,

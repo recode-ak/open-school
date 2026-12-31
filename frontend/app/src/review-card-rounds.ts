@@ -1,4 +1,5 @@
 import {
+  OwnRounds,
   ReviewRoundRefs,
   type ReviewRoundRole,
 } from '@o-scl/domain/peer-review/contract';
@@ -22,9 +23,9 @@ const PAGE = 50;
 
 /**
  * Круги отзывов школы для экранов, где самих отзывов нет: есть ли что читать у
- * потока и открыт ли круг, где человек пишет. Анкеты курса — тоже круги школы,
- * от отзывов их отличают `refs`. Чтение отказало — признак `reviewsSilent`:
- * экран открыт и говорит, что отзывы не получены.
+ * потока и открыт ли круг, где человек пишет. Анкеты курса — тоже круги школы:
+ * круг отзывов узнаёт `OwnRounds.isReview`. Чтение отказало — признак
+ * `reviewsSilent`: экран открыт и говорит, что отзывы не получены.
  *
  * @see ./review-card-rounds.test.ts
  */
@@ -60,7 +61,10 @@ export class ReviewCardRounds {
         offset,
       );
       if (!page.ok) return { hasReviews: false, reviewsSilent: true };
-      if (page.value.items.some(fits)) return { hasReviews: true };
+      const isFound = page.value.items.some(
+        (round) => OwnRounds.isReview(round) && fits(round),
+      );
+      if (isFound) return { hasReviews: true };
       offset = page.value.next;
     }
     return { hasReviews: false };

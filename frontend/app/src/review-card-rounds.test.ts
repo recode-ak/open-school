@@ -67,6 +67,17 @@ describe('отзывы потока', () => {
     expect(polis.calls).toHaveLength(2);
   });
 
+  test('персональный круг не в счёт', async () => {
+    const polis = new ReviewWorldPolis().with({
+      ...{ ...study, closedAt: CLOSED, personal: true },
+      said: { [MENTOR]: { [STUDENT]: 'Личное.' } },
+    });
+
+    expect(await new ReviewCardRounds(polis.read).toldIn(POLIS)).toEqual({
+      hasReviews: false,
+    });
+  });
+
   test('чужое приложение и чужой поток не в счёт', async () => {
     const said = { [MENTOR]: { [STUDENT]: 'Молодец.' } };
     const polis = new ReviewWorldPolis()

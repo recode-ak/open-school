@@ -44,6 +44,8 @@ export type ReviewedStudy = {
   readonly said?: Readonly<Record<string, Readonly<Record<string, string>>>>;
   /** Кто чьи отзывы снял после закрытия, через минуту: автор → адресаты. */
   readonly takenBack?: Readonly<Record<string, readonly string[]>>;
+  /** Ответы персональные: круг с такой меткой — не отзывы. */
+  readonly personal?: true;
   /** Чей круг; нет — школы. */
   readonly app?: string;
 };
@@ -168,7 +170,7 @@ export class ReviewWorldPolis {
   }
 
   private static answersOf({ study, input }: Held): Answer[] {
-    const { closedAt, said = {}, takenBack = {} } = study;
+    const { closedAt, said = {}, takenBack = {}, personal } = study;
     if (closedAt === undefined) return [];
     const pairs = input.asked.flatMap((asked) =>
       Object.entries(asked.people ?? {}).flatMap(([part, people]) =>
@@ -186,6 +188,7 @@ export class ReviewWorldPolis {
       return [
         {
           ...{ roundId, polisId, occasion, refs, closedAt },
+          ...(personal && { personal }),
           ...{ askedId: asked.askedId, author: { personId: asked.personId } },
           ...{ personId: person.personId, as: person.as },
           said: [
@@ -210,7 +213,7 @@ export class ReviewWorldPolis {
 
   private static rowOf(held: Held, askedPersonId: string | undefined): Round {
     const { study, input, openedAt } = held;
-    const { said = {}, closedAt } = study;
+    const { said = {}, closedAt, personal } = study;
     const { roundId, polisId, occasion, refs = {} } = input;
     const answers = ReviewWorldPolis.answersOf(held);
     const aboutIds = new Set(
@@ -223,6 +226,7 @@ export class ReviewWorldPolis {
     return {
       ...{ roundId, polisId, occasion, refs, openedAt },
       app: study.app ?? SCHOOL_APP,
+      ...(personal && { personal }),
       asked: input.asked.length,
       answered: Object.keys(said).length,
       ...(closedAt === undefined

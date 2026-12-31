@@ -20,13 +20,20 @@ type AnswerView = {
 
 type Head = Pick<
   MovedRound,
-  'polisId' | 'occasion' | 'refs' | 'openedAt' | 'expiresAt' | 'sheets'
+  | 'polisId'
+  | 'occasion'
+  | 'refs'
+  | 'personal'
+  | 'openedAt'
+  | 'expiresAt'
+  | 'sheets'
 > & { readonly closed?: SeenRound['closed']; readonly count: number };
 
 const HEAD = {
   polisId: 'полис',
   occasion: 'повод',
   refs: 'refs',
+  personal: 'персональность',
   openedAt: 'день открытия',
   expiresAt: 'срок',
   sheets: 'листы',

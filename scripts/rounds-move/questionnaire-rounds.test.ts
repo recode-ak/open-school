@@ -27,6 +27,18 @@ const only = (over: Partial<OldQuestionnaire>) => {
 const BEGUN = answers(day(3), { experience_level: 'novice' });
 
 describe('QuestionnaireRounds', () => {
+  it('персональная любая: законченная, идущая, прерванная, стёртая без ответов', () => {
+    const over = { status: 'abandoned', abandonReason: 'timeout' } as const;
+    const all = [
+      only({}),
+      only({ status: 'in_progress', answers: BEGUN }),
+      only({ ...over, answers: BEGUN }),
+      only({ ...over, answers: [] }),
+    ];
+
+    expect(all.map((round) => round?.personal)).toEqual(all.map(() => true));
+  });
+
   it('законченная: закрыта всеми в день «Готово», строка — id анкеты', () => {
     const round = only({ completedAt: day(4) } as Partial<OldQuestionnaire>);
 
