@@ -111,7 +111,7 @@ class RoundText {
       const who = RoundText.recipient(round, one);
       if (hasMyReview) text.line().text(who);
       else if (takenBackAt !== undefined) {
-        const day = LocalZone.longDay(zone.dayOf(takenBackAt));
+        const day = zone.formatDate(takenBackAt);
         text.line().text(`🚫 ${who}, снят ${day}`);
       }
     }

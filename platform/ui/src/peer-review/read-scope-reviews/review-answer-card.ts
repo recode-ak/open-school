@@ -88,7 +88,9 @@ const address = v.pipe(
  */
 export const ReviewAnswerCard = v.object({
   occasion,
-  writtenAt: moment('День, когда отзыв написан впервые'),
+  writtenAt: moment(
+    'День, когда отзыв написан впервые, а не день «Готово»; правка и снятие его не меняют',
+  ),
   revisedAt: v.optional(
     moment('День нынешнего текста, если его исправили; нет — первый'),
   ),

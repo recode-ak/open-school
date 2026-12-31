@@ -61,6 +61,14 @@ describe('SchoolReviewsDqs', () => {
 
   const place = { part: 'student', question: 'text', text: 'Отзыв' };
 
+  it('написан до «Готово» — день слов, а не день «Готово»', () => {
+    const said = [{ ...place, words: 'Молодец', at: 1 }];
+
+    const [review] = page(answer({ said, finishedAt: 3 })).reviews;
+
+    expect(review).toMatchObject({ text: 'Молодец', writtenAt: 1 });
+  });
+
   it('исправлен — новые слова и их день', () => {
     const previous = [{ words: 'Старый', until: 9 }];
     const said = [{ ...place, words: 'Новый', at: 9, previous }];

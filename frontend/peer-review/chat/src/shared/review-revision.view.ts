@@ -42,8 +42,7 @@ export const ReviewRevisionView = ScreenPresenter.of(ReviewRevisionScreenDef, {
         .paragraph()
         .text('Чтобы исправить, отправь новый текст: прежний останется виден.');
     } else if (takenBackAt !== undefined) {
-      const zone = LocalZone.of(context.timeZone);
-      const day = LocalZone.longDay(zone.dayOf(takenBackAt));
+      const day = LocalZone.of(context.timeZone).formatDate(takenBackAt);
       text
         .text(`🚫 Твой отзыв — ${name} — снят ${day}.`)
         .paragraph()

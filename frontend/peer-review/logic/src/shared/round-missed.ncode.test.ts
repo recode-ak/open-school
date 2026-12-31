@@ -43,6 +43,17 @@ test.each([
   );
 });
 
+test('сохранял, но слов не осталось — отзыв не написан, а не «остался неотправленным»', async () => {
+  const world = new RoundsWorld();
+  const mine = world.mine(world.add({ closed: 'expired' }));
+  const answer = { ...mine.answer, state: 'started' as const };
+  const reads = new ReadStub()
+    .answer(GetMyAnswerUcDef, ok({ ...mine, answer }))
+    .answer(GetStreamUcDef, ok(streamOf(STREAM_1, STREAM_TITLE)));
+
+  expect(await load(reads)).toMatchObject({ value: { written: false } });
+});
+
 test('polis молчит — не говорим, что отзыв не написан', async () => {
   const reads = new ReadStub()
     .answer(GetMyAnswerUcDef, silence())

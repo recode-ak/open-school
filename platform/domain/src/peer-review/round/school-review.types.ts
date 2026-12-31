@@ -38,7 +38,7 @@ export const SchoolReviewVo = v.object({
     v.description('Отзыв целиком; нет — автор его снял, день — в takenBackAt'),
   ),
   writtenAt: F.timestamp(
-    'когда автор написал этот текст; у снятого — последний прежний',
+    'когда автор написал этот текст, а не когда нажал «Готово»; у снятого — день последнего прежнего',
   ),
   takenBackAt: v.pipe(
     v.optional(F.timestamp('когда автор снял отзыв')),

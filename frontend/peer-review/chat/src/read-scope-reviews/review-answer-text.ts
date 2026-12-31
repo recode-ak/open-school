@@ -1,4 +1,4 @@
-import { LocalZone } from '@o-scl/kernel';
+import type { LocalZone } from '@o-scl/kernel';
 import type { ReviewAnswerCard, ReviewPersonStatus } from '@o-scl/ui';
 import {
   type TextBuilder,
@@ -70,12 +70,15 @@ export class ReviewAnswerText {
 
   private words({ text, takenBackAt }: ReviewAnswerCard): string {
     if (text !== undefined) return `💬 «${text}»`;
-    const when = takenBackAt === undefined ? '' : ` ${this.day(takenBackAt)}`;
+    const when =
+      takenBackAt === undefined ? '' : ` ${this.zone.formatDate(takenBackAt)}`;
     return `🚫 Отзыв снят${when}.`;
   }
 
   private revised({ revisedAt }: ReviewAnswerCard): string {
-    return revisedAt === undefined ? '' : `, изменён ${this.day(revisedAt)}`;
+    return revisedAt === undefined
+      ? ''
+      : `, изменён ${this.zone.formatDate(revisedAt)}`;
   }
 
   /** Своё слово — в то место, что осталось от отзыва. */
@@ -86,10 +89,10 @@ export class ReviewAnswerText {
   ): boolean {
     text.paragraph();
     if (words === undefined) {
-      text.text(`✍️ ${name}: своё слово снято ${this.day(at)}.`);
+      text.text(`✍️ ${name}: своё слово снято ${this.zone.formatDate(at)}.`);
       return false;
     }
-    const day = `${isRevised ? 'изменено ' : ''}${this.day(at)}`;
+    const day = `${isRevised ? 'изменено ' : ''}${this.zone.formatDate(at)}`;
     text.text(`✍️ ${name}, ${day}: «`);
     const { max, unit } = this.limit;
     const length = new TextLength(unit);
@@ -97,11 +100,6 @@ export class ReviewAnswerText {
     const shown = new TextTrimmer({ max: rest, unit }).trimString(words);
     text.text(`${shown}»`);
     return shown !== words;
-  }
-
-  /** «5 января»: без года — отметка рядом с датой отзыва. */
-  private day(at: number): string {
-    return LocalZone.longDay(this.zone.dayOf(at));
   }
 
   private occasion(text: TextBuilder, occasion: Occasion): void {
