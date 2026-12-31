@@ -13,7 +13,7 @@ export const RemindLastDayJobDef = JobDef.define({
   name: 'remindLastDay',
   label: 'Напомнить в последний день круга отзывов',
   description:
-    'Раз в час с 9:00 до 21:00 по школе ищет в polis круги отзывов, до конца которых не больше суток, и говорит каждому, кто не нажал «Готово»: ещё не писал или не отправил. Один раз на круг; ночью не делает ничего.',
+    'Раз в час с 9:00 до 21:00 по школе ищет в polis круги отзывов, до конца которых не больше суток, и говорит каждому, кто не написал и не пропустил. Один раз на круг; ночью не делает ничего.',
   schedule: { kind: 'interval', intervalMs: HOUR_MS, runAtStart: true },
   scans: [RoundMarkArDef],
   calls: [ListRoundProgressUcDef],

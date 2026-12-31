@@ -8,7 +8,7 @@ export type RoundTold = Omit<
   'roundId'
 >;
 
-/** Кто не успел с «Готово»; id круга, как и выше, знает отметка. */
+/** Чьего отзыва нет; id круга, как и выше, знает отметка. */
 export type RoundMissed = Omit<
   EventOf<typeof RoundMarkEvents.missed>['payload'],
   'roundId'
@@ -28,12 +28,3 @@ export type RoundReminder = Omit<
 
 /** Что случилось после закрытия: исправили отзыв или дописали рядом своё. */
 export type RoundSequel = NonNullable<RoundMarkState['waiting']>[number];
-
-/** Что сняли: отзыв — того автора о том адресате, своё слово — того человека. */
-export type RoundTakenBack =
-  | {
-      readonly kind: 'revised';
-      readonly recipientId: string;
-      readonly authorId: string;
-    }
-  | { readonly kind: 'own_word'; readonly personId: string };

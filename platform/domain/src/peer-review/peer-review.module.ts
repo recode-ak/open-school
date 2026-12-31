@@ -28,8 +28,8 @@ import { TellNightRoundsJobDef } from './round-mark/job/tell-night-rounds.job';
 import { RoundMarkArDef } from './round-mark/round-mark.ar';
 import { ListPersonReviewsUcDef } from './round-mark/uc/list-person-reviews.uc';
 import { ListStreamReviewsUcDef } from './round-mark/uc/list-stream-reviews.uc';
-import { ReviseReviewUcDef } from './round-mark/uc/revise-review.uc';
 import { SayOwnReviewWordUcDef } from './round-mark/uc/say-own-review-word.uc';
+import { WriteReviewUcDef } from './round-mark/uc/write-review.uc';
 
 /**
  * Модуль отзывов: студент закончил учёбу или ушёл — в polis открывается круг, где
@@ -69,7 +69,7 @@ export const PeerReviewModuleDef = ModuleDef.define({
     ListScopeFactsUcDef,
     ListPersonReviewsUcDef,
     ListStreamReviewsUcDef,
-    ReviseReviewUcDef,
+    WriteReviewUcDef,
     SayOwnReviewWordUcDef,
   ],
   reactions: [OpenReviewRoundErDef, CloseLeftRoundErDef, TellRoundErDef],

@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
 import { PeerReviewModuleDef } from '@o-scl/domain/peer-review';
 import {
-  EraseOwnWordUcDef,
   GetRoundUcDef,
   RoundErrors,
   SayOwnWordUcDef,
@@ -21,16 +20,10 @@ import {
   STREAM,
   SUBJECT,
 } from '../round-mark.fixture';
-import {
-  as,
-  MATE,
-  SequelWorld,
-  sentRound,
-  touched,
-} from '../round-sequel.fixture';
+import { as, MATE, SequelWorld, touched } from '../round-sequel.fixture';
 import { SayOwnReviewWordUc } from './say-own-review-word.uc';
 
-// «Дописать своё»: слово ставит polis, школа сообщает тем, кто о человеке сказал.
+// «Ответить»: слово ставит polis, школа сообщает тем, кто о человеке сказал.
 
 const TEXT = 'Я болел две недели';
 let world: SequelWorld;
@@ -47,9 +40,9 @@ const answers = (changed: boolean) =>
       changed,
     }),
   );
-const say = (text: string | null = TEXT) =>
+const say = () =>
   new SayOwnReviewWordUc(world.deps(), PeerReviewModuleDef).handle(
-    { roundId: ROUND, text },
+    { roundId: ROUND, text: TEXT },
     as(SUBJECT),
     TEST_TRACE,
   );
@@ -160,61 +153,6 @@ describe('SayOwnReviewWordUc', () => {
       toAuthor(MENTOR),
       toAuthor(MATE),
     ]);
-  });
-
-  describe('«Снять»', () => {
-    const withWord = () =>
-      world.polis
-        .answer(EraseOwnWordUcDef, () => ok(touched()))
-        .answer(GetRoundUcDef, () =>
-          ok(
-            sentRound({
-              ownWords: [{ personId: SUBJECT, text: TEXT, at: 3 }],
-            }),
-          ),
-        );
-
-    it('снято: авторам не пишем, миг переноса не нужен', async () => {
-      world.told();
-      withWord();
-      world.roundsMovedAt = () => Promise.reject(new Error('отметки нет'));
-
-      expect(expectOk(await say(null))).toEqual({ changed: true });
-
-      expect(world.asked()).toEqual(['getRound', 'eraseOwnWord']);
-      expect(world.events()).toEqual([]);
-    });
-
-    it('ночью сказал и снял — утра не ждёт ничего', async () => {
-      world.told().ctx = testAppContext({ at: NIGHT });
-      expectOk(await say());
-      withWord();
-
-      expectOk(await say(null));
-
-      expect(await world.mark()).not.toHaveProperty('waiting');
-    });
-
-    it('уже снято — polis молча согласен, менять было нечего', async () => {
-      withWord();
-      world.polis.answer(GetRoundUcDef, () =>
-        ok(
-          sentRound({
-            ownWords: [{ personId: SUBJECT, at: 3, erasedAt: 4 }],
-          }),
-        ),
-      );
-
-      expect(expectOk(await say(null))).toEqual({ changed: false });
-    });
-
-    it('снимать нечего — отказ polis как есть', async () => {
-      world.polis.answer(EraseOwnWordUcDef, () =>
-        RoundErrors.NO_OWN_WORD.err(),
-      );
-
-      expectErr(await say(null), RoundErrors.NO_OWN_WORD.code);
-    });
   });
 
   it('о нём никто не сказал — отказ polis как есть', async () => {

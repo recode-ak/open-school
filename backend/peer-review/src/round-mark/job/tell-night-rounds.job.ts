@@ -57,7 +57,7 @@ export class TellNightRoundsJob extends JobFromDef<
       isDay() ? await roundMarks.findWaiting() : [],
       ({ uuid }, uow) =>
         turns.take(uow, async () => {
-          // Заново: пока шёл прогон, отзыв могли снять или исправить ещё раз
+          // Заново: пока шёл прогон, отзыв могли исправить ещё раз
           const mark = await roundMarks.findById(uuid);
           const res = mark?.flush(this.now());
           if (!mark || !res?.ok || res.value === 'unchanged') return ok();

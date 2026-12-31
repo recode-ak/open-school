@@ -33,20 +33,13 @@ export const SchoolReviewVo = v.object({
     v.optional(F.uuid('автора')),
     v.description('Автор; нет — такого человека больше нет'),
   ),
-  text: v.pipe(
-    v.optional(v.string()),
-    v.description('Отзыв целиком; нет — автор его снял, день — в takenBackAt'),
-  ),
+  text: v.pipe(v.string(), v.description('Отзыв целиком')),
   writtenAt: F.timestamp(
-    'когда автор написал этот текст, а не когда нажал «Готово»; у снятого — день последнего прежнего',
-  ),
-  takenBackAt: v.pipe(
-    v.optional(F.timestamp('когда автор снял отзыв')),
-    v.description('Когда автор снял отзыв; нет — отзыв стоит'),
+    'когда автор написал этот текст, а не когда закончил ответ в polis',
   ),
   asked: F.int('Скольких в этом круге спросили об адресате'),
   answered: F.int(
-    'Сколько из них написали о нём в срок; снявшие отзыв потом — тоже, а написавшие позже сюда не входят',
+    'Сколько из них написали о нём в срок; написавшие позже сюда не входят',
   ),
 });
 
@@ -61,7 +54,9 @@ export const ReviewsOffset = v.pipe(
 /** Страница отзывов. */
 export const SchoolReviewsVo = v.object({
   reviews: v.pipe(v.array(SchoolReviewVo), v.description('Новые сверху')),
-  total: F.int('Сколько отзывов всего, на всех страницах; снятые — тоже'),
+  total: F.int(
+    'Сколько отзывов всего, на всех страницах; изредка на единицу-другую больше, чем их на самом деле',
+  ),
   next: v.pipe(
     v.optional(F.int('С чего продолжить')),
     v.description('offset следующей страницы; нет — это последняя'),

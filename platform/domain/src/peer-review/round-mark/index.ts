@@ -13,6 +13,6 @@ export * from './round-mark.types';
 export * from './told-in-round.dqs';
 export * from './uc/list-person-reviews.uc';
 export * from './uc/list-stream-reviews.uc';
-export * from './uc/revise-review.uc';
 export * from './uc/say-own-review-word.uc';
+export * from './uc/write-review.uc';
 export * from './unfinished-in-round.dqs';

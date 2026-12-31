@@ -7,12 +7,7 @@ import {
 } from 'dmg-core';
 import { RoundMarkEvents } from './round-mark.events';
 import { RoundMarkState } from './round-mark.state';
-import type {
-  RoundNews,
-  RoundReminder,
-  RoundSequel,
-  RoundTakenBack,
-} from './round-mark.types';
+import type { RoundNews, RoundReminder, RoundSequel } from './round-mark.types';
 
 export const RoundMarkArDef = AggregateDef.define({
   name: 'round-mark',
@@ -53,7 +48,7 @@ export class RoundMarkAr extends Aggregate<typeof RoundMarkArDef> {
 
   /**
    * Сказать о закрытом круге: по событию на каждого, о ком написали, и на
-   * каждого, кто не успел с «Готово»; говорить некому — только отметка. Уже
+   * каждого, чьего отзыва нет; говорить некому — только отметка. Уже
    * сказали — `unchanged`.
    */
   tell(
@@ -113,31 +108,6 @@ export class RoundMarkAr extends Aggregate<typeof RoundMarkArDef> {
     return this.change(at, (draft) => {
       draft.waiting = [...waiting, ...fresh];
       return ok('waiting');
-    });
-  }
-
-  /**
-   * Отзыв или своё слово сняли раньше, чем о них сказали: сообщать больше не о чем.
-   * О самом снятии не пишем.
-   */
-  unfollow(
-    gone: RoundTakenBack,
-    at: Timestamp,
-  ): Result<'dropped' | 'unchanged', never> {
-    const { waiting = [] } = this.state;
-    // Своё слово у человека одно, а ждёт оно на каждого автора
-    const left = waiting.filter((each) =>
-      each.kind === 'revised'
-        ? gone.kind !== 'revised' ||
-          each.recipientId !== gone.recipientId ||
-          each.authorId !== gone.authorId
-        : gone.kind !== 'own_word' || each.personId !== gone.personId,
-    );
-    if (left.length === waiting.length) return ok('unchanged');
-    return this.change(at, (draft) => {
-      if (left.length > 0) draft.waiting = left;
-      else delete draft.waiting;
-      return ok('dropped');
     });
   }
 

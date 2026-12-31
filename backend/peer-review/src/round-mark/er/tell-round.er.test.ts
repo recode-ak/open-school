@@ -84,7 +84,7 @@ describe('TellRoundEr', () => {
     ]);
   });
 
-  it('вышел срок, а «Готово» не нажато — событие и тому, кто не успел', async () => {
+  it('вышел срок, а отзыва нет — событие и тому, кто не успел', async () => {
     const [mentor] = closedRound().answers ?? [];
     if (!mentor) throw new Error('В круге нет ответа ментора');
     const { finishedAt: _, ...unfinished } = mentor;

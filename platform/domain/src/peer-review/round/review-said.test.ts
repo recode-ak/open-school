@@ -3,8 +3,8 @@ import { testUuid } from 'dmg-core/testing';
 import { ReviewSaid } from './review-said';
 import type { RoundAnswer, SaidRecord } from './review-said.types';
 
-// Стоит ли отзыв. Отметки «снят» у polis нет, когда автор снял один отзыв из
-// нескольких: есть вопрос без слов и прежний текст.
+// Стоит ли отзыв. Школа отзывов не снимает, но в polis это может сделать другое
+// приложение: слов тогда нет, и для школы такого отзыва не существует.
 
 const PERSON = testUuid('адресат');
 const DONE = 100;
@@ -12,89 +12,39 @@ const DONE = 100;
 type Said = SaidRecord['said'][number];
 const recordOf = (
   said?: Pick<Said, 'words' | 'at' | 'previous'>,
-  erasedAt?: number,
 ): SaidRecord => ({
   said: said
     ? [{ ...{ part: 'student', question: 'text', text: 'Отзыв' }, ...said }]
     : [],
   finishedAt: DONE,
-  ...(erasedAt !== undefined && { erasedAt }),
 });
 
 describe('ReviewSaid.of — запись listPersonAnswers', () => {
-  it('стоит: слова и день — «Готово»', () => {
-    const review = ReviewSaid.of(recordOf({ words: 'Молодец' }));
-
-    expect(review.text).toBe('Молодец');
-    expect(review.writtenAt).toBe(DONE);
-    expect(review.takenBackAt).toBeUndefined();
-    expect(review.past).toEqual([]);
+  it('слова и день — «Готово»', () => {
+    expect(ReviewSaid.of(recordOf({ words: 'Молодец' }))).toMatchObject({
+      ...{ text: 'Молодец', writtenAt: DONE, firstWrittenAt: DONE },
+    });
   });
 
-  it('исправлен: день нового слова, снятым не считается', () => {
-    const review = ReviewSaid.of(
-      recordOf({
-        ...{ words: 'Новый', at: 200 },
-        previous: [{ words: 'Старый', until: 200 }],
-      }),
-    );
-
-    expect(review.text).toBe('Новый');
-    expect(review.writtenAt).toBe(200);
-    expect(review.takenBackAt).toBeUndefined();
-    expect(review.past).toEqual([
-      { text: 'Старый', until: 200, isTakenBack: false },
-    ]);
+  it('написан не в день «Готово» — свой день', () => {
+    expect(
+      ReviewSaid.of(recordOf({ words: 'Поздний', at: 150 })),
+    ).toMatchObject({ writtenAt: 150, firstWrittenAt: 150 });
   });
 
-  it('снят: слов нет, прежние есть; день снятия — «до» последнего из них', () => {
-    const review = ReviewSaid.of(
-      recordOf({
-        previous: [
-          { words: 'Первый', until: 200 },
-          { words: 'Второй', at: 200, until: 300 },
-        ],
-      }),
-    );
+  it('исправлен: нынешние слова и их день; день первого текста прежний', () => {
+    const previous = [{ words: 'Старый', until: 200 }];
 
-    expect(review.text).toBeUndefined();
-    expect(review.takenBackAt).toBe(300);
-    expect(review.writtenAt).toBe(200);
-    expect(review.past.map(({ isTakenBack }) => isTakenBack)).toEqual([
-      ...[false, true],
-    ]);
+    expect(
+      ReviewSaid.of(recordOf({ words: 'Новый', at: 200, previous })),
+    ).toMatchObject({ text: 'Новый', writtenAt: 200, firstWrittenAt: DONE });
   });
 
-  it('написан впервые — день первого текста: правка и снятие его не меняют', () => {
-    const past = { words: 'Старый', until: 200 };
-    const firstOf = (said: Parameters<typeof recordOf>[0]) =>
-      ReviewSaid.of(recordOf(said)).firstWrittenAt;
+  it('снят один отзыв или весь ответ — отзыва нет', () => {
+    const previous = [{ words: 'Старый', until: 200 }];
 
-    expect(firstOf({ words: 'Молодец' })).toBe(DONE);
-    expect(firstOf({ words: 'Поздний', at: 150 })).toBe(150);
-    expect(firstOf({ words: 'Новый', at: 200, previous: [past] })).toBe(DONE);
-    expect(firstOf({ previous: [{ ...past, at: 150 }] })).toBe(150);
-  });
-
-  it('снял и написал заново — стоит; прежний помечен снятым', () => {
-    const review = ReviewSaid.of(
-      recordOf({
-        ...{ words: 'Заново', at: 400 },
-        previous: [{ words: 'Старый', until: 200 }],
-      }),
-    );
-
-    expect(review.takenBackAt).toBeUndefined();
-    expect(review.past).toEqual([
-      { text: 'Старый', until: 200, isTakenBack: true },
-    ]);
-  });
-
-  it('стёрли весь ответ — снят, день — erasedAt', () => {
-    const review = ReviewSaid.of(recordOf(undefined, 500));
-
-    expect(review.text).toBeUndefined();
-    expect(review.takenBackAt).toBe(500);
+    expect(ReviewSaid.of(recordOf({ previous }))).toBeUndefined();
+    expect(ReviewSaid.of(recordOf())).toBeUndefined();
   });
 });
 
@@ -105,49 +55,40 @@ describe('ReviewSaid.inRound — тот же отзыв в круге', () => {
     ...over,
   });
 
-  it('только об этом человеке: сказанное о других не мешает', () => {
+  it('только об этом человеке: снятый о нём и сказанное о других не мешают друг другу', () => {
     const other = { ...place, personId: testUuid('другой') };
     const answer = answerOf({
       said: [{ ...other, said: { words: 'О другом' } }],
       previous: [{ ...place, said: { words: 'Старый' }, until: 200 }],
     });
 
-    const review = ReviewSaid.inRound(answer, PERSON);
-
-    expect(review?.text).toBeUndefined();
-    expect(review?.takenBackAt).toBe(200);
+    expect(ReviewSaid.inRound(answer, PERSON)).toBeUndefined();
     expect(ReviewSaid.inRound(answer, other.personId)?.text).toBe('О другом');
+  });
+
+  it('исправлен — нынешние слова, день первого текста прежний', () => {
+    const answer = answerOf({
+      said: [{ ...place, said: { words: 'Новый' }, at: 200 }],
+      previous: [{ ...place, said: { words: 'Старый' }, until: 200 }],
+    });
+
+    expect(ReviewSaid.inRound(answer, PERSON)).toMatchObject({
+      ...{ text: 'Новый', writtenAt: 200, firstWrittenAt: DONE },
+    });
   });
 
   it('ответ на другой вопрос листа — не отзыв', () => {
     const other = { ...place, question: 'grade' };
-    const answer = answerOf({
-      said: [{ ...other, said: { words: 'Отлично' } }],
-      previous: [],
-    });
+    const said = [{ ...other, said: { words: 'Отлично' } }];
 
-    expect(ReviewSaid.inRound(answer, PERSON)).toBeUndefined();
+    expect(ReviewSaid.inRound(answerOf({ said }), PERSON)).toBeUndefined();
   });
 
-  it('стёрт с ответом — прежний помечен снятым', () => {
-    const previous = [
-      {
-        ...place,
-        said: { words: 'Старый' },
-        until: 200,
-        erased: true as const,
-      },
-    ];
+  it('«Готово» не нажато — отзыва ещё нет', () => {
+    const said = [{ ...place, said: { words: 'Черновик' } }];
 
     expect(
-      ReviewSaid.inRound(answerOf({ previous, erasedAt: 200 }), PERSON)?.past,
-    ).toEqual([{ text: 'Старый', until: 200, isTakenBack: true }]);
-  });
-
-  it('о человеке не сказано ничего и никогда — отзыва нет', () => {
-    expect(ReviewSaid.inRound(answerOf({}), PERSON)).toBeUndefined();
-    expect(
-      ReviewSaid.inRound(answerOf({ finishedAt: undefined }), PERSON),
+      ReviewSaid.inRound(answerOf({ said, finishedAt: undefined }), PERSON),
     ).toBeUndefined();
   });
 });

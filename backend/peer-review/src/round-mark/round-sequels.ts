@@ -1,8 +1,4 @@
-import {
-  RoundMarkAr,
-  type RoundSequel,
-  type RoundTakenBack,
-} from '@o-scl/domain/peer-review';
+import { RoundMarkAr, type RoundSequel } from '@o-scl/domain/peer-review';
 import { type DomainError, ok, type Result } from 'dmg-core';
 import type { UnitOfWork } from 'dmg-core/app';
 import type { PeerReviewDeps } from '../peer-review.module';
@@ -20,14 +16,14 @@ type Port = {
 
 /**
  * Сообщить о том, что случилось с кругом после закрытия: исправили отзыв или
- * дописали своё. Днём — сразу, ночью — в отметку, утром скажет `tellNightRounds`.
+ * ответили на него. Днём — сразу, ночью — в отметку, утром скажет `tellNightRounds`.
  * Круг ещё идёт — молчит: отзывов никто не видел.
  *
  * Зовут после записи в polis, поэтому своего отказа нет: отметка не записалась —
  * слово всё равно стоит, и человеку говорят правду, а о пропавшем сообщении —
  * строка в журнале. Ради этого же отметку пишет своя `UnitOfWork`, не операции.
  *
- * @see ./uc/revise-review.uc.test.ts
+ * @see ./uc/write-review.uc.test.ts
  * @see ./uc/say-own-review-word.uc.test.ts
  */
 export class RoundSequels {
@@ -54,18 +50,6 @@ export class RoundSequels {
     });
   }
 
-  /** Отзыв или своё слово сняли: о том, что ждало утра, уже не говорим. */
-  async silence(roundId: string, gone: RoundTakenBack): Promise<void> {
-    const { roundMarks, app } = this.port.deps;
-    await this.write(roundId, async (uow) => {
-      const mark = await roundMarks.findById(roundId);
-      const dropped = mark?.unfollow(gone, app.clock());
-      if (!mark || !dropped?.ok || dropped.value === 'unchanged') return ok();
-      uow.register(mark, roundMarks);
-      return ok();
-    });
-  }
-
   private async write(
     roundId: string,
     task: (uow: UnitOfWork) => Promise<Result<void, DomainError>>,
@@ -75,7 +59,7 @@ export class RoundSequels {
     const lost = (reason: string) =>
       app.logger.warn(
         'RoundSequels',
-        'в polis записано, а отметка о круге — нет: сообщение не уйдёт или уйдёт лишнее',
+        'в polis записано, а отметка о круге — нет: сообщение не уйдёт',
         { roundId, reason },
       );
     try {

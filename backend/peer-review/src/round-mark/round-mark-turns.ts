@@ -11,7 +11,7 @@ export const REVIEW_ROUND_TURN = 'review.round';
  * версии, хотя в polis его слово уже стоит, и сообщение о нём пропало бы.
  *
  * @see ./round-telling.test.ts
- * @see ./uc/revise-review.uc.test.ts
+ * @see ./uc/write-review.uc.test.ts
  */
 export class RoundMarkTurns {
   constructor(private readonly turns: TaskTurns) {}

@@ -14,8 +14,8 @@ type Round = Pick<Progress, 'refs'> & {
 };
 
 /**
- * DQS: кто в открытом круге ещё не нажал «Готово» и что ему сказать: ещё не писал
- * или написал, но не отправил. Только читает.
+ * DQS: чьего отзыва в открытом круге ещё нет: не написал и не пропустил. Только
+ * читает.
  *
  * @see ./unfinished-in-round.dqs.test.ts
  */
@@ -25,19 +25,10 @@ export class UnfinishedInRoundDqs {
   people(): RoundReminder[] {
     const { refs, expiresAt, asked } = this.round;
     const { streamId, subjectId } = v.parse(ReviewRoundRefs, refs);
-    return asked.flatMap(({ askedId, personId, state }) => {
-      if (state === 'finished') return [];
-      const progress = state === 'started' ? 'not_sent' : 'not_written';
-      return [
-        {
-          askedId,
-          personId,
-          progress,
-          expiresAt,
-          streamId,
-          subjectId,
-        } as const,
-      ];
-    });
+    return asked
+      .filter(({ state }) => state !== 'finished')
+      .map(({ askedId, personId }) => ({
+        ...{ askedId, personId, expiresAt, streamId, subjectId },
+      }));
   }
 }

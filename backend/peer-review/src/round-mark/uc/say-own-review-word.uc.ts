@@ -5,7 +5,6 @@ import {
   SayOwnReviewWordUcDef,
 } from '@o-scl/domain/peer-review';
 import {
-  EraseOwnWordUcDef,
   GetRoundUcDef,
   RoundErrors,
   SayOwnWordUcDef,
@@ -24,15 +23,13 @@ import type { SequelRound } from '../round-sequels.types';
 
 type Input = ParsedInputOf<typeof SayOwnReviewWordUcDef>;
 type Fetched = {
-  /** Своё слово сейчас стоит. */
-  readonly hasWord: boolean;
-  /** Кому и о чём сообщать; нет — слово снимают. */
-  readonly closed?: SequelRound;
+  /** Кому и о чём сообщать. */
+  readonly closed: SequelRound;
 };
 
 /**
- * «Дописать своё» и «Снять»: слово меняет polis, о новом школа сообщает тем, кто о
- * человеке сказал. О снятии молчит и о слове, которое ждало утра, — тоже.
+ * «Ответить» на отзывы о себе: слово ставит polis, школа сообщает тем, кто о
+ * человеке сказал.
  *
  * @see ./say-own-review-word.uc.test.ts
  */
@@ -53,7 +50,7 @@ export class SayOwnReviewWordUc extends UseCaseFromDef<
 
   /** И круг, и миг переноса — до записи: откажи они после неё, сообщение пропало бы. */
   protected override async fetch(
-    { roundId, text }: Input,
+    { roundId }: Input,
     _: object,
     caller: Caller<Identified>,
     trace: Trace,
@@ -63,18 +60,14 @@ export class SayOwnReviewWordUc extends UseCaseFromDef<
     if (!OwnRounds.isReview(round.value)) {
       return RoundErrors.NOT_FOUND.err({ roundId });
     }
-    const personId = this.subject(caller).uuid;
-    const mine = round.value.ownWords?.find((it) => it.personId === personId);
-    const hasWord = mine?.text !== undefined;
-    if (text === null) return ok({ hasWord });
     const rounds = new OwnRounds(await this.resolve.roundsMovedAt());
     const closed = { round: round.value, isOwn: rounds.has(round.value) };
-    return ok({ hasWord, closed });
+    return ok({ closed });
   }
 
   protected async execute(
     { roundId, text }: Input,
-    { hasWord, closed }: Fetched,
+    { closed }: Fetched,
     _: UnitOfWork,
     caller: Caller<Identified>,
     trace: Trace,
@@ -84,17 +77,6 @@ export class SayOwnReviewWordUc extends UseCaseFromDef<
       deps: this.resolve,
       createUow: () => this.createUow(trace),
     });
-    if (text === null) {
-      const gone = await this.call(
-        EraseOwnWordUcDef,
-        { roundId },
-        caller,
-        trace,
-      );
-      if (!gone.ok) return gone;
-      await sequels.silence(roundId, { kind: 'own_word', personId });
-      return ok({ changed: hasWord });
-    }
     const res = await this.call(
       SayOwnWordUcDef,
       { roundId, text },
@@ -103,7 +85,7 @@ export class SayOwnReviewWordUc extends UseCaseFromDef<
     );
     if (!res.ok) return res;
     const { changed, authorIds } = res.value;
-    if (!changed || !closed) return ok({ changed });
+    if (!changed) return ok({ changed });
 
     const { streamId } = v.parse(ReviewRoundRefs, closed.round.refs);
     await sequels.tell(

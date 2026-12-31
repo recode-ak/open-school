@@ -24,24 +24,30 @@ export class SchoolReviewsDqs {
   /** `skipped` — сколько потоков или людей в запрос не вошло. */
   page({ items, total, next }: Page, skipped: number): SchoolReviews {
     return {
-      ...{ reviews: items.map((said) => this.review(said)), total, skipped },
+      ...{
+        reviews: items.flatMap((said) => this.review(said)),
+        total,
+        skipped,
+      },
       ...(next !== undefined && { next }),
     };
   }
 
-  private review(answer: Page['items'][number]): SchoolReview {
+  /** Снятый мимо школы отзыв для неё не существует — на странице его нет. */
+  private review(answer: Page['items'][number]): SchoolReview[] {
+    const review = ReviewSaid.of(answer);
+    if (!review) return [];
     const { personId, author, asked, answered } = answer;
     const refs = v.parse(ReviewRoundRefs, answer.refs);
     const { streamId, subjectId, subjectOutcome } = refs;
-    const { text, writtenAt, takenBackAt } = ReviewSaid.of(answer);
-    return {
-      ...{ streamId, streamTitle: this.titles.get(streamId) ?? '' },
-      ...{ occasion: answer.occasion.label, subjectId, subjectOutcome },
-      ...{ personId, as: v.parse(ReviewAsSchema, answer.as?.code) },
-      ...(author.personId !== undefined && { authorId: author.personId }),
-      ...(text !== undefined && { text }),
-      ...(takenBackAt !== undefined && { takenBackAt }),
-      ...{ writtenAt, asked, answered },
-    };
+    return [
+      {
+        ...{ streamId, streamTitle: this.titles.get(streamId) ?? '' },
+        ...{ occasion: answer.occasion.label, subjectId, subjectOutcome },
+        ...{ personId, as: v.parse(ReviewAsSchema, answer.as?.code) },
+        ...(author.personId !== undefined && { authorId: author.personId }),
+        ...{ text: review.text, writtenAt: review.writtenAt, asked, answered },
+      },
+    ];
   }
 }

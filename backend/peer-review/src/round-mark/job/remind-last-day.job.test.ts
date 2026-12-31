@@ -65,12 +65,12 @@ const run = async () =>
   );
 
 describe('RemindLastDayJob', () => {
-  it('последний день — событие каждому без «Готово»; второй прогон — ничего', async () => {
+  it('последний день — событие каждому, чьего отзыва нет; второй прогон — ничего', async () => {
     expect(await run()).toEqual({ processed: 1, failed: 0 });
 
     const reminders = [
-      { roundId: ROUND, personId: MENTOR, progress: 'not_sent' },
-      { roundId: ROUND, personId: SUBJECT, progress: 'not_written' },
+      { roundId: ROUND, personId: MENTOR },
+      { roundId: ROUND, personId: SUBJECT },
     ].map((payload) => ({
       ...{ name: 'peer-review.round-mark.lastDay', payload },
     }));

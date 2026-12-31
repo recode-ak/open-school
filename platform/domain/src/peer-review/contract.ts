@@ -92,9 +92,8 @@ export {
 export type { ReviewRoundRole } from './round/review-round.types';
 /** Кто: карточка отзыва и экраны окна (UI). Зачем: поток, студент, исход и день учёбы — из `refs` круга, одним разбором. */
 export { ReviewRoundRefs } from './round/review-round-refs';
-/** Кто: экраны, где отзыв виден или посчитан (UI). Зачем: стоит ли отзыв, снят ли и когда, что было раньше — одним разбором. */
+/** Кто: экраны, где отзыв виден или посчитан (UI). Зачем: стоит ли отзыв, его слова и дни — одним разбором. */
 export { ReviewSaid } from './round/review-said';
-export type { PastReview } from './round/review-said.types';
 /** Кто: тесты сборки. Зачем: срок круга — тем же правилом, что у школы. */
 export { RoundTerm } from './round/round-term';
 /** Кто: процесс «Отзывы» и тесты сборки. Зачем: круг открывают и закрывают реакции на судьбу студента. */
@@ -107,15 +106,15 @@ export { OpenMissedRoundsJobDef } from './round-mark/job/open-missed-rounds.job'
 export { RemindLastDayJobDef } from './round-mark/job/remind-last-day.job';
 export { TellMissedRoundsJobDef } from './round-mark/job/tell-missed-rounds.job';
 export { TellNightRoundsJobDef } from './round-mark/job/tell-night-rounds.job';
-/** Кто: тесты сборки и уведомления отзывов (UI). Зачем: о человеке сказали; последний день; круг закрылся без «Готово». */
+/** Кто: тесты сборки и уведомления отзывов (UI). Зачем: о человеке сказали; последний день; круг закрылся, а отзыва нет. */
 export { RoundMarkEvents } from './round-mark/round-mark.events';
-/** Кто: ввод отзыва и своего слова (UI). Зачем: исправить отправленный отзыв и дописать своё к отзывам о себе. */
+/** Кто: ввод отзыва и своего слова (UI). Зачем: написать отзыв, отредактировать его и ответить на отзывы о себе. */
 export { OwnWordTextSchema } from './round-mark/round-mark.fields';
 /** Кто: паспорт агента. Зачем: отзывы из кругов polis — о человеке и за поток. */
 export { ListPersonReviewsUcDef } from './round-mark/uc/list-person-reviews.uc';
 export { ListStreamReviewsUcDef } from './round-mark/uc/list-stream-reviews.uc';
-export { ReviseReviewUcDef } from './round-mark/uc/revise-review.uc';
 export { SayOwnReviewWordUcDef } from './round-mark/uc/say-own-review-word.uc';
+export { WriteReviewUcDef } from './round-mark/uc/write-review.uc';
 /** Кто: описание UI отзывов. Зачем: схемы данных экранов. */
 export {
   type CampaignAuthorRole,

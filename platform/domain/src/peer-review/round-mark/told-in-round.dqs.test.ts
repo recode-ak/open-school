@@ -91,7 +91,7 @@ describe('ToldInRoundDqs', () => {
     expect(new ToldInRoundDqs(round(silent)).told()).toEqual([]);
   });
 
-  describe('кто остался без «Готово»', () => {
+  describe('чьего отзыва нет', () => {
     const { finishedAt: _, ...unfinished } = answer(SUBJECT, 'student');
     const answers = [answer(MENTOR, 'mentor'), unfinished];
     const closedBy = (by: NonNullable<Round['closed']>['by']) =>

@@ -55,8 +55,8 @@ describe('SchoolReviewsDqs', () => {
   it('автора не нашли — отзыв остаётся без него', () => {
     const [review] = page(answer({ author: {} })).reviews;
 
+    expect(review).toMatchObject({ text: 'Молодец' });
     expect(review).not.toHaveProperty('authorId');
-    expect(review).not.toHaveProperty('takenBackAt');
   });
 
   const place = { part: 'student', question: 'text', text: 'Отзыв' };
@@ -76,22 +76,19 @@ describe('SchoolReviewsDqs', () => {
     const [review] = page(answer({ said })).reviews;
 
     expect(review).toMatchObject({ text: 'Новый', writtenAt: 9 });
-    expect(review).not.toHaveProperty('takenBackAt');
   });
 
-  it('снят один отзыв или весь ответ — «снят» с днём, а не молча пустой', () => {
+  it('снят один отзыв или весь ответ — на странице его нет, остальные на месте', () => {
     const one = answer({
       said: [{ ...place, previous: [{ words: 'Старый', until: 9 }] }],
     });
     const whole = answer({ said: [], erasedAt: 11 });
 
-    const { reviews } = page(one, whole);
+    const { reviews, total } = page(one, answer(), whole);
 
-    expect(reviews).toMatchObject([
-      { takenBackAt: 9, writtenAt: 5 },
-      { takenBackAt: 11, writtenAt: 5 },
-    ]);
-    for (const review of reviews) expect(review).not.toHaveProperty('text');
+    expect(reviews).toMatchObject([{ text: 'Молодец' }]);
+    // Сколько снято на других страницах, polis не говорит: число — его
+    expect(total).toBe(3);
   });
 
   it('круг собран не школой — сбой, а не пустой ответ', () => {

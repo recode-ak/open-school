@@ -11,8 +11,8 @@ const refs = {
   subjectOutcome: 'dropped',
 };
 
-describe('UnfinishedInRoundDqs — кто ещё не нажал «Готово»', () => {
-  it('не писал и не отправил — разные слова; закончившего нет', () => {
+describe('UnfinishedInRoundDqs — чьего отзыва ещё нет', () => {
+  it('не писал или его отзыв не дошёл до конца; закончившего нет', () => {
     const people = new UnfinishedInRoundDqs({
       ...{ refs, expiresAt: 7 },
       asked: [
@@ -22,16 +22,11 @@ describe('UnfinishedInRoundDqs — кто ещё не нажал «Готово�
       ],
     }).people();
 
-    const about = { streamId: STREAM, subjectId: SUBJECT, expiresAt: 7 };
-    expect(people).toEqual([
-      {
-        ...{ askedId: testUuid(`ответ ${SUBJECT}`), personId: SUBJECT },
-        ...{ progress: 'not_written', ...about },
-      },
-      {
-        ...{ askedId: testUuid(`ответ ${MENTOR}`), personId: MENTOR },
-        ...{ progress: 'not_sent', ...about },
-      },
-    ]);
+    expect(people).toEqual(
+      [SUBJECT, MENTOR].map((personId) => ({
+        ...{ askedId: testUuid(`ответ ${personId}`), personId },
+        ...{ streamId: STREAM, subjectId: SUBJECT, expiresAt: 7 },
+      })),
+    );
   });
 });

@@ -38,7 +38,7 @@ describe('RoundMarkAr.tell', () => {
     expect(mark.pullEvents()).toEqual([]);
   });
 
-  it('кто не успел с «Готово» — событие и ему, той же записью', () => {
+  it('чьего отзыва нет — событие и ему, той же записью', () => {
     const mark = expectOk(RoundMarkAr.create(ROUND, T0));
     const missed = {
       ...{ askedId: testUuid(22), personId: testUuid(2), closedAt: T0 },
@@ -120,10 +120,6 @@ describe('RoundMarkAr: что случилось после закрытия', (
     ...{ kind: 'own_word', recipientId: testUuid(9) },
     ...{ personId: testUuid(2), streamId },
   };
-  const review = (recipient: number, author = 9) => ({
-    ...{ kind: 'revised' as const, recipientId: testUuid(recipient) },
-    authorId: testUuid(author),
-  });
   const toldMark = () => {
     const mark = expectOk(RoundMarkAr.create(ROUND, T0));
     expectOk(mark.tell({ told: [], missed: [] }, T0));
@@ -166,51 +162,6 @@ describe('RoundMarkAr: что случилось после закрытия', (
     expect(expectOk(mark.follow([revised(2)], T0 + 2))).toBe('unchanged');
     expect(expectOk(mark.follow([revised(3)], T0 + 3))).toBe('waiting');
     expect(mark.snapshot().waiting).toEqual([revised(2), revised(3)]);
-  });
-
-  it('отзыв сняли до утра — о его правке не скажут; остальное ждёт', () => {
-    const mark = toldMark();
-    expectOk(mark.follow([revised(2), revised(3), ownWord], T0 + 1));
-
-    expect(expectOk(mark.unfollow(review(2), T0 + 2))).toBe('dropped');
-    expect(mark.snapshot().waiting).toEqual([revised(3), ownWord]);
-
-    expectOk(mark.unfollow(review(3), T0 + 3));
-    expect(expectOk(mark.unfollow(review(3), T0 + 4))).toBe('unchanged');
-    expect(mark.snapshot().waiting).toEqual([ownWord]);
-  });
-
-  it('ждала одна правка, её отзыв сняли — не ждёт ничего', () => {
-    const mark = toldMark();
-    expectOk(mark.follow([revised(2)], T0 + 1));
-    expectOk(mark.unfollow(review(2), T0 + 2));
-
-    expect(mark.snapshot()).not.toHaveProperty('waiting');
-  });
-
-  it('снял один — правка другого автора о том же человеке ждёт дальше', () => {
-    const mark = toldMark();
-    const others = { ...revised(2), authorId: testUuid(8) } as RoundSequel;
-    expectOk(mark.follow([revised(2), others], T0 + 1));
-
-    expectOk(mark.unfollow(review(2, 8), T0 + 2));
-
-    expect(mark.snapshot().waiting).toEqual([revised(2)]);
-  });
-
-  it('своё слово сняли — не ждёт ни у одного автора; чужое и правки ждут', () => {
-    const mark = toldMark();
-    const mine = { ...ownWord, recipientId: testUuid(8) } as RoundSequel;
-    const others = { ...ownWord, personId: testUuid(3) } as RoundSequel;
-    expectOk(mark.follow([revised(2), ownWord, mine, others], T0 + 1));
-
-    expect(
-      expectOk(
-        mark.unfollow({ kind: 'own_word', personId: testUuid(2) }, T0 + 2),
-      ),
-    ).toBe('dropped');
-
-    expect(mark.snapshot().waiting).toEqual([revised(2), others]);
   });
 
   it('ночью написал впервые и поправил — ждёт одно, о новом отзыве', () => {
