@@ -11,12 +11,12 @@ import type {
 import { ReviewRounds } from '../helpers/review-rounds';
 import { completeStudent, makeStudentActive } from '../helpers/student-fate';
 
-// Отзыв от «Готово» до читателя на сборке бота (мир `core-education`): Марина
+// Отзыв от автора до читателя на сборке бота (мир `core-education`): Марина
 // закончила учёбу, она и ментор пишут отзывы.
 // - Д-1: до закрытия круга текста нет нигде; ответили оба — адресату одно
 //   сообщение, отзыв — в потоке, у человека и в отзывах школы;
-// - Д-2: записал и не нажал «Готово», срок вышел — текст не виден никому,
-//   а автору сказано, что отзыв не ушёл.
+// - Д-2: polis записал, а закончить ответ не дал, и повтора не было: срок вышел —
+//   текст не виден никому, а автору сказано, что время вышло.
 // Путь автора по экранам — `outcome-reviews.e2e.test.ts` и
 // `peer-review-write.e2e.test.ts`. Граница: подписи и карточка — снимки и код
 // (`frontend/peer-review`, `frontend/app`); ночь, повтор вести, срок круга —
@@ -38,7 +38,7 @@ const BY_MENTOR = ReviewRounds.askedId(ROUND, 'mentor');
 
 const NEW_REVIEW = 'У тебя новый отзыв';
 const READ = 'Читать отзывы';
-const NOT_SENT = 'Отзыв остался неотправленным: его никто не увидит.';
+const TIME_IS_OUT = '📋 Время для отзыва вышло.';
 const REVIEW_TEXT = 'Ментор объяснял терпеливо и по делу.';
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -102,7 +102,7 @@ describe('новый отзыв (мир бота)', () => {
     expect(linesWith(mentor, NEW_REVIEW)).toEqual([]);
     expect((await shownToGuest()).join()).not.toContain(REVIEW_TEXT);
 
-    // Ментору написать нечего: молчаливое «Готово» тоже закрывает круг
+    // Ментор пропустил: это тоже ответ, и круг закрывается
     await rounds.finish(MENTOR, BY_MENTOR);
     await world.settled();
     expect(linesWith(mentor, NEW_REVIEW)).toHaveLength(1);
@@ -117,14 +117,14 @@ describe('новый отзыв (мир бота)', () => {
     }
   });
 
-  test('Д-2. записала и не нажала «Готово», срок вышел — текста не видит никто, Марине сказано, что отзыв не ушёл', async () => {
+  test('Д-2. записано, а ответ не закончен, срок вышел — текста не видит никто, Марине сказано, что время вышло', async () => {
     world.core.setNow(
       world.core.now() + REVIEW_WINDOW_DAYS.streamFate * DAY + 60 * 60 * 1000,
     );
     await rounds.closeDue();
     await world.settled();
 
-    expect(linesWith(world.person('marina'), NOT_SENT)).toHaveLength(1);
+    expect(linesWith(world.person('marina'), TIME_IS_OUT)).toHaveLength(1);
     expect(linesWith(mentor, NEW_REVIEW)).toEqual([]);
     expect((await shownToGuest()).join()).not.toContain(REVIEW_TEXT);
   });

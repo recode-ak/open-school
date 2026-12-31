@@ -505,14 +505,12 @@ type Ending = {
 type MyRound = {
   readonly me: 'mentor' | 'student';
   readonly ending: Ending;
-  readonly written?: true;
 };
 
-/** Круг глазами спрошенного: о ком сказать и сказано ли. */
+/** Круг глазами спрошенного: о ком сказать. */
 const roundOf = ({
   me,
   ending,
-  written,
 }: MyRound): OutputOf<typeof GetMyAnswerUcDef> => {
   const parts: Record<string, string[]> =
     me === 'mentor'
@@ -553,12 +551,8 @@ const roundOf = ({
       ]),
     ),
     answer: {
-      ...{ state: written ? 'started' : 'new', picked: {}, left: asked.length },
-      steps: asked.map((step, i) =>
-        written && i === 0
-          ? { ...step, state: 'answered' as const, said: { words: 'Помогал' } }
-          : { ...step, state: 'empty' as const },
-      ),
+      ...{ state: 'new', picked: {}, left: asked.length },
+      steps: asked.map((step) => ({ ...step, state: 'empty' as const })),
     },
   };
 };
@@ -603,15 +597,6 @@ const REVIEW_CASES: readonly CardCase[] = (
       answer: answerRound({ me, ending }),
     }),
   ),
-  {
-    kind: REVIEW_ROUND_TASK_KINDS.ended,
-    name: `${whom}: записано и не отправлено`,
-    ...{ viewer, refs: REVIEW_REFS },
-    answer: answerRound({
-      ...{ me, written: true },
-      ending: { moduleOutcome: 'advanced' },
-    }),
-  },
 ]);
 
 // — начатая анкета (респондент) —
@@ -1523,19 +1508,16 @@ describe('снимки вестей: ждущему и о закрытом ок�
   const callsOf = (kit: RuntimeKit, uc: string) =>
     kit.ucs.calls.filter((call) => call.uc === uc).map((call) => call.input);
 
-  /** Срок круга вышел, `personId` «Готово» не нажал. */
+  /** Срок круга вышел, `personId` ответ не закончил. */
   const missedBy = (personId: string) =>
     envelopeOf(RoundMarkEvents.missed, {
       ...{ roundId: REVIEW_ROUND, askedId: ASKED, personId },
       ...{ closedAt: CLOSED_AT, streamId: STREAM, subjectId: STUDENT },
     });
 
-  const windowKit = (mine: Partial<MyRound> = {}) => {
+  const windowKit = () => {
     const kit = new RuntimeKit(OpenSchoolBotCodes.ofSet(TEST_SCHOOL, clock));
-    answerRound({
-      ...{ me: 'mentor', ending: { moduleOutcome: 'advanced' } },
-      ...mine,
-    })(kit);
+    answerRound({ me: 'mentor', ending: { moduleOutcome: 'advanced' } })(kit);
     return kit;
   };
 
@@ -1566,18 +1548,12 @@ describe('снимки вестей: ждущему и о закрытом ок�
     ]);
   });
 
-  test.each([
-    ['не написал', {}],
-    ['написал и не отправил', { written: true }],
-  ] as const)(
-    'SC-6: окно закрылось 21 дек. 09:00 по школе, ментор %s',
-    async (_, mine) => {
-      const note = await deliveredOn(windowKit(mine), missedBy(MENTOR));
+  test('SC-6: окно закрылось 21 дек. 09:00 по школе, ментор не закончил', async () => {
+    const note = await deliveredOn(windowKit(), missedBy(MENTOR));
 
-      expect(note.recipient).toBe(MENTOR);
-      expect(note.text).toMatchSnapshot();
-    },
-  );
+    expect(note.recipient).toBe(MENTOR);
+    expect(note.text).toMatchSnapshot();
+  });
 
   test('SC-6: не закончили оба — каждому своё сообщение, отказов в логе нет', async () => {
     const notes = await deliveriesOn(

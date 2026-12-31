@@ -63,7 +63,7 @@ export class ReviewRounds {
     return new ReviewRoundIds(key).askedId(role);
   }
 
-  /** Отзыв автора о человеке — до «Готово» его никто не видит. */
+  /** Отзыв автора о человеке — пока ответ не закончен, его никто не видит. */
   async say(
     authorId: string,
     askedId: string,
@@ -77,7 +77,7 @@ export class ReviewRounds {
     );
   }
 
-  /** «Готово»: ответили все — круг закрыт, весть о нём доставлена. */
+  /** Закончить ответ: ответили все — круг закрыт, весть о нём доставлена. */
   async finish(authorId: string, askedId: string): Promise<void> {
     const by = ReviewRounds.person(authorId);
     await this.run(FinishAnswerUcDef.command({ askedId }), by);
@@ -92,7 +92,7 @@ export class ReviewRounds {
 
   /**
    * Окна и отзывы мира (`peer-review/*.json`) — кругами: кончившееся окно —
-   * закрытым, у живого слова записаны, а «Готово» не нажато. Днём всего
+   * закрытым, у живого слова записаны, а ответы не закончены. Днём всего
    * сказанного становится «сейчас» приложения. Зовут до бота, иначе люди мира
    * получили бы вести.
    */
@@ -133,7 +133,7 @@ export class ReviewRounds {
     );
   }
 
-  /** Записать отзывы окна; кончилось оно — оба нажали «Готово». */
+  /** Записать отзывы окна; кончилось оно — оба ответа закончены. */
   private async answer(
     window: WorldCampaign,
     reviews: readonly WorldReview[],

@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
+import { ReviewWordsScreenDef } from '@o-scl/ui';
 import { OpenSchoolWorld } from '../helpers/open-school-world';
 import type {
   SchoolPerson,
@@ -8,11 +9,12 @@ import { ReviewRounds } from '../helpers/review-rounds';
 import { completeStudent, makeStudentActive } from '../helpers/student-fate';
 
 // Написать отзыв на боевой сборке бота (Марина завершила поток — окно открыто):
-// - П: хаб «Моя учёба» → «✍️ Написать отзывы» → окно → адресат → ввод → окно с
-//   черновиком → «✅ Готово» → «Мои отзывы» со строкой «отправлено»;
+// - П: хаб «Моя учёба» → «✍️ Написать отзывы» → окно → ввод о менторе → сразу ввод о
+//   соученике → «⏭ Пропустить» до конца → окно с итогом → «Мои отзывы» со строкой
+//   «готово»;
 // - Н: журнал без текстов отзывов, имён и `telegramId`. Команда на экране
 //   ввода перебивает ввод — механизм пакета (DISC-UI-48 `dmg-ui`), не здесь.
-// Граница: тексты — снимки; короткий текст, правка черновика, листание хаба,
+// Граница: тексты — снимки; короткий текст, правка записанного, листание хаба,
 // чужое окно — код экранов `frontend/peer-review` и пакет `dmg-ui`; `/link`
 // между людьми — `courses.e2e.test.ts`; выход в меню — `school.e2e.test.ts`;
 // двери хаба — `open-school-bot-reviews.test.ts`; дело «На мне» —
@@ -32,13 +34,12 @@ const WRITE_REVIEWS = '✍️ Написать отзывы';
 const STUDY = '🎓 Моя учёба';
 const HUB_TITLE = '💬 Мои отзывы';
 const HUB_CARD = `1. Поток «${STREAM_TITLE}»`;
-const TO_MENTOR = 'Ментор — Алексей';
+const TO_MENTOR = '✍️ Написать: Алексей';
 const BACK = 'Назад';
 const REVIEW_TEXT = 'Ментор объяснял терпеливо и по делу.';
 const SHORT_TEXT = 'abc12';
-const DONE = '✅ Готово';
-const DRAFT = '📝 Отзыв записан, но ещё не отправлен.';
-const SENT = '✅ Отправлено.';
+const SKIP = '⏭ Пропустить';
+const WRITTEN = ReviewWordsScreenDef.notes.written.label;
 
 /** Подписи кнопок последнего сообщения человека. */
 const labelsOfLast = (person: SchoolPerson) =>
@@ -79,7 +80,7 @@ async function openHub(person: SchoolPerson, door: string): Promise<void> {
   await person.press(WRITE_REVIEWS);
 }
 
-/** Хаб (уже открыт) → кампания Марины → «Ментор — Алексей»: экран ввода отзыва. */
+/** Хаб (уже открыт) → кампания Марины → «Написать: Алексей»: экран ввода отзыва. */
 async function openInput(person: SchoolPerson): Promise<void> {
   await person.press(HUB_CARD);
   await person.press(TO_MENTOR);
@@ -100,30 +101,31 @@ describe('написать отзыв из хаба', () => {
     await world.cleanup();
   });
 
-  test('5. хаб → окно → адресат → ввод; «Назад» — окно; текст — окно с черновиком, ✅ у адресата; «Готово» — «Отправлено», в «Моих отзывах» — «отправлено»; слова в круге закрыты', async () => {
+  test('5. хаб → окно → ввод о менторе; «Назад» — окно; текст — записан, сразу ввод о соученике; «Пропустить» до конца — итог окна, в «Моих отзывах» — «готово»; слова в круге закрыты', async () => {
     await openInput(marina);
-    expect(marina.last().text).toContain('✍️ Отзыв');
+    expect(marina.last().text).toContain('👤 Ментор: Алексей');
 
     await marina.press(BACK);
 
     expect(labelsOfLast(marina)).toContain(TO_MENTOR);
-    expect(labelsOfLast(marina)).not.toContain(DONE);
 
     await marina.press(TO_MENTOR);
     await marina.say(REVIEW_TEXT);
 
-    expect(marina.last().text).toContain(DRAFT);
-    expect(marina.last().text).toContain('✍️ Написано: 1 из 3');
-    expect(labelsOfLast(marina)).toContain(`✅ ${TO_MENTOR}`);
+    expect(marina.last().text).toContain(WRITTEN);
+    expect(marina.last().text).toContain('👤 Одногруппник');
 
-    await marina.press(DONE);
+    for (const _ of ['первый соученик', 'второй соученик']) {
+      await marina.press(SKIP);
+    }
 
-    expect(marina.last().text).toContain(SENT);
+    expect(marina.last().text).toContain('✍️ Написано: Алексей.');
+    expect(labelsOfLast(marina)).toContain('✏️ Редактировать: Алексей');
 
-    await marina.press(BACK);
+    await openHub(marina, STUDY);
 
     expect(marina.last().text).toContain(HUB_TITLE);
-    expect(marina.last().text).toContain('✅ отправлено');
+    expect(marina.last().text).toContain('✅ готово');
     expect(labelsOfLast(marina)).toContain(`✅ ${HUB_CARD}`);
     const round = await new ReviewRounds(world.core.app).of({
       ...{ scopeId: STREAM_ID, subjectId: MARINA_USER_ID },

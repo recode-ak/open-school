@@ -190,7 +190,6 @@ export const ReviewWordsScreenDef = ScreenDef.define({
   catches: [
     AnswerErrors.NOT_ASKED,
     AnswerErrors.NOT_FINISHED,
-    AnswerErrors.FINISHED,
     RoundErrors.CLOSED,
     { error: AnswerErrors.TOO_LONG, form: true },
     ...NOT_NOW_CATCHES,

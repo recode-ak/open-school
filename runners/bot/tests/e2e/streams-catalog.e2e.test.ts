@@ -16,7 +16,7 @@ import { ReviewRounds } from '../helpers/review-rounds';
 const STREAM_TITLE = 'JS Core — Поток 2';
 const STREAM_ROW = `🔵 ${STREAM_TITLE}`;
 const ENROLLING_ROW = '🟡 JS Core — Поток 1';
-/** Круг Олега: он закончил поток, отзывы записаны, «Готово» не нажато. */
+/** Круг Олега: он закончил поток, отзывы записаны, ответы не закончены. */
 const OLEG_ROUND = {
   scopeId: 'e1e1e1e1-e1e1-e1e1-e1e1-e1e1e1e1e1e1',
   subjectId: '88888888-8888-4888-8888-888888888888',

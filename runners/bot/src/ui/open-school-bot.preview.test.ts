@@ -50,14 +50,11 @@ import {
   ReturnRequestScreenDef,
   ReturnRequestSentScreenDef,
   ReviewGuideScreenDef,
-  ReviewHistoryScreenDef,
   ReviewOwnWordScreenDef,
   ReviewRevisedNotificationDef,
-  ReviewRevisionScreenDef,
   ReviewRoundScreenDef,
   ReviewRoundsScreenDef,
   ReviewsToldNotificationDef,
-  ReviewTakeBackScreenDef,
   ReviewWordsScreenDef,
   RoundLastDayNotificationDef,
   RoundMissedNotificationDef,
@@ -115,6 +112,7 @@ import {
   TopicRemovalSoonNotificationDef,
   WaitNoticedNotificationDef,
   WeekSummaryNotificationDef,
+  WholeReviewScreenDef,
   WishConfirmedNotificationDef,
   WishInvitedNotificationDef,
 } from '@o-scl/ui';
@@ -684,55 +682,20 @@ const REVIEW_CASES: readonly [AnyScreenDef, readonly string[]][] = [
   [
     ReviewRoundScreenDef,
     [
-      'student',
-      'written',
-      'sent',
-      'opened',
-      'takenBack',
-      'left',
-      'leftStopped',
-      'mentor',
-      'mentorWritten',
-      'mentorSent',
-      'unnamed',
-      'closed',
-      'returned',
-      'missing',
+      ...['student', 'finished', 'skipped', 'left', 'leftStopped', 'mentor'],
+      ...['mentorFinished', 'unnamed', 'closed', 'returned', 'missing'],
     ],
   ],
   [
     ReviewWordsScreenDef,
     [
-      'toPeer',
-      'toMentor',
-      'toMentorLeft',
-      'mentorToStudent',
-      'rewrite',
-      'untitled',
-      'sent',
-      'opened',
-      'closed',
-      'returned',
-      'missing',
-      'noRecipient',
+      ...['toMentor', 'toMentorLeft', 'mentorToStudent', 'toPeer', 'unsent'],
+      ...['edit', 'untitled', 'mentorFirst', 'closed'],
+      ...['returned', 'missing', 'noRecipient'],
     ],
   ],
   [ReviewGuideScreenDef, ['default']],
-  [
-    ReviewRevisionScreenDef,
-    ['revise', 'waiting', 'again', 'first', 'notSent', 'missing'],
-  ],
-  [
-    ReviewTakeBackScreenDef,
-    ['ask', 'unnamed', 'nothing', 'notSent', 'missing'],
-  ],
-  [
-    ReviewHistoryScreenDef,
-    [
-      ...['revised', 'erased', 'ownWord', 'whole', 'none', 'open'],
-      ...['missing', 'longest'],
-    ],
-  ],
+  [WholeReviewScreenDef, ['review', 'ownWord', 'missing', 'longest']],
   [
     ReviewOwnWordScreenDef,
     ['first', 'said', 'longest', 'early', 'nothing', 'missing'],
@@ -744,23 +707,23 @@ const REVIEW_CASES: readonly [AnyScreenDef, readonly string[]][] = [
       'toMentor',
       'toClassmate',
       'toLeftStudent',
-      'revised',
-      'takenBack',
+      'answered',
+      'mine',
       'unknownNames',
     ],
   ],
-  [ProfileReviewsScreenDef, ['single', 'middle', 'empty', 'revised']],
+  [ProfileReviewsScreenDef, ['single', 'middle', 'empty', 'answered']],
   [
     SchoolReviewsScreenDef,
-    ['empty', 'single', 'middle', 'onlyLatest', 'unknownNames', 'revised'],
+    ['empty', 'single', 'middle', 'onlyLatest', 'unknownNames', 'answered'],
   ],
 ];
 
 const REVIEW_NOTICE_CASES: readonly [AnyNotificationDef, readonly string[]][] =
   [
     [ReviewsToldNotificationDef, ['several', 'one', 'unread', 'long']],
-    [RoundLastDayNotificationDef, ['notWritten', 'notSent', 'noTitle', 'long']],
-    [RoundMissedNotificationDef, ['notWritten', 'notSent', 'unread', 'long']],
+    [RoundLastDayNotificationDef, ['titled', 'noTitle', 'long']],
+    [RoundMissedNotificationDef, ['titled', 'unread', 'long']],
     [ReviewRevisedNotificationDef, ['mentor', 'first', 'unread', 'long']],
     [OwnReviewWordNotificationDef, ['student', 'unread', 'long']],
   ];
@@ -936,8 +899,8 @@ const WITHOUT_SNAPSHOT: Readonly<Record<string, string>> = {
   'homeMenu nameMissing': 'снимок в open-school-bot-home.test.ts',
   'homeMenu organizer': 'снимок в open-school-bot-home.test.ts',
   'homeMenu tasksUnknown': 'снимок в open-school-bot-home.test.ts',
-  'reviewInput rewriteLong':
-    'предельный текст на 4096 знаков: точечная проверка «ввод отзыва — цитата перезаписи»',
+  'reviewInput editLong':
+    'предельный текст на 4096 знаков: точечная проверка «ввод отзыва — цитата правки»',
   'scopeReviews longest':
     'предельный текст на 4096 знаков: точечная проверка «предельный отзыв»',
   'scopeReviews longestOwnWord':
@@ -1127,7 +1090,7 @@ const labelsOf = (messages: readonly ViewMessage[], kind: string) =>
     .filter((option) => option.kind === kind)
     .map((option) => option.label);
 
-describe('ввод отзыва — цитата перезаписи', () => {
+describe('ввод отзыва — цитата правки', () => {
   test('предельный текст — одно сообщение до 4096, цитата усечена «…», хвост после цитаты и жирный заголовок на месте', async () => {
     const quoted = async (example: string) => {
       const { review } = (await viewOf(ReviewWordsScreenDef, example)).data as {
@@ -1136,9 +1099,9 @@ describe('ввод отзыва — цитата перезаписи', () => {
       const messages = await composed(ReviewWordsScreenDef, example);
       return { review, messages, text: lineTextOf(messages[0]) };
     };
-    const { review, messages, text } = await quoted('rewriteLong');
-    // Хвост после цитаты — из короткой перезаписи: цитата целиком, дальше то же.
-    const short = await quoted('rewrite');
+    const { review, messages, text } = await quoted('editLong');
+    // Хвост после цитаты — из короткой правки: цитата целиком, дальше то же.
+    const short = await quoted('edit');
     const tail = short.text.slice(
       short.text.indexOf(short.review.currentText) +
         short.review.currentText.length,
@@ -1222,14 +1185,14 @@ describe('ввод отзыва — варианты', () => {
 });
 
 describe('хаб отзывов — подписи строк', () => {
-  test('mixed: строки по порядку карточек — номер, у студента поток, у ментора имя подопечного, ✅ только у отправленных', async () => {
+  test('mixed: строки по порядку карточек — номер, у студента поток, у ментора имя подопечного, ✅ только у законченных', async () => {
     const { cards } = (await viewOf(ReviewRoundsScreenDef, 'mixed')).data as {
       cards: readonly {
         no: number;
         title: string;
         myRole: string;
         subjectName?: string;
-        sent: boolean;
+        finished: boolean;
       }[];
     };
     const labels = labelsOf(
@@ -1241,7 +1204,7 @@ describe('хаб отзывов — подписи строк', () => {
       const value =
         card.myRole === 'mentor' ? (card.subjectName ?? 'студент') : card.title;
       const label = labels[i] ?? '';
-      expect(label.includes('✅')).toBe(card.sent);
+      expect(label.includes('✅')).toBe(card.finished);
       expect(label).toContain(`${card.no}. `);
       expect(label).toContain(value);
       return label
@@ -1259,37 +1222,26 @@ describe('хаб отзывов — подписи строк', () => {
   });
 });
 
-describe('кампания отзывов — подписи строк', () => {
-  test('student: строки по порядку адресатов — имя, подпись по роли, ✅ только у написанного отзыва', async () => {
-    const { campaign } = (await viewOf(ReviewRoundScreenDef, 'student'))
+describe('окно отзывов — подписи строк', () => {
+  test('finished: о ком написано — «Редактировать», о ком нет — «Написать», имена на кнопках', async () => {
+    const { campaign } = (await viewOf(ReviewRoundScreenDef, 'finished'))
       .data as {
-      campaign: {
-        recipients: readonly {
-          name: string;
-          role: string;
-          hasMyReview: boolean;
-        }[];
-      };
+      campaign: Record<
+        'written' | 'unwritten',
+        readonly { readonly name: string }[]
+      >;
     };
-    const { recipients } = campaign;
     const labels = labelsOf(
-      await composed(ReviewRoundScreenDef, 'student'),
+      await composed(ReviewRoundScreenDef, 'finished'),
       'row',
     );
-    /** Подпись без отметки и имени — то, что зависит от роли. */
-    const frames = recipients.map((recipient, i) => {
-      const label = labels[i] ?? '';
-      expect(label.includes('✅')).toBe(recipient.hasMyReview);
-      expect(label).toContain(recipient.name);
-      return label.replace('✅ ', '').replace(recipient.name, '');
-    });
-    const frameOf = (role: string) =>
-      new Set(frames.filter((_, i) => recipients[i]?.role === role));
 
-    expect(labels).toHaveLength(recipients.length);
-    expect(frameOf('mentor').size).toBe(1);
-    expect(frameOf('student').size).toBe(1);
-    expect([...frameOf('mentor')]).not.toEqual([...frameOf('student')]);
+    expect(labels.toSorted()).toEqual(
+      [
+        ...campaign.written.map(({ name }) => `✏️ Редактировать: ${name}`),
+        ...campaign.unwritten.map(({ name }) => `✍️ Написать: ${name}`),
+      ].toSorted(),
+    );
   });
 });
 
