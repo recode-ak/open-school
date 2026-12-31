@@ -2,6 +2,7 @@ import type { ReviewRoundRole } from '@o-scl/domain/peer-review/contract';
 import type {
   GetMyAnswerUcDef,
   GetRoundUcDef,
+  ListRoundProgressUcDef,
   ListRoundsUcDef,
   OpenRoundUcDef,
   SaveAnswerUcDef,
@@ -103,6 +104,9 @@ export type RoundPlaces = {
 export type CallPolis = PolisLink['call'];
 export type SeenRound = OutputOf<typeof GetRoundUcDef>;
 export type SeenMine = OutputOf<typeof GetMyAnswerUcDef>;
+export type RoundProgress = OutputOf<
+  typeof ListRoundProgressUcDef
+>['items'][number];
 export type ListedRound = OutputOf<typeof ListRoundsUcDef>['items'][number];
 
 export type RoundsMovePorts = {
@@ -118,4 +122,30 @@ export type RoundsMoveArgs =
       readonly mode: 'check' | 'mark';
       readonly file: string;
       readonly polisUrl: string;
+    }
+  | ReturnArgs;
+
+export type ReturnArgs =
+  | { readonly mode: 'plan' | 'unmark'; readonly polisUrl: string }
+  | {
+      readonly mode: 'back';
+      readonly polisUrl: string;
+      /** Сколько законченных ответов оператор согласен оставить в polis. */
+      readonly finished?: number;
     };
+
+/** Что стоит в polis и в желаниях перед возвратом. */
+export type ReturnSeen = {
+  /** Круги, которые открыла новая версия. */
+  readonly fresh: readonly SeenRound[];
+  readonly moved: readonly SeenRound[];
+  /** Перенесённые, которых касались люди: чем они разошлись с файлом. */
+  readonly touched: readonly Refusal[];
+  /** Законченных ответов в новых кругах и начатых в открытых. */
+  readonly finished: number;
+  readonly drafts: number;
+  /** Сколько желаний ждёт новый круг — и тех, где он не записан. */
+  readonly waiting: number;
+  /** Желания, чьего круга в polis нет. */
+  readonly lost: readonly string[];
+};

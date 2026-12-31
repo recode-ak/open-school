@@ -1,8 +1,10 @@
 import { SCHOOL_APP } from '@o-scl/domain/projects/contract';
 import {
   AnswerErrors,
+  CloseRoundUcDef,
   GetMyAnswerUcDef,
   GetRoundUcDef,
+  ListRoundProgressUcDef,
   ListRoundsUcDef,
   RoundErrors,
 } from '@o-scl/domain/questionnaires/contract';
@@ -10,6 +12,7 @@ import { type Identified, UserCaller } from 'dmg-core';
 import type {
   CallPolis,
   ListedRound,
+  RoundProgress,
   SeenMine,
   SeenRound,
 } from './rounds-move.types';
@@ -38,6 +41,19 @@ export class PolisRounds {
     const { code } = res.error;
     if (code === AnswerErrors.NOT_ASKED.code) return undefined;
     throw new Error(`polis, getMyAnswer: ${code}`);
+  }
+
+  /** Ход открытых кругов школы. */
+  async progress(): Promise<readonly RoundProgress[]> {
+    const res = await this.call(ListRoundProgressUcDef, {});
+    if (res.ok) return res.value.items;
+    throw new Error(`polis, listRoundProgress: ${res.error.code}`);
+  }
+
+  /** Закрыть повторно — не ошибка: polis ответит, что уже закрыт. */
+  async close(roundId: string, reason: string): Promise<void> {
+    const res = await this.call(CloseRoundUcDef, { roundId, reason });
+    if (!res.ok) throw new Error(`polis, closeRound: ${res.error.code}`);
   }
 
   /** Все круги, которые открыла школа. */

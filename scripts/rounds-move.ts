@@ -16,6 +16,18 @@
  *            `peer-review/rounds-moved.json`: без неё новая версия не стартует.
  *            Отметка стоит — ничего не меняет.
  *
+ * Назад, на прежнюю версию:
+ *   DB_DIR=<каталог> bun run scripts/rounds-move.ts plan|unmark --polis <адрес>
+ *   DB_DIR=<каталог> bun run scripts/rounds-move.ts back --polis <адрес> --write [--finished <N>]
+ *
+ *   plan   — что возврат потеряет: новые круги, ответы в них, желания, дела.
+ *            Только читает.
+ *   back   — по ответу «да» закрывает круги новой версии и решает желания,
+ *            которые их ждут; людям не пишет. Перенесённых касались — отказ.
+ *            `--finished` — сколько законченных ответов останется только в polis.
+ *   unmark — новых открытых кругов, их дел и перенесённых в polis уже нет:
+ *            по ответу «да» снимает отметку.
+ *
  * `POLIS_URL` из окружения не берётся (D-OS-27): адрес называют сами.
  * Перенос берёт только закрытые окна: открытое, как и запись, которой polis не
  * примет, — отказ списком, и файла нет. Код 0 — шаг сошёлся. В выводе — числа, id
@@ -41,22 +53,21 @@ import { MovedCheck } from './rounds-move/moved-check';
 import { OldRecordFiles } from './rounds-move/old-records';
 import { PolisRounds } from './rounds-move/polis-rounds';
 import { PrivateFile } from './rounds-move/private-file';
+import { ReturnStep } from './rounds-move/return-step';
 import { RoundsExport } from './rounds-move/rounds-export';
 import type {
   MovedFile,
-  Refusal,
   RoundPlaces,
   RoundsMoveArgs,
   RoundsMovePorts,
 } from './rounds-move/rounds-move.types';
+import { StepTalk } from './rounds-move/step-talk';
 import { TerminalIo } from './terminal-io';
 
-/** Ответ оператора, который разрешает запись. */
-const YES = 'да';
-
-/** Разговор с оператором: числа, расхождения, вопрос перед записью. */
+/** Один шаг переноса или возврата над каталогом данных. */
 export class RoundsMoveRun {
   private readonly mark: RoundsMovedMark;
+  private readonly talk: StepTalk;
 
   private constructor(
     private readonly args: RoundsMoveArgs,
@@ -64,6 +75,7 @@ export class RoundsMoveRun {
     private readonly ports: RoundsMovePorts,
   ) {
     this.mark = new RoundsMovedMark(dbDir);
+    this.talk = new StepTalk(ports.io);
   }
 
   /** Запуск из терминала; ответ — код выхода. */
@@ -112,10 +124,16 @@ export class RoundsMoveRun {
   private async step(): Promise<number> {
     const { args } = this;
     if (args.mode === 'export') return this.export(args.file);
-    if (args.mode === 'check') {
-      return (await this.checked(args.file, args.polisUrl)) ? 0 : 1;
+    if ('file' in args) {
+      const { file, polisUrl } = args;
+      if (args.mode === 'mark') return this.place(file, polisUrl);
+      return (await this.checked(file, polisUrl)) ? 0 : 1;
     }
-    return this.place(args.file, args.polisUrl);
+    const made = await this.made();
+    if (!made) return 1;
+    const { dbDir, mark, ports, talk } = this;
+    const place = { dbDir, mark, file: made.file };
+    return new ReturnStep(args, place, ports, talk).run();
   }
 
   private async export(path: string): Promise<number> {
@@ -137,7 +155,7 @@ export class RoundsMoveRun {
     const all = [...refusals, ...made.refusals];
     if (all.length === 0) return made;
     const what = `Не переносится записей: ${all.length}. Файл не собран`;
-    return this.refuse(what, all);
+    return this.talk.refuse(what, all);
   }
 
   private async place(path: string, polisUrl: string): Promise<number> {
@@ -148,7 +166,7 @@ export class RoundsMoveRun {
     }
     const numbers = await this.checked(path, polisUrl);
     if (!numbers) return 1;
-    if (!this.isAgreed('Поставить отметку о переносе? Бот остановлен?')) {
+    if (!this.talk.isAgreed('Поставить отметку о переносе? Бот остановлен?')) {
       return 1;
     }
     await this.mark.place({ at: now(), polisUrl, numbers });
@@ -166,7 +184,9 @@ export class RoundsMoveRun {
     if (!made) return undefined;
     // Файл правили или прежняя версия ещё писала: сверка по нему ничего не скажет
     if (!Bun.deepEquals(await RoundsMoveRun.fileOf(path), made.file, true)) {
-      return this.refuse('файл не равен прежним записям, собери его заново');
+      return this.talk.refuse(
+        'файл не равен прежним записям, собери его заново',
+      );
     }
     const rounds = new PolisRounds(polis(polisUrl));
     const { problems, numbers } = await new MovedCheck(rounds).run(made.file);
@@ -176,7 +196,7 @@ export class RoundsMoveRun {
     );
     if (problems.length > 0) {
       const what = `polis не совпал с файлом (${problems.length}):`;
-      return this.refuse(what, problems);
+      return this.talk.refuse(what, problems);
     }
     io.log('Расхождений: 0');
     return numbers;
@@ -189,20 +209,6 @@ export class RoundsMoveRun {
     return file.json().catch(() => {
       throw new Error(`файл не разобран: ${path}`);
     });
-  }
-
-  private isAgreed(question: string): boolean {
-    const { io } = this.ports;
-    const answer = io.prompt(`${question} Напиши «${YES}»: `);
-    if (answer?.trim().toLowerCase() === YES) return true;
-    io.log('Ничего не записано.');
-    return false;
-  }
-
-  private refuse(what: string, lines: readonly Refusal[] = []): undefined {
-    const { io } = this.ports;
-    io.error(what);
-    for (const { id, why } of lines) io.error(`  ${id} — ${why}`);
   }
 }
 

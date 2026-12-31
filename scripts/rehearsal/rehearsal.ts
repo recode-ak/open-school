@@ -40,6 +40,8 @@ export class Rehearsal {
   /** Беды журнала за работу бота; контроль в счёт не идёт. */
   private readonly troubles = { warn: 0, error: 0 };
   private isControl = false;
+  /** Свой у каждого прогона: повтор прежнего номера бот отсеял бы молча. */
+  private nextUpdate = Math.floor(Date.now() / 1000);
   /** Чем прогон негоден; пусто — годен. */
   private readonly faults: string[] = [];
 
@@ -180,7 +182,8 @@ export class Rehearsal {
     calls: BotCalls,
   ): Promise<readonly string[]> {
     const said = calls.watch(witness);
-    telegram.push([new TestUpdates().text(witness, '/start')]);
+    const start = new TestUpdates().text(witness, '/start');
+    telegram.push([{ ...start, update_id: this.nextUpdate++ }]);
     await WorldProcess.until(
       () => 'ответ',
       () => said().length > 0,

@@ -1,4 +1,7 @@
 import { join } from 'node:path';
+import { SCHOOL_APP } from '@o-scl/domain/projects/contract';
+import { testUuid } from 'dmg-core/testing';
+import { person } from 'open-users/connect';
 import {
   type MoveReport,
   moveRounds,
@@ -9,7 +12,7 @@ import { LiveService } from '../../node_modules/open-polis/connect/src/live-serv
 
 /**
  * Настоящий polis на своём каталоге: перенос пишет его же скрипт, а школа
- * ходит к нему по HTTP. Из каталога полисов скрипту нужны только id.
+ * ходит к нему по HTTP. Полисы ведёт школа: новый круг и его задачи polis примет.
  */
 export class LivePolis {
   private constructor(
@@ -21,9 +24,17 @@ export class LivePolis {
     dir: string,
     polisIds: readonly string[],
   ): Promise<LivePolis> {
-    const rows = polisIds.map((uuid) => ({ uuid }));
-    await Bun.write(join(dir, 'polis.polis.json'), JSON.stringify(rows));
-    return new LivePolis(dir, new LiveService(dir, { people: [] }));
+    const leaderId = testUuid('ведёт полис');
+    const leader = person({ uuid: leaderId, name: 'Вера', telegramId: 1 });
+    const service = new LiveService(dir, { people: [leader] });
+    const about = { name: 'Школа', leaderId, basis: 'Пример' };
+    const made = { ...about, ownerApp: SCHOOL_APP };
+    await service.act(leaderId, 'registerPolis', made);
+    const file = Bun.file(join(dir, 'polis.polis.json'));
+    const [row] = await file.json();
+    const rows = polisIds.map((uuid) => ({ ...row, uuid }));
+    await file.write(JSON.stringify(rows));
+    return new LivePolis(dir, service);
   }
 
   get url(): string {
