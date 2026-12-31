@@ -275,6 +275,12 @@ class World {
     return this.ask(WishModuleDef, command, by);
   }
 
+  /** «Готово», оборванное посередине: анкета закончена, желание не тронуто. */
+  async finishOnly(askedId: string): Promise<void> {
+    const command = FinishAnswerUcDef.command({ askedId });
+    expectOk(await this.ask(QuestionnairesModuleDef, command, PERSON));
+  }
+
   abandon(questionnaireId: string, by = PERSON) {
     const command = AbandonCourseQuestionnaireUcDef.command({
       questionnaireId,
@@ -532,23 +538,6 @@ describe.each([
     expect(await remindAfter(30 * DAY)).toEqual([reminded, reminded]);
   });
 
-  test('перенесённая анкета: задания молчат, «Готово» закрепляет', async () => {
-    const moved = CourseRoundIds.moved(testUuid('прежняя анкета'));
-    await start(hasService, waiting());
-    await world.openMoved(moved);
-    world.pass(3 * DAY);
-    await world.run(RemindCourseQuestionnairesJobDef);
-    await world.run(SyncCourseRoundsJobDef);
-    expect(world.events).toEqual([]);
-    expect(await world.questionnaire()).toBe(moved.askedId);
-
-    await world.say(moved.askedId);
-    expectOk(await world.finish(moved.askedId));
-
-    const { roundId } = moved;
-    expect(await world.wishes()).toEqual([{ status: 'confirmed', roundId }]);
-  });
-
   test('слов ответа у школы нет: ни в файлах, ни в журнале', async () => {
     await start(hasService);
     const askedId = await world.want();
@@ -572,6 +561,26 @@ describe.each([
     expect(operations.map(({ op }) => op)).toContain(
       FinishCourseQuestionnaireUcDef.name,
     );
+  });
+});
+
+describe('OpenSchoolApp: анкета желающего, начатая до переноса', () => {
+  test('перенесённая анкета: задания молчат, «Готово» закрепляет', async () => {
+    const moved = CourseRoundIds.moved(testUuid('прежняя анкета'));
+    await start(true, waiting());
+    await world.openMoved(moved);
+    world.polis.imported.add(moved.roundId);
+    world.pass(3 * DAY);
+    await world.run(RemindCourseQuestionnairesJobDef);
+    await world.run(SyncCourseRoundsJobDef);
+    expect(world.events).toEqual([]);
+    expect(await world.questionnaire()).toBe(moved.askedId);
+
+    await world.say(moved.askedId);
+    expectOk(await world.finish(moved.askedId));
+
+    const { roundId } = moved;
+    expect(await world.wishes()).toEqual([{ status: 'confirmed', roundId }]);
   });
 });
 
@@ -603,6 +612,28 @@ describe('OpenSchoolApp: анкета желающего, обрыв связи 
 
     expect(await world.wishes()).toEqual([{ status: 'abandoned', roundId }]);
   });
+
+  test.each([
+    ['«Готово»', 'confirmed'],
+    ['«Прервать»', 'abandoned'],
+  ] as const)(
+    'анкету начали до переноса или желание забыло круг при откате: %s оборвалось, весть потеряна — решает сверка',
+    async (press, status) => {
+      await start(true, waiting());
+      const moved = CourseRoundIds.moved(testUuid('прежняя анкета'));
+      await world.openMoved(moved);
+      if (press === '«Готово»') {
+        await world.say(moved.askedId);
+        await world.finishOnly(moved.askedId);
+      } else await world.closeOnly(moved.roundId);
+      expect(await world.wishes()).toMatchObject([{ status: 'pending' }]);
+
+      await world.run(SyncCourseRoundsJobDef);
+
+      expect(await world.wishes()).toMatchObject([{ status }]);
+      expect(world.events).toEqual(status === 'confirmed' ? ['confirmed'] : []);
+    },
+  );
 
   test('ответ на «Готово» потерян — повтор закрепляет', async () => {
     await start(true);

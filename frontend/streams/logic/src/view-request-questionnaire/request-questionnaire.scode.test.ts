@@ -128,6 +128,27 @@ describe('анкета подавшего заявку — показ', () => {
     });
   });
 
+  test('Э-4. человек стёр ответы — erased: имя, курс и день, ответов нет', async () => {
+    const kit = kitOf();
+    kit.ucs.answer(GetRequestQuestionnaireUcDef, () =>
+      ok({
+        userId: APPLICANT,
+        questionnaire: {
+          questionnaireId: '00000000-0000-4000-8000-000000000042',
+          ...{ courseId: COURSE, completedAt: COMPLETED_AT, answers: [] },
+          erasedAt: COMPLETED_AT + 1,
+        },
+      }),
+    );
+
+    const screen = await open(kit);
+
+    expect(screen.view().data).toEqual({
+      ...{ state: 'erased', name: NAME, courseTitle: 'Тест. Курс' },
+      erasedAt: COMPLETED_AT + 1,
+    });
+  });
+
   test('Э-3. анкеты нет — none с именем, курс не читается', async () => {
     const kit = kitOf();
     kit.ucs.answer(GetRequestQuestionnaireUcDef, () =>

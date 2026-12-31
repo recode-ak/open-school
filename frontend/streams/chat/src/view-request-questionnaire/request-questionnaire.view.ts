@@ -26,7 +26,7 @@ const answerLine = ({ choices, text }: Answer): string => {
 /**
  * Анкета подавшего заявку в беседе: заголовок с курсом (не прочитан — без
  * названия), «имя · заполнена <дата>» в зоне места беседы, ответы по
- * вопросам с номерами; анкеты нет — заголовок и «имя · не заполнена». Кнопок своих нет — «Назад» беседы.
+ * вопросам с номерами; ответы стёрты — «имя · ответы сняты <дата>»; анкеты нет — заголовок и «имя · не заполнена». Кнопок своих нет — «Назад» беседы.
  */
 export const RequestQuestionnaireView = ScreenPresenter.of(
   RequestQuestionnaireScreenDef,
@@ -52,8 +52,12 @@ export const RequestQuestionnaireView = ScreenPresenter.of(
         )
         .line()
         .text(
-          `${data.name} · ${texts.completed} ${zone.formatShortDate(data.completedAt)}`,
+          data.state === 'erased'
+            ? `${data.name} · ${texts.erased} ${zone.formatShortDate(data.erasedAt)}`
+            : `${data.name} · ${texts.completed} ${zone.formatShortDate(data.completedAt)}`,
         );
+      if (data.state === 'erased')
+        return kit.message(text.build(), kit.options);
       data.answers.forEach((answer, index) => {
         text
           .paragraph()

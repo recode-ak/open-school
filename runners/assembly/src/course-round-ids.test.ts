@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'bun:test';
 import { CourseRoundIds } from './course-round-ids';
 
-// id круга — адрес в данных: по нему школа узнаёт свой круг и перенесённую
-// анкету. Образцы записаны с формулы: сменится строка — заведутся вторые круги.
+// id круга — адрес в данных: по нему повтор попадает в тот же круг, а перенос —
+// в тот, на который уже ведут старые кнопки. Образцы записаны с формулы: сменится строка — заведутся вторые круги.
 
 const PERSON = '77777777-7777-4777-8777-777777777777';
 const COURSE = '29adc3be-873e-47ec-aa30-61f5e6e25d4e';
@@ -26,13 +26,6 @@ describe('CourseRoundIds', () => {
       roundId: '56c354a1-94e7-8308-8292-6332b7afb0ae',
       askedId: OLD,
     });
-  });
-
-  test('перенесённую узнают по паре id: ни даты, ни отметки о переносе не нужно', () => {
-    expect(CourseRoundIds.isMoved(CourseRoundIds.moved(OLD))).toBe(true);
-    expect(CourseRoundIds.isMoved(attempt(1))).toBe(false);
-    // Чужой круг с тем же id строки — не перенос
-    expect(CourseRoundIds.isMoved({ ...attempt(1), askedId: OLD })).toBe(false);
   });
 
   test('id перенесённой не достаётся новой попытке, даже из той же строки', () => {

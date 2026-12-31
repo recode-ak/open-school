@@ -1,5 +1,5 @@
 import type { TaskTurns } from '@o-scl/domain/projects/contract';
-import { type IsMovedRound, WishModuleDef } from '@o-scl/domain/wish';
+import { WishModuleDef } from '@o-scl/domain/wish';
 import type { Identified } from 'dmg-core';
 import { type ModuleDeps, ModuleFromDef, type ModuleMap } from 'dmg-core/app';
 import type { CourseRoundIdsOf } from './wish/course-round-opening';
@@ -33,8 +33,6 @@ export type WishDeps = ModuleDeps & {
   readonly roundIdsOf: CourseRoundIdsOf;
   /** В полисе школы лежат круги анкет. */
   readonly schoolPolisId: string;
-  /** О перенесённых анкетах задания молчат. */
-  readonly isMovedRound: IsMovedRound;
   // gen:deps
 };
 

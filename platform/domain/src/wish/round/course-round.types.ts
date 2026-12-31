@@ -65,6 +65,11 @@ export type CourseRoundRef = {
   readonly closedAt?: Timestamp | undefined;
 };
 
+/** Анкета, круг которой в желании не записан: чья она и с какого дня желание её ждёт. */
+export type UnrecordedRound = Pick<CourseRoundRef, 'personId' | 'courseId'> & {
+  readonly since: Timestamp;
+};
+
 export type CourseRoundOutcome = CourseRoundRef & {
   readonly end: CourseRoundEnd;
 };
@@ -74,7 +79,7 @@ type Progress = OutputOf<typeof ListRoundProgressUcDef>['items'][number];
 /** Открытый круг, каким его отдаёт `listRoundProgress`. */
 export type RoundInProgress = Pick<
   Progress,
-  'roundId' | 'occasion' | 'openedAt'
+  'roundId' | 'occasion' | 'openedAt' | 'imported'
 > & {
   readonly asked: readonly Pick<
     Progress['asked'][number],
@@ -89,12 +94,6 @@ export type OpenCourseRound = CourseRoundRef & {
   readonly openedAt: Timestamp;
   /** С какого мига молчит: последний ответ, а не отвечал — открытие. */
   readonly idleSince: Timestamp;
+  /** Перенесён из прежнего модуля анкет: `imported` в polis. */
+  readonly isMoved: boolean;
 };
-
-/**
- * Перенесена ли анкета из прежнего модуля. Знает тот, кто выводит id кругов; дат
- * и отметок о переносе ответ не ждёт.
- */
-export type IsMovedRound = (
-  round: Pick<OpenCourseRound, 'roundId' | 'askedId'>,
-) => boolean;

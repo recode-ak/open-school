@@ -1,15 +1,19 @@
+import { SCHOOL_APP } from '@o-scl/domain/projects/contract';
 import {
   CloseRoundUcDef,
   GetRoundUcDef,
   ListRoundProgressUcDef,
+  ListRoundsUcDef,
 } from '@o-scl/domain/questionnaires/contract';
 import {
   COURSE_ROUND_CLOSE_REASON,
+  COURSE_ROUND_OCCASION,
   COURSE_ROUND_TURN,
   CourseRoundDqs,
   type OpenCourseRound,
   OpenCourseRoundsDqs,
   SyncCourseRoundsJobDef,
+  type UnrecordedRound,
   type WishModuleDef,
   WishSelectionDqs,
 } from '@o-scl/domain/wish';
@@ -30,10 +34,12 @@ type Step = (uow: UnitOfWork) => Promise<Result<void, DomainError>>;
 /**
  * Желания и круги polis, которые разошлись. Круг старше часа, а желания к нему нет —
  * закрыть: иначе человека вечно звали бы в анкету, которой не ждут. Желание ждёт
- * круг, которого среди открытых нет, — спросить, чем кончился, и решить.
+ * круг, которого среди открытых нет, — спросить, чем кончился, и решить. Круг в
+ * желании не записан и открытого нет — найти кончившийся по человеку и курсу.
  *
  * Очередь — на один шаг: «Готово» человека не ждёт весь прогон. Polis замолчал —
- * прогон кончается, следующий продолжит.
+ * прогон кончается, следующий продолжит; такой прогон не чист (`failed`), и сверка
+ * при запуске (`PolisFeed`) повторит его, не дожидаясь часа.
  *
  * @see ./sync-course-rounds.job.test.ts
  */
@@ -53,7 +59,7 @@ export class SyncCourseRoundsJob extends JobFromDef<
 
   protected async run(job: JobRun): Promise<JobReport> {
     const { trace } = job;
-    const { wishes, isMovedRound } = this.resolve;
+    const { wishes } = this.resolve;
     const progress = await this.call(
       ListRoundProgressUcDef,
       {},
@@ -61,23 +67,30 @@ export class SyncCourseRoundsJob extends JobFromDef<
       trace,
     );
     if (!progress.ok) {
-      const isSilent = this.silence.isIn(progress.error);
-      return { processed: 0, failed: isSilent ? 0 : 1 };
+      this.silence.isIn(progress.error);
+      return { processed: 0, failed: 1 };
     }
     const rounds = new OpenCourseRoundsDqs(progress.value.items);
     const known = await wishes.findAllByKind('course');
     const selection = new WishSelectionDqs(known);
     const orphans = rounds
-      .olderThanHour(this.now(), isMovedRound)
+      .olderThanHour(this.now())
       .filter((round) => !selection.awaiting(round));
     const ended = known.flatMap((wish) => {
       const roundId = wish.awaitedRoundId();
       return roundId === undefined || rounds.has(roundId) ? [] : [roundId];
     });
+    const unrecorded = known.flatMap((wish) => {
+      const round = wish.unrecordedRound();
+      return round && !rounds.of(round.personId, round.courseId) ? [round] : [];
+    });
     return this.each(job, [
       ...orphans.map((round) => () => this.closeOrphan(round, trace)),
       ...ended.map(
         (roundId) => (uow: UnitOfWork) => this.settle(roundId, uow, trace),
+      ),
+      ...unrecorded.map(
+        (round) => (uow: UnitOfWork) => this.settleFound(round, uow, trace),
       ),
     ]);
   }
@@ -96,7 +109,7 @@ export class SyncCourseRoundsJob extends JobFromDef<
           }),
       );
       // Одному polis не ответил — не ответит и остальным
-      if (isSilent) return total;
+      if (isSilent) return { ...total, failed: total.failed + 1 };
       total.processed += processed;
       total.failed += failed;
     }
@@ -124,6 +137,28 @@ export class SyncCourseRoundsJob extends JobFromDef<
       trace,
     );
     return res.ok ? ok() : res;
+  }
+
+  /** Последняя кончившаяся анкета человека на этот курс, не раньше желания. */
+  private async settleFound(
+    { personId, courseId, since }: UnrecordedRound,
+    uow: UnitOfWork,
+    trace: Trace,
+  ): Promise<Result<void, DomainError>> {
+    const ended = await this.call(
+      ListRoundsUcDef,
+      {
+        ...{ app: SCHOOL_APP, askedPersonId: personId, open: false },
+        ...{ kind: COURSE_ROUND_OCCASION.kind, keys: [courseId] },
+        // Нужны и кончившиеся в тот же миг, а `closedAfter` — строго позже
+        ...{ closedAfter: since - 1, limit: 1 },
+      },
+      this.caller,
+      trace,
+    );
+    if (!ended.ok) return ended;
+    const last = ended.value.items[0];
+    return last ? this.settle(last.roundId, uow, trace) : ok();
   }
 
   private async settle(

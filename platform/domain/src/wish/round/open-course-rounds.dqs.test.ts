@@ -45,7 +45,7 @@ describe('OpenCourseRoundsDqs', () => {
     expect(rounds.of(PERSON, COURSE)).toEqual({
       ...{ roundId: testUuid('своя'), askedId: testUuid('своя:asked') },
       ...{ personId: PERSON, courseId: COURSE, left: 3 },
-      ...{ openedAt: T0, idleSince: T0 + HOUR },
+      ...{ openedAt: T0, idleSince: T0 + HOUR, isMoved: false },
     });
     expect(rounds.of(OTHER, SECOND)).toBeUndefined();
   });
@@ -70,14 +70,12 @@ describe('OpenCourseRoundsDqs', () => {
 
   it('перенесённые среди своих не числятся, а человеку находятся', () => {
     const rounds = new OpenCourseRoundsDqs([
-      progress('прежняя'),
+      progress('прежняя', { imported: true }),
       progress('новая'),
     ]);
-    const isMoved = (round: { readonly askedId: string }) =>
-      round.askedId === testUuid('прежняя:asked');
 
-    expect(roundIds(rounds.own(isMoved))).toEqual([testUuid('новая')]);
-    expect(roundIds(rounds.olderThanHour(T0 + HOUR, isMoved))).toEqual([
+    expect(roundIds(rounds.own())).toEqual([testUuid('новая')]);
+    expect(roundIds(rounds.olderThanHour(T0 + HOUR))).toEqual([
       testUuid('новая'),
     ]);
     expect(rounds.of(PERSON, COURSE)?.roundId).toBe(testUuid('прежняя'));
@@ -90,7 +88,7 @@ describe('OpenCourseRoundsDqs', () => {
       progress('новая', { openedAt: T0 + 1 }),
     ]);
 
-    expect(roundIds(rounds.olderThanHour(T0 + HOUR, () => false))).toEqual([
+    expect(roundIds(rounds.olderThanHour(T0 + HOUR))).toEqual([
       testUuid('старая'),
     ]);
   });

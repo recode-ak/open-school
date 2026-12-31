@@ -1,10 +1,15 @@
 import type { ReviewRoundRole } from '@o-scl/domain/peer-review/contract';
 import type {
+  GetMyAnswerUcDef,
+  GetRoundUcDef,
+  ListRoundProgressUcDef,
+  ListRoundsUcDef,
   OpenRoundUcDef,
   SaveAnswerUcDef,
 } from '@o-scl/domain/questionnaires/contract';
-import type { InputOf } from 'dmg-core';
+import type { InputOf, OutputOf } from 'dmg-core';
 import type * as v from 'valibot';
+import type { PolisLink } from '../polis-link';
 import type { ScriptIo } from '../script-io.types';
 import type {
   OldQuestionnaireSchema,
@@ -50,15 +55,16 @@ export type MovedClosed =
 /** Прежняя задача спрошенного: polis узнаёт её по виду и ключу. */
 export type MovedTask = { readonly kind: string; readonly key: string };
 
+/** Кого спросили: лист, о ком и чьи слова. */
+export type AskedPerson = Omit<OpenInput['asked'][number], 'task'>;
+
 /** Круг в файле переноса: вход `openRound` без слов задачи, и чем он стал. */
 export type MovedRound = Omit<OpenInput, 'asked'> & {
   readonly app: string;
   readonly openedAt: number;
   /** Нет — круг идёт. */
   readonly closed?: MovedClosed;
-  readonly asked: readonly (Omit<OpenInput['asked'][number], 'task'> & {
-    readonly task?: MovedTask;
-  })[];
+  readonly asked: readonly (AskedPerson & { readonly task?: MovedTask })[];
   readonly answers: readonly MovedAnswer[];
 };
 
@@ -94,13 +100,52 @@ export type RoundPlaces = {
   };
 };
 
+/** Операции модуля анкет одного polis. */
+export type CallPolis = PolisLink['call'];
+export type SeenRound = OutputOf<typeof GetRoundUcDef>;
+export type SeenMine = OutputOf<typeof GetMyAnswerUcDef>;
+export type RoundProgress = OutputOf<
+  typeof ListRoundProgressUcDef
+>['items'][number];
+export type ListedRound = OutputOf<typeof ListRoundsUcDef>['items'][number];
+
 export type RoundsMovePorts = {
   readonly io: ScriptIo;
   readonly now: () => number;
   readonly places: RoundPlaces;
+  readonly polis: (url: string) => CallPolis;
 };
 
-export type RoundsMoveArgs = {
-  readonly mode: 'export';
-  readonly file: string;
+export type RoundsMoveArgs =
+  | { readonly mode: 'export'; readonly file: string }
+  | {
+      readonly mode: 'check' | 'mark';
+      readonly file: string;
+      readonly polisUrl: string;
+    }
+  | ReturnArgs;
+
+export type ReturnArgs =
+  | { readonly mode: 'plan' | 'unmark'; readonly polisUrl: string }
+  | {
+      readonly mode: 'back';
+      readonly polisUrl: string;
+      /** Сколько законченных ответов оператор согласен оставить в polis. */
+      readonly finished?: number;
+    };
+
+/** Что стоит в polis и в желаниях перед возвратом. */
+export type ReturnSeen = {
+  /** Круги, которые открыла новая версия. */
+  readonly fresh: readonly SeenRound[];
+  readonly moved: readonly SeenRound[];
+  /** Перенесённые, которых касались люди: чем они разошлись с файлом. */
+  readonly touched: readonly Refusal[];
+  /** Законченных ответов в новых кругах и начатых в открытых. */
+  readonly finished: number;
+  readonly drafts: number;
+  /** Сколько желаний ждёт новый круг — и тех, где он не записан. */
+  readonly waiting: number;
+  /** Желания, чьего круга в polis нет. */
+  readonly lost: readonly string[];
 };

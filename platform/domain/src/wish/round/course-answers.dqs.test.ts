@@ -66,6 +66,15 @@ describe('CourseAnswersDqs', () => {
     expect(latest(items)).toBeUndefined();
   });
 
+  it('человек стёр ответы — анкета есть, ответов нет, день сказан', () => {
+    const erased = spoken('а', COURSE, { erasedAt: T0 + 1 });
+
+    expect(latest([erased, spoken('давняя')], COURSE)).toEqual({
+      ...{ questionnaireId: testUuid('а'), courseId: COURSE, completedAt: T0 },
+      ...{ answers: [], erasedAt: T0 + 1 },
+    });
+  });
+
   it('отзывы и слова другого — не анкета курса', () => {
     const items = [
       spoken('отзыв', COURSE, {

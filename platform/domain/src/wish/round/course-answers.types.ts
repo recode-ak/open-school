@@ -7,7 +7,7 @@ type Spoken = OutputOf<typeof ListPersonAnswersUcDef>['items'][number];
 /** Сказанное о человеке в закрытом круге: что из него нужно анкете курса. */
 export type SpokenAnswer = Pick<
   Spoken,
-  'askedId' | 'occasion' | 'self' | 'said' | 'finishedAt'
+  'askedId' | 'occasion' | 'self' | 'said' | 'finishedAt' | 'erasedAt'
 >;
 
 /** Ответ на вопрос подписями — для чтения анкеты целиком. */
@@ -34,7 +34,11 @@ export const CourseAnswersView = v.object({
   completedAt: F.timestamp('«Готово»'),
   answers: v.pipe(
     v.array(AnsweredQuestionVo),
-    v.description('Ответы в порядке вопросов'),
+    v.description('Ответы в порядке вопросов; человек их стёр — пусто'),
+  ),
+  erasedAt: v.pipe(
+    v.optional(F.timestamp('стирания')),
+    v.description('Когда человек стёр ответы; нет — не стирал'),
   ),
 });
 

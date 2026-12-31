@@ -111,6 +111,76 @@ describe('DataDirGuard: задачи в polis', () => {
   });
 });
 
+describe('DataDirGuard: отзывы и анкеты в polis', () => {
+  const WINDOWS = 'peer-review/campaigns.json';
+  const REVIEWS = 'peer-review/reviews.json';
+  const QUESTIONNAIRES = 'questionnaires/questionnaires.json';
+  const MOVED = 'peer-review/rounds-moved.json';
+  const RECORD = { uuid: PERSON.uuid, text: 'слова человека' };
+  const MARK = JSON.stringify({
+    ...{ at: 1798700000000, polisUrl: 'http://127.0.0.1:4530' },
+    numbers: { rounds: 1, reviews: 1, questionnaires: 0, answers: 0 },
+  });
+
+  test.each([
+    [WINDOWS, 'окон отзывов — 1'],
+    [REVIEWS, 'отзывов — 1'],
+    [QUESTIONNAIRES, 'анкет — 1'],
+  ])(
+    '%s не пуст, отметки нет — отказ с путём к порядку, каталог прежний',
+    async (file, count) => {
+      write({ ...READY, [file]: list(RECORD) });
+      const before = contents();
+
+      const message = await refusal('production');
+
+      expect(message).toContain('перенос отзывов и анкет не закончен');
+      expect(message).toContain(count);
+      expect(message).toContain(tmp().file(file));
+      expect(message).toContain(tmp().file(MOVED));
+      expect(message).toContain('docs/guides/ops/rounds-move.md');
+      expect(message).not.toContain(RECORD.text);
+      expect(contents()).toEqual(before);
+    },
+  );
+
+  test('прежние записи не читаются — тоже отказ: были ли они, не сказать', async () => {
+    write({ ...READY, [WINDOWS]: '[]', [REVIEWS]: '[{' });
+
+    expect(await refusal('production')).toContain('не читается');
+  });
+
+  test('отметка битая — отказ: по её мигу сверяют закрытые отзывы', async () => {
+    write({ ...READY, [REVIEWS]: list(RECORD), [MOVED]: '{}' });
+
+    expect(await refusal('production')).toContain(
+      `отметка о переносе не читается: ${tmp().file(MOVED)}`,
+    );
+  });
+
+  test.each<{ title: string; files: Files }>([
+    { title: 'новая установка: записей не было', files: {} },
+    {
+      title: 'прежние файлы пусты',
+      files: { [WINDOWS]: '[]', [REVIEWS]: '[]', [QUESTIONNAIRES]: '[]' },
+    },
+    {
+      title: 'перенос сделан',
+      files: { [REVIEWS]: list(RECORD), [MOVED]: MARK },
+    },
+  ])('$title — стартует', async ({ files }) => {
+    write({ ...READY, ...files });
+
+    expect(await refusal('production')).toBeUndefined();
+  });
+
+  test('не production — стартует: скрипты работают и без отметки', async () => {
+    write({ ...READY, [REVIEWS]: list(RECORD) });
+
+    expect(await refusal('development')).toBeUndefined();
+  });
+});
+
 // Прежние файлы потоков целиком на проде ещё лежат рядом с половинами: школа их
 // не читает, и стартует она и с ними, и после их удаления.
 describe('DataDirGuard: прежние файлы потоков', () => {

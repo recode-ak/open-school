@@ -54,6 +54,7 @@ EXCLUDE=(
   "oplog"         # лог операций DMG, в бэкап не входит (docs/guides/ops/backup.md)
   "replay"        # отсев повторов команд DMG, TTL 24 ч (D-56 dmg-core)
   "agent-week"    # вопросы людей агенту за первую неделю: удаляются одним местом (D-DEBT-63)
+  "web-passes"    # пропуска вошедших в web, SQLite: старый снимок вернул бы закрытые выходом
   "fixtures"      # тестовые фикстуры (seed:fixtures), не живые данные
   "sources"       # контент курсов, защищён git
   "fullstack-js"  # контент курсов, защищён git

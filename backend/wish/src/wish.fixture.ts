@@ -13,6 +13,5 @@ export const wishDeps = (given: Given): WishDeps => ({
     roundId: testUuid(`round:${n}`),
     askedId: testUuid(`asked:${n}`),
   }),
-  isMovedRound: () => false,
   ...given,
 });

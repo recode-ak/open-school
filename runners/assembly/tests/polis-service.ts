@@ -50,6 +50,9 @@ export class PolisService {
   /** Обращений с последнего `restore()`. */
   calls = 0;
 
+  /** Круги, которые polis отдаёт перенесёнными: путём `openRound` их не завести. */
+  readonly imported = new Set<string>();
+
   private cut: PolisBreak | undefined;
   private failing: ((call: PolisCall) => boolean) | undefined;
   private losing: ((call: PolisCall) => boolean) | undefined;
@@ -76,7 +79,8 @@ export class PolisService {
     this.server = Bun.serve({
       port: 0,
       hostname: '127.0.0.1',
-      fetch: (request) => this.answer(request, endpoint),
+      fetch: async (request) =>
+        this.marked(await this.answer(request, endpoint)),
     });
   }
 
@@ -174,6 +178,18 @@ export class PolisService {
     if (cut === undefined || calls < cut.call) return endpoint.handle(request);
     if (cut.lost && calls === cut.call) await endpoint.handle(request);
     return new Response('обрыв', { status: 502 });
+  }
+
+  /** Ответ `listRoundProgress` с пометкой `imported` у кругов набора. */
+  private async marked(response: Response): Promise<Response> {
+    if (this.imported.size === 0 || !response.ok) return response;
+    const body = (await response.json()) as {
+      value?: { items?: { roundId: string; imported?: boolean }[] };
+    };
+    for (const round of body.value?.items ?? []) {
+      if (this.imported.has(round.roundId)) round.imported = true;
+    }
+    return Response.json(body, { status: response.status });
   }
 
   /** Отказ, каким его пишет в ответ вход команд. */

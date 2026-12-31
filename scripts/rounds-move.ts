@@ -1,16 +1,36 @@
 /**
  * rounds-move — разовый перенос прежних отзывов и анкет желающих в круги polis.
+ * Уборка — D-DEBT-82.
  *
  * Использование:
  *   DB_DIR=<каталог> bun run scripts/rounds-move.ts export <файл>
+ *   DB_DIR=<каталог> bun run scripts/rounds-move.ts check|mark <файл> --polis <адрес>
  *
  *   export — читает `peer-review/campaigns.json`, `peer-review/reviews.json` и
  *            `questionnaires/questionnaires.json`, собирает файл для
  *            `from-school.ts` polis и печатает числа. Записей школы не меняет;
  *            готовый файл не перезаписывает.
+ *   check  — файл тот же, что вышел бы сейчас, а каждый круг polis — тот же, что
+ *            в файле: место, повод, вопросы, люди, слова и дни. Только читает.
+ *   mark   — та же сверка и, по ответу «да», отметка о переносе
+ *            `peer-review/rounds-moved.json`: без неё новая версия не стартует.
+ *            Отметка стоит — ничего не меняет.
  *
+ * Назад, на прежнюю версию:
+ *   DB_DIR=<каталог> bun run scripts/rounds-move.ts plan|unmark --polis <адрес>
+ *   DB_DIR=<каталог> bun run scripts/rounds-move.ts back --polis <адрес> --write [--finished <N>]
+ *
+ *   plan   — что возврат потеряет: новые круги, ответы в них, желания, дела.
+ *            Только читает.
+ *   back   — по ответу «да» закрывает круги новой версии и решает желания,
+ *            которые их ждут; людям не пишет. Перенесённых касались — отказ.
+ *            `--finished` — сколько законченных ответов останется только в polis.
+ *   unmark — новых открытых кругов, их дел и перенесённых в polis уже нет:
+ *            по ответу «да» снимает отметку.
+ *
+ * `POLIS_URL` из окружения не берётся (D-OS-27): адрес называют сами.
  * Перенос берёт только закрытые окна: открытое, как и запись, которой polis не
- * примет, — отказ списком, и файла нет. Код 0 — файл собран. В выводе — числа, id
+ * примет, — отказ списком, и файла нет. Код 0 — шаг сошёлся. В выводе — числа, id
  * и имена полей; в файле — id людей и их слова: права 600, в репо и наружу не
  * выносить, удалить в день переноса, когда сверка сошлась. Запуск убили — рядом
  * остался `<файл>.part` с теми же словами: его уберёт повтор или рука.
@@ -21,26 +41,42 @@
 import {
   CourseRoundIds,
   ReviewRoundIds,
+  type RoundsMoved,
+  RoundsMovedMark,
   U7_SCHOOL_STATIC,
 } from '@o-scl/assembly';
 import { DerivedPolisIds } from '@o-scl/be-stream';
+import { QuestionnairesModuleDef } from '@o-scl/domain/questionnaires/contract';
+import { PolisLink } from './polis-link';
 import { RoundsMoveCallLine } from './rounds-move/args';
+import { MovedCheck } from './rounds-move/moved-check';
 import { OldRecordFiles } from './rounds-move/old-records';
+import { PolisRounds } from './rounds-move/polis-rounds';
 import { PrivateFile } from './rounds-move/private-file';
+import { ReturnStep } from './rounds-move/return-step';
 import { RoundsExport } from './rounds-move/rounds-export';
 import type {
+  MovedFile,
   RoundPlaces,
+  RoundsMoveArgs,
   RoundsMovePorts,
 } from './rounds-move/rounds-move.types';
+import { StepTalk } from './rounds-move/step-talk';
 import { TerminalIo } from './terminal-io';
 
-/** Разговор с оператором: собрать файл, назвать числа или отказы. */
+/** Один шаг переноса или возврата над каталогом данных. */
 export class RoundsMoveRun {
+  private readonly mark: RoundsMovedMark;
+  private readonly talk: StepTalk;
+
   private constructor(
-    private readonly file: string,
+    private readonly args: RoundsMoveArgs,
     private readonly dbDir: string,
     private readonly ports: RoundsMovePorts,
-  ) {}
+  ) {
+    this.mark = new RoundsMovedMark(dbDir);
+    this.talk = new StepTalk(ports.io);
+  }
 
   /** Запуск из терминала; ответ — код выхода. */
   static async run(
@@ -55,7 +91,7 @@ export class RoundsMoveRun {
       return 1;
     }
     try {
-      return await new RoundsMoveRun(call.file, dbDir, ports).export();
+      return await new RoundsMoveRun(call, dbDir, ports).step();
     } catch (error) {
       io.error(error instanceof Error ? error.message : String(error));
       return 1;
@@ -69,6 +105,8 @@ export class RoundsMoveRun {
       io: new TerminalIo(),
       now: Date.now,
       places: RoundsMoveRun.placesOf(id),
+      polis: (url) =>
+        new PolisLink(url, QuestionnairesModuleDef, 'rounds-move').call,
     };
   }
 
@@ -83,21 +121,94 @@ export class RoundsMoveRun {
     };
   }
 
-  private async export(): Promise<number> {
-    const { io, places, now } = this.ports;
+  private async step(): Promise<number> {
+    const { args } = this;
+    if (args.mode === 'export') return this.export(args.file);
+    if ('file' in args) {
+      const { file, polisUrl } = args;
+      if (args.mode === 'mark') return this.place(file, polisUrl);
+      return (await this.checked(file, polisUrl)) ? 0 : 1;
+    }
+    const made = await this.made();
+    if (!made) return 1;
+    const { dbDir, mark, ports, talk } = this;
+    const place = { dbDir, mark, file: made.file };
+    return new ReturnStep(args, place, ports, talk).run();
+  }
+
+  private async export(path: string): Promise<number> {
+    const { io } = this.ports;
+    const made = await this.made();
+    if (!made) return 1;
+    const text = `${JSON.stringify(made.file, null, 1)}\n`;
+    await new PrivateFile(path).write(text);
+    for (const line of made.report()) io.log(line);
+    io.log(`Файл: ${path}, права 600`);
+    return 0;
+  }
+
+  /** Выгрузка из прежних файлов; есть отказы — они названы, и её нет. */
+  private async made(): Promise<RoundsExport | undefined> {
+    const { places, now } = this.ports;
     const { records, refusals } = await new OldRecordFiles(this.dbDir).read();
     const made = new RoundsExport(records, places, now());
     const all = [...refusals, ...made.refusals];
-    if (all.length > 0) {
-      io.error(`Не переносится записей: ${all.length}. Файл не собран`);
-      for (const { id, why } of all) io.error(`  ${id} — ${why}`);
+    if (all.length === 0) return made;
+    const what = `Не переносится записей: ${all.length}. Файл не собран`;
+    return this.talk.refuse(what, all);
+  }
+
+  private async place(path: string, polisUrl: string): Promise<number> {
+    const { io, now } = this.ports;
+    if (await this.mark.read()) {
+      io.log(`Отметка уже стоит, не меняю: ${this.mark.path}`);
+      return 0;
+    }
+    const numbers = await this.checked(path, polisUrl);
+    if (!numbers) return 1;
+    if (!this.talk.isAgreed('Поставить отметку о переносе? Бот остановлен?')) {
       return 1;
     }
-    const text = `${JSON.stringify(made.file, null, 1)}\n`;
-    await new PrivateFile(this.file).write(text);
-    for (const line of made.report()) io.log(line);
-    io.log(`Файл: ${this.file}, права 600`);
+    await this.mark.place({ at: now(), polisUrl, numbers });
+    io.log(`Отметка стоит, новая версия запустится: ${this.mark.path}`);
     return 0;
+  }
+
+  /** Числа по polis; не сошлось — `undefined`, и сказано чем. */
+  private async checked(
+    path: string,
+    polisUrl: string,
+  ): Promise<RoundsMoved['numbers'] | undefined> {
+    const { io, polis } = this.ports;
+    const made = await this.made();
+    if (!made) return undefined;
+    // Файл правили или прежняя версия ещё писала: сверка по нему ничего не скажет
+    if (!Bun.deepEquals(await RoundsMoveRun.fileOf(path), made.file, true)) {
+      return this.talk.refuse(
+        'файл не равен прежним записям, собери его заново',
+      );
+    }
+    const rounds = new PolisRounds(polis(polisUrl));
+    const { problems, numbers } = await new MovedCheck(rounds).run(made.file);
+    io.log(`В polis перенесённых кругов: ${numbers.rounds}`);
+    io.log(
+      `Отзывов: ${numbers.reviews}, анкет: ${numbers.questionnaires}, ответов в анкетах: ${numbers.answers}`,
+    );
+    if (problems.length > 0) {
+      const what = `polis не совпал с файлом (${problems.length}):`;
+      return this.talk.refuse(what, problems);
+    }
+    io.log('Расхождений: 0');
+    return numbers;
+  }
+
+  /** Текст ошибки разбора не выносится: в нём — слова людей. */
+  private static async fileOf(path: string): Promise<MovedFile> {
+    const file = Bun.file(path);
+    if (!(await file.exists())) throw new Error(`файла нет: ${path}`);
+    return file.json().catch(() => {
+      throw new Error(`файл не разобран: ${path}`);
+    });
   }
 }
 
