@@ -15,7 +15,7 @@ import type {
  * Свой отправленный отзыв об одном человеке: им занимаются правка и снятие. Окно без
  * «Готово» и чужое окно — не отказ, а состояние экрана.
  *
- * @see ./sent-review.test.ts
+ * @see ./review-take-back.scode.test.ts
  */
 export class SentReview {
   private constructor(

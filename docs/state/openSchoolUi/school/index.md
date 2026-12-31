@@ -16,7 +16,7 @@
 |---|---|
 | Сторис | 2 |
 | Экран | 5 |
-| Действие экрана | 9 |
+| Действие экрана | 12 |
 
 ## Сторис
 
@@ -33,7 +33,7 @@
 | [Сообщество школы](schoolCommunity.md) `schoolCommunity` | Что даёт сообщество школы и ссылка на группу. | examples: full |
 | [Школа](schoolHub.md) `schoolHub` | Визитная карточка школы: описание, менторы; вход в сообщество. | examples: full, noMentors |
 | [О школе](schoolInfo.md) `schoolInfo` | Адрес и контакты школы. | examples: withSite, noSite |
-| [Отзывы о школе](schoolReviews.md) `schoolReviews` | Отзывы студентов о менторах в потоках школы. Потоков больше ста — отзывы ста последних, и экран об этом говорит. | examples: empty, single, middle, onlyLatest, unknownNames |
+| [Отзывы о школе](schoolReviews.md) `schoolReviews` | Отзывы студентов о менторах в потоках школы. Потоков больше ста — отзывы ста последних, и экран об этом говорит. | examples: revised, empty, single, middle, onlyLatest, unknownNames |
 
 ## Свойства
 

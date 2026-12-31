@@ -16,11 +16,12 @@
 
 ## Переходы
 
-- [📥 Отзывы](profileReviews.md) → [📥 Отзывы](profileReviews.md) (След. ▶️, ◀️ Пред.)
+- [📥 Отзывы](profileReviews.md) → [Окно отзывов](../peer-review/reviewCampaign.md) (✏️ Исправить или снять), [🕓 Прежний текст](../peer-review/reviewHistory.md) (🕓 Прежний текст), [✍️ Дописать своё](../peer-review/reviewOwnWord.md) (✍️ Дописать своё), [📥 Отзывы](profileReviews.md) (След. ▶️, ◀️ Пред.)
 
 ## Связи
 
 - → Включает: [📥 Отзывы](profileReviews.md)
+- → Ведёт в сторис: [Прежний текст отзыва](../peer-review/readReviewHistory.md), [Своё слово рядом с отзывами](../peer-review/sayOwnReviewWord.md), [Отзывы после потока](../peer-review/writeFateReviews.md)
 - ← Ведёт в сторис: [Студенты потока](../streams/viewStreamStudents.md)
 - ← Не включает сторис: [Бот платформы](../../index.md#openSchoolBot)
 

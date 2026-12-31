@@ -13,6 +13,7 @@ import { expectOk, type TempDir, testUuid } from 'dmg-core/testing';
 import { RoundsMoveRun } from '../rounds-move';
 import { memoryIo } from '../script-io.test-kit';
 import { LivePolis } from './live-polis.test-kit';
+import { OldRecordFiles } from './old-records';
 import example from './rounds.example.json';
 import {
   EXPORTED_AT,
@@ -45,6 +46,10 @@ type Step = {
 
 /** Каталог школы и настоящий polis: шаги `rounds-move` и люди между ними. */
 export class MovedWorld {
+  /** Часы скрипта. */
+  now = EXPORTED_AT + 1;
+  private file = '';
+
   private constructor(
     private readonly dir: TempDir,
     readonly polis: LivePolis,
@@ -74,11 +79,29 @@ export class MovedWorld {
 
   /** Весь путь вперёд: выгрузка, перенос, сверка, отметка. */
   async move(): Promise<void> {
-    const file = this.dir.file(`rounds-${crypto.randomUUID()}.json`);
-    MovedWorld.pass(await this.run(['export', file]));
-    await this.polis.move(file);
-    const mark = ['mark', file, '--polis', this.url];
-    MovedWorld.pass(await this.run(mark, { answers: ['да'] }));
+    this.file = this.dir.file(`rounds-${crypto.randomUUID()}.json`);
+    MovedWorld.pass(await this.run(['export', this.file]));
+    await this.polis.move(this.file);
+    MovedWorld.pass(await this.mark());
+  }
+
+  /** Отметка по файлу последнего переноса. */
+  mark(answers: string[] = ['да']) {
+    return this.run(['mark', this.file, '--polis', this.url], { answers });
+  }
+
+  check() {
+    return this.run(['check', this.file, '--polis', this.url]);
+  }
+
+  /** Прежние записи меняет прежняя версия: через час после отметки. */
+  async oldVersion(
+    edit: (records: OldRecords, at: number) => OldRecords,
+  ): Promise<void> {
+    const at = this.now + 3_600_000;
+    this.now = at + 1;
+    const { records } = await new OldRecordFiles(this.dbDir).read();
+    await putRecords(this.dbDir, edit(records, at));
   }
 
   get url(): string {
@@ -97,7 +120,7 @@ export class MovedWorld {
     const terminal = RoundsMoveRun.terminalPorts();
     const ports = {
       ...{ io, places: RoundsMoveRun.placesOf(SCHOOL_POLIS) },
-      now: () => EXPORTED_AT + 1,
+      now: () => this.now,
       polis: (url: string) => {
         const real = terminal.polis(url);
         return over ? over(real) : real;

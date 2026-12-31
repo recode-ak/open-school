@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { JOB_RUNS_FILE, OPLOG_DIR } from '@o-scl/assembly';
+import type { JobTrouble } from './rehearsal.types';
 
 type Entry = {
   readonly kind: string;
@@ -39,24 +40,34 @@ export class JobRuns {
     return counts.reduce((sum, n) => sum + n, 0);
   }
 
-  /** Шло ли задание `op` с мига `since` по часам бота. */
-  isRunSince(op: string, since: number): boolean {
-    const file = join(this.dbDir, JOB_RUNS_FILE);
-    if (!existsSync(file)) return false;
-    const { lastRuns }: LastRuns = JSON.parse(readFileSync(file, 'utf8'));
-    return (lastRuns?.[op] ?? 0) >= since;
+  /** Когда по часам бота последний раз шло любое из `ops`; ни разу — 0. */
+  lastOf(ops: readonly string[]): number {
+    const lastRuns = this.lastRuns();
+    return Math.max(0, ...ops.map((op) => lastRuns[op] ?? 0));
   }
 
-  /** Сверки дел с polis: сколько прогонов и какие сейчас с отказом. */
-  syncs(): { readonly runs: number; readonly failing: readonly string[] } {
-    const jobs = this.entries().filter(
-      ({ kind, op }) => kind === 'job' && /^sync\w+Tasks$/.test(op),
-    );
+  /**
+   * Какие из `ops` с мига `since` не шли, а какие кончились отказом. Шло ли —
+   * по записи расписания: прогон, которому нечего делать, в журнал не пишется.
+   */
+  trouble(ops: readonly string[], since: number): JobTrouble {
+    const lastRuns = this.lastRuns();
+    const jobs = this.entries().filter(({ kind }) => kind === 'job');
     const last = new Map(jobs.map((it) => [it.op, it.result]));
-    const failing = [...last]
-      .filter(([, { ok, output }]) => !ok || (output?.failed ?? 0) > 0)
-      .map(([op]) => op);
-    return { runs: jobs.length, failing };
+    return {
+      missing: ops.filter((op) => (lastRuns[op] ?? 0) < since),
+      failing: ops.filter((op) => {
+        const run = last.get(op);
+        return run && (!run.ok || (run.output?.failed ?? 0) > 0);
+      }),
+    };
+  }
+
+  private lastRuns(): Readonly<Record<string, number>> {
+    const file = join(this.dbDir, JOB_RUNS_FILE);
+    if (!existsSync(file)) return {};
+    const { lastRuns }: LastRuns = JSON.parse(readFileSync(file, 'utf8'));
+    return lastRuns ?? {};
   }
 
   private files(): readonly string[] {

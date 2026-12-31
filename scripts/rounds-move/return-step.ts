@@ -1,12 +1,18 @@
 import { join } from 'node:path';
-import { DATA_FILES, type RoundsMovedMark } from '@o-scl/assembly';
+import {
+  DATA_FILES,
+  type RoundsMoved,
+  type RoundsMovedMark,
+} from '@o-scl/assembly';
 import { WishJsonRepo } from '@o-scl/be-wish';
 import { REVIEW_ROUND_TASK_KINDS } from '@o-scl/domain/peer-review/contract';
 import { COURSE_QUESTIONNAIRE_TASK_KINDS } from '@o-scl/domain/wish/contract';
 import { SchoolTasks } from '../school-tasks';
 import { PolisRounds } from './polis-rounds';
+import type { RoundsExport } from './rounds-export';
 import type {
-  MovedFile,
+  LateRecords,
+  Refusal,
   ReturnArgs,
   ReturnSeen,
   RoundsMovePorts,
@@ -22,8 +28,19 @@ const NEW_KINDS = [
 
 type Place = {
   readonly dbDir: string;
-  readonly file: MovedFile;
   readonly mark: RoundsMovedMark;
+  /** Что в отметке; нет — не перенесено. */
+  readonly moved: RoundsMoved | undefined;
+  /** Прежние записи, какими они вышли бы сейчас; `unmark` их не читает. */
+  readonly made: RoundsExport | undefined;
+};
+
+/** Перенесённые круги, которые разошлись с прежними записями: чьей рукой. */
+type Touched = {
+  /** Люди — на новой версии. */
+  readonly people: readonly Refusal[];
+  /** Прежняя версия, после отметки. */
+  readonly old: readonly Refusal[];
 };
 
 /** Шаги возврата: `plan` считает, `back` закрывает, `unmark` снимает отметку. */
@@ -39,7 +56,7 @@ export class ReturnStep {
     this.school = new SchoolReturn(
       new PolisRounds(ports.polis(args.polisUrl)),
       new WishJsonRepo(join(place.dbDir, DATA_FILES.wish)),
-      place.file,
+      place.made?.file ?? { rounds: [] },
     );
   }
 
@@ -47,26 +64,20 @@ export class ReturnStep {
   async run(): Promise<number> {
     const { mode } = this.args;
     if (mode === 'plan') return this.plan();
-    const mark = await this.place.mark.read();
-    if (!mark) {
-      if (mode === 'unmark') {
-        this.talk.say('Отметки уже нет');
-        return 0;
-      }
-      this.talk.refuse('Отметки о переносе нет: возвращать не с чего');
-      return 1;
+    if (this.place.moved) return mode === 'back' ? this.back() : this.unmark();
+    if (mode === 'unmark') {
+      this.talk.say('Отметки уже нет');
+      return 0;
     }
-    // Иначе возврат закрыл бы круги другого polis: репетиция рядом с живым
-    if (mark.polisUrl !== this.args.polisUrl) {
-      this.talk.refuse(`Переносили в другой polis: ${mark.polisUrl}`);
-      return 1;
-    }
-    return mode === 'back' ? this.back() : this.unmark();
+    this.talk.refuse('Отметки о переносе нет: возвращать не с чего');
+    return 1;
   }
 
   private async plan(): Promise<number> {
     const seen = await this.school.seen();
-    const { fresh, moved, touched, waiting, lost } = seen;
+    const { fresh, moved, waiting, lost } = seen;
+    const late = this.late();
+    const { people, old } = ReturnStep.touchedBy(seen, late);
     const open = fresh.filter(({ closed }) => !closed).length;
     const windows = fresh.filter(({ refs }) => refs?.streamId).length;
     this.talk.say(
@@ -74,8 +85,14 @@ export class ReturnStep {
       `В них законченных ответов: ${seen.finished}, начатых и не законченных: ${seen.drafts}`,
       `Желаний, которые ждут новый круг: ${waiting}`,
       `Открытых дел новых видов: ${await this.newTasks()}`,
-      `Перенесённых кругов: ${moved.length}, тронутых людьми: ${touched.length}`,
-      ...touched.map(({ id, why }) => `  ${id} — ${why}`),
+      `Перенесённых кругов: ${moved.length}, тронутых людьми: ${people.length}`,
+      ...people.map(({ id, why }) => `  ${id} — ${why}`),
+      ...(late.count > 0
+        ? [
+            `Прежняя версия писала после отметки, записей: ${late.count}; перенесённых среди них: ${old.length}`,
+            ...old.map(({ id, why }) => `  ${id} — ${why}`),
+          ]
+        : []),
       ...(lost.length > 0
         ? [`Желаний, чьего круга в polis нет: ${lost.length}`]
         : []),
@@ -104,14 +121,21 @@ export class ReturnStep {
   }
 
   /** Отказы — до первой записи. */
-  private isReturnable({ touched, lost, finished }: ReturnSeen): boolean {
+  private isReturnable(seen: ReturnSeen): boolean {
     const { talk, args } = this;
-    if (touched.length > 0) {
+    const { lost, finished } = seen;
+    const { people, old } = ReturnStep.touchedBy(seen, this.late());
+    if (old.length > 0) {
+      const what =
+        'Прежняя версия писала после отметки: в polis этого нет, в прежних файлах — цело. Новая ещё не работала — back не нужен: отмена в polis, unmark и снова с выгрузки. Работала — у круга два продолжения, решает человек';
+      talk.refuse(what, old);
+    }
+    if (people.length > 0) {
       const what =
         'Перенесённых касались на новой версии. В прежних файлах этого нет: возврат потеряет слова, а законченную анкету прежняя версия позовёт заново';
-      talk.refuse(what, touched);
-      return false;
+      talk.refuse(what, people);
     }
+    if (old.length + people.length > 0) return false;
     if (lost.length > 0) {
       const why = 'его круга в polis нет';
       const what =
@@ -151,6 +175,24 @@ export class ReturnStep {
     await this.place.mark.remove();
     this.talk.say('Отметка снята, прежнюю версию можно ставить');
     return 0;
+  }
+
+  private late(): LateRecords {
+    const { moved, made } = this.place;
+    return moved && made
+      ? made.writtenAfter(moved.at)
+      : { count: 0, roundIds: new Set() };
+  }
+
+  private static touchedBy(
+    { touched }: ReturnSeen,
+    { roundIds }: LateRecords,
+  ): Touched {
+    const isOld = ({ id }: Refusal) => roundIds.has(id);
+    return {
+      people: touched.filter((it) => !isOld(it)),
+      old: touched.filter(isOld),
+    };
   }
 
   private async newTasks(): Promise<number> {

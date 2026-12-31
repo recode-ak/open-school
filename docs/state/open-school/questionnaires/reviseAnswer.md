@@ -10,6 +10,7 @@
 
 - → Отказывает ошибкой: [Ответ не того вида](errors.md#answer/ANSWER_DOES_NOT_FIT) (внешний модуль), [Ответ стёрт](errors.md#answer/ANSWER_ERASED) (внешний модуль), [Об этом не спрашивали](errors.md#answer/ANSWER_NOT_ASKED) (внешний модуль), [Ответ не закончен](errors.md#answer/ANSWER_NOT_FINISHED) (внешний модуль), [Такого варианта нет](errors.md#answer/ANSWER_NO_SUCH_OPTION) (внешний модуль), [Этого вопроса сейчас нет](errors.md#answer/ANSWER_OFF_PATH) (внешний модуль), [Вопрос обязательный](errors.md#answer/ANSWER_REQUIRED) (внешний модуль), [Слишком много слов](errors.md#answer/ANSWER_TOO_LONG) (внешний модуль)
 - → Работает с агрегатом: [Ответ](answer.md) (внешний модуль)
+- ← Вызывает UC: [Исправить отзыв](../peer-review/reviseReview.md)
 
 ## Свойства
 

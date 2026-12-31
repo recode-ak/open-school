@@ -16,7 +16,9 @@
  * журналы — в `<копия>/rehearsal/<время>/`, читает их только хозяин.
  *
  * Код 1 — прогон негоден: бот не поднялся или не узнал человека из копии,
- * изменились дела перенесённых анкет, сверка или сводка дел не прошла. Порядок — docs/guides/ops/rounds-move.md.
+ * изменились дела перенесённых анкет или прежние файлы, обязательное задание
+ * (`rehearsal/required-jobs.ts`) не шло или кончилось отказом, час — не тот, в
+ * который шлют сводку дел. Порядок — docs/guides/ops/rounds-move.md.
  */
 import { join, resolve } from 'node:path';
 import { RehearsalCallLine } from './rehearsal/call-line';
@@ -32,7 +34,11 @@ if (args === undefined) {
 }
 const path = resolve(args.copy);
 const bot = args.bot === undefined ? undefined : resolve(args.bot);
-const live = ['/srv/open-school', join(import.meta.dir, '../data')];
+// `data` — отдельно: она может лежать в другом месте, а здесь быть ссылкой
+const live = [
+  ...['/srv/open-school', '/srv/open-school/data'],
+  join(import.meta.dir, '../data'),
+];
 const copy = new CopyDir(path, bot ? [...live, join(bot, 'data')] : live);
 const refusal = copy.refusal();
 if (refusal !== undefined) {

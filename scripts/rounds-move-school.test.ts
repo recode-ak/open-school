@@ -117,6 +117,18 @@ describe('школа после переноса', () => {
     expect(await world.wishes(name)).toEqual(['confirmed']);
   });
 
+  it('желание, чья анкета закончена до переноса: сверка закрепляет его, и ментор узнаёт', async () => {
+    world = await MovedWorld.start(dir());
+    await world.addWish('студент');
+    // Столько `export` и `check` и обещали
+    expect((await world.check()).out).toContain('законченных — 1');
+
+    const app = school();
+    await app.hour();
+    expect(app.events).toEqual([WishEvents.confirmed.name]);
+    expect(await world.wishes('студент')).toEqual(['confirmed']);
+  });
+
   it('назад и снова вперёд: закрытый круг чужого желания не решает', async () => {
     world = await MovedWorld.start(dir());
     await world.started('вернулся');

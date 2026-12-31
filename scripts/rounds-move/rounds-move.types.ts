@@ -73,6 +73,12 @@ export type MovedFile = { readonly rounds: readonly MovedRound[] };
 /** Круг и прежняя запись, из которой он собран. */
 export type MovedFrom = { readonly id: string; readonly round: MovedRound };
 
+/** Прежние записи новее отметки о переносе. */
+export type LateRecords = {
+  readonly count: number;
+  readonly roundIds: ReadonlySet<string>;
+};
+
 /** Что вышло из прежних записей одного рода. */
 export type Moved = {
   readonly rounds: readonly MovedFrom[];
@@ -139,7 +145,7 @@ export type ReturnSeen = {
   /** Круги, которые открыла новая версия. */
   readonly fresh: readonly SeenRound[];
   readonly moved: readonly SeenRound[];
-  /** Перенесённые, которых касались люди: чем они разошлись с файлом. */
+  /** Перенесённые, которые разошлись с прежними записями: чем. */
   readonly touched: readonly Refusal[];
   /** Законченных ответов в новых кругах и начатых в открытых. */
   readonly finished: number;
