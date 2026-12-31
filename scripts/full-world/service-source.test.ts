@@ -1,8 +1,11 @@
-import { afterAll, describe, expect, test } from 'bun:test';
+import { afterAll, describe, expect, setDefaultTimeout, test } from 'bun:test';
 import { mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ServiceSource } from './service-source';
+
+// `git commit` пишет с `fsync`: занятый диск держит тест дольше общего срока
+setDefaultTimeout(120_000);
 
 const CATALOG = {
   'open-polis': 'git+ssh://git@github.com/recode-ak/polis.git#v0.21.0',
