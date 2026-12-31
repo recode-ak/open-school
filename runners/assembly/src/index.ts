@@ -49,6 +49,8 @@ export type {
   OpenSchoolAppResolver,
 } from './open-school-app.types';
 export { OpenSchoolCallerResolver } from './open-school-caller-resolver';
+/** Кто: `scripts/rehearsal.ts`. Зачем: без этих сверок прогон репетиции негоден. */
+export { TASK_SYNCS } from './polis-feed';
 export { polisSource } from './polis-source';
 /** Кто: `scripts/rounds-move.ts`. Зачем: id перенесённых окон — тем же классом, что у новых кругов. */
 export { ReviewRoundIds } from './review-round-ids';

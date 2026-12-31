@@ -27,17 +27,20 @@ const POLL_MS = 25;
  */
 export class TelegramStandIn {
   private queue: { update_id: number }[] = [];
-  private lastUpdate = 0;
   private open = 0;
   private side: BotApiSide = async () => ({ ok: true, result: true });
 
   private constructor(
     private readonly cert: string,
     private readonly server: Bun.Server<undefined>,
+    private lastUpdate: number,
   ) {}
 
-  /** Нет `openssl` — отказ до подъёма процессов. */
-  static start(dir: string): TelegramStandIn {
+  /**
+   * Нет `openssl` — отказ до подъёма процессов. `lastUpdate` — номер, после
+   * которого идут апдейты: виденный раньше бот отсеет молча.
+   */
+  static start(dir: string, lastUpdate = 0): TelegramStandIn {
     if (Bun.which('openssl') === null) {
       throw new Error(
         'Мир: нет openssl в PATH — без него не сделать сертификат заменителя Telegram',
@@ -64,7 +67,7 @@ export class TelegramStandIn {
       tls: { key: Bun.file(key), cert: Bun.file(cert) },
       fetch: (req) => self.answer(req),
     });
-    self = new TelegramStandIn(cert, server);
+    self = new TelegramStandIn(cert, server, lastUpdate);
     return self;
   }
 

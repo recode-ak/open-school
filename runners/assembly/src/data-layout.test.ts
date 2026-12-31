@@ -21,6 +21,7 @@ const OUTSIDE_BACKUP = [
   'sources',
   'fullstack-js',
   'agent-week',
+  'web-passes',
 ];
 
 describe('DATA_FILES', () => {

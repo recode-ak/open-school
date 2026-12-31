@@ -11,15 +11,17 @@ import type { ScriptIo } from '../script-io.types';
 import { BotCalls } from './bot-calls';
 import type { CopyDir } from './copy-dir';
 import { JobRuns } from './job-runs';
+import { OldRounds } from './old-rounds';
 import type { RehearsalArgs } from './rehearsal.types';
+import { DIGEST, REQUIRED_BEFORE, REQUIRED_JOBS } from './required-jobs';
 import { SchoolBot } from './school-bot';
 
 const REPO = join(import.meta.dir, '../..');
 const DMG = join(REPO, 'node_modules/dmg-core/src/cli/main.ts');
-const HOUR_MS = 3_600_000;
+const MINUTE_MS = 60_000;
+const HOUR_MS = 60 * MINUTE_MS;
 /** За сколько до ровного часа часы бота начинают идти: на нём часовые задания. */
-const LEAD_MS = 5 * 60_000;
-const DIGEST = 'remindTasks';
+const LEAD_MS = 5 * MINUTE_MS;
 const SCRIPT = 'rehearsal';
 const ANSWER_MS = 15_000;
 /** Группа настроена: иначе бот звал бы организаторов её чинить. */
@@ -40,10 +42,11 @@ export class Rehearsal {
   /** Беды журнала за работу бота; контроль в счёт не идёт. */
   private readonly troubles = { warn: 0, error: 0 };
   private isControl = false;
-  /** Свой у каждого прогона: повтор прежнего номера бот отсеял бы молча. */
-  private nextUpdate = Math.floor(Date.now() / 1000);
   /** Чем прогон негоден; пусто — годен. */
   private readonly faults: string[] = [];
+  private readonly jobs: JobRuns;
+  private readonly old: OldRounds;
+  private readonly required: readonly string[];
 
   constructor(
     private readonly args: RehearsalArgs & { readonly ms: number },
@@ -56,12 +59,21 @@ export class Rehearsal {
     this.clock.by(args.shiftHours * HOUR_MS);
     const toHour = HOUR_MS - (this.clock.now() % HOUR_MS);
     this.clock.by((toHour - LEAD_MS + HOUR_MS) % HOUR_MS);
+    this.jobs = new JobRuns(args.copy);
+    this.old = new OldRounds(args.copy);
+    this.required = args.bot ? REQUIRED_BEFORE : REQUIRED_JOBS;
+    // На копии уже был прогон: часовые задания ждут часа с него
+    const last = this.jobs.lastOf(this.required);
+    const early = last + HOUR_MS - this.clock.now() - LEAD_MS - MINUTE_MS;
+    if (early > 0) this.clock.by(Math.ceil(early / HOUR_MS) * HOUR_MS);
   }
 
   /** Код выхода: 0 — прогон годен, что бы он ни показал. */
   async play(): Promise<number> {
     const { io, run } = this;
-    const telegram = TelegramStandIn.start(run.path);
+    // Номера — свои у каждого прогона: беседы копии помнят номера прежнего
+    const seen = Math.floor(Date.now() / 1000);
+    const telegram = TelegramStandIn.start(run.path, seen);
     try {
       await this.rehearse(telegram);
     } catch (error) {
@@ -81,6 +93,10 @@ export class Rehearsal {
 
   private async rehearse(telegram: TelegramStandIn): Promise<void> {
     const { args, run, io } = this;
+    io.log(`Часы бота: ${this.clock.text()}`);
+    if (new ReminderTime(this.clock.now() + LEAD_MS).slot() === undefined) {
+      throw new Error('в этот час школы сводку дел не шлют, сдвинь --shift');
+    }
     const witness = await this.copy.witness();
     if (witness === undefined) {
       throw new Error(
@@ -98,9 +114,7 @@ export class Rehearsal {
     telegram.serve(calls.side);
     await SchoolBot.checkNoUsers();
     const before = await SchoolTasks.read(args.polisUrl, SCRIPT);
-    const jobs = new JobRuns(args.copy);
     const from = this.clock.now();
-    io.log(`Часы бота: ${this.clock.text()}`);
     const bot = this.bot(telegram, await this.feed());
     io.log(`Бот запущен за ${await bot.started()} с`);
     await bot.works(args.ms);
@@ -111,31 +125,35 @@ export class Rehearsal {
     const unknown = await this.asked(stranger, telegram, calls);
     io.log(`Пик памяти бота: ${bot.process.peakMb()} МБ`);
     this.tell(calls, before, after);
-    this.tellSyncs(jobs);
-    this.tellDigest(jobs, from);
+    this.tellJobs(from);
+    this.tellOld();
     this.tellControl(known, unknown);
   }
 
-  /** Сверка дел после перерыва прошла: иначе дела и вести о них неполны. */
-  private tellSyncs(jobs: JobRuns): void {
-    const { runs, failing } = jobs.syncs();
-    this.io.log(`Сверок дел с polis: ${runs}, с отказом: ${failing.length}`);
-    if (runs === 0) this.faults.push('сверки дел с polis не было');
+  /** Не шло или не прошло обязательное — ноль сообщений ничего не значит. */
+  private tellJobs(from: number): void {
+    const { jobs, required } = this;
+    const { missing, failing } = jobs.trouble(required, from);
+    this.io.log(
+      `Обязательных заданий: ${required.length}, не шло: ${missing.length}, с отказом: ${failing.length}`,
+    );
+    this.io.log(`Сводка дел: людей с делами — ${jobs.processed(DIGEST)}`);
+    if (missing.length > 0) {
+      this.faults.push(`не шли задания: ${missing.join(', ')}`);
+    }
     if (failing.length > 0) {
-      this.faults.push(`сверка дел не прошла: ${failing.join(', ')}`);
+      this.faults.push(`задания с отказом: ${failing.join(', ')}`);
     }
   }
 
-  /** Сводка дел идёт раз в час, и не в любой: без неё ноль сообщений неполон. */
-  private tellDigest(jobs: JobRuns, from: number): void {
-    if (!jobs.isRunSince(DIGEST, from)) {
-      this.faults.push('утренней сводки дел за прогон не было');
-    } else if (new ReminderTime(this.clock.now()).slot() === undefined) {
-      this.io.log('Сводка дел: в этот час школы её не шлют, сдвинь --shift');
-    } else {
-      this.io.log(
-        `Сводка дел прошла, людей с делами: ${jobs.processed(DIGEST)}`,
-      );
+  /** Прежняя версия пишет их по праву, новой нельзя: на них держится возврат. */
+  private tellOld(): void {
+    const changed = this.old.changed().join(', ');
+    this.io.log(
+      `Прежние файлы отзывов и анкет изменились: ${changed || 'нет'}`,
+    );
+    if (changed && !this.args.bot) {
+      this.faults.push(`бот писал в прежние файлы: ${changed}`);
     }
   }
 
@@ -182,8 +200,7 @@ export class Rehearsal {
     calls: BotCalls,
   ): Promise<readonly string[]> {
     const said = calls.watch(witness);
-    const start = new TestUpdates().text(witness, '/start');
-    telegram.push([{ ...start, update_id: this.nextUpdate++ }]);
+    telegram.push([new TestUpdates().text(witness, '/start')]);
     await WorldProcess.until(
       () => 'ответ',
       () => said().length > 0,

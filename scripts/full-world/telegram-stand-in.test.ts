@@ -56,4 +56,11 @@ describe('TelegramStandIn', () => {
     void poll((result[0]?.update_id ?? 0) + 1);
     expect(telegram.pending).toBe(0);
   });
+
+  test('номера апдейтов — после названного: прежние бот уже видел', async () => {
+    telegram = TelegramStandIn.start(tmp().path, 700);
+    telegram.push([new TestUpdates().text(5, 'раз')]);
+    const got = await telegram.perform('getUpdates', { offset: 0 });
+    expect(got).toMatchObject({ result: [{ update_id: 701 }] });
+  });
 });

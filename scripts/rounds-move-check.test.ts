@@ -123,6 +123,7 @@ describe('rounds-move check', () => {
     expect(out.split('\n')).toEqual([
       'В polis перенесённых кругов: 10',
       'Отзывов: 6, анкет: 6, ответов в анкетах: 31',
+      'Ждущих желаний с кончившейся анкетой: законченных — 0, прерванных — 0',
       'Расхождений: 0',
     ]);
     expect(await new RoundsMovedMark(dir().path).read()).toBeUndefined();

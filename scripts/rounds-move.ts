@@ -14,19 +14,19 @@
  *            в файле: место, повод, вопросы, люди, слова и дни. Только читает.
  *   mark   — та же сверка и, по ответу «да», отметка о переносе
  *            `peer-review/rounds-moved.json`: без неё новая версия не стартует.
- *            Отметка стоит — ничего не меняет.
+ *            Отметка стоит — только сверка: прежняя версия могла после неё писать.
  *
  * Назад, на прежнюю версию:
  *   DB_DIR=<каталог> bun run scripts/rounds-move.ts plan|unmark --polis <адрес>
  *   DB_DIR=<каталог> bun run scripts/rounds-move.ts back --polis <адрес> --write [--finished <N>]
  *
  *   plan   — что возврат потеряет: новые круги, ответы в них, желания, дела.
- *            Только читает.
+ *            Только читает. Открыто прежнее окно — отказ.
  *   back   — по ответу «да» закрывает круги новой версии и решает желания,
  *            которые их ждут; людям не пишет. Перенесённых касались — отказ.
  *            `--finished` — сколько законченных ответов останется только в polis.
  *   unmark — новых открытых кругов, их дел и перенесённых в polis уже нет:
- *            по ответу «да» снимает отметку.
+ *            по ответу «да» снимает отметку. Прежних записей не читает.
  *
  * `POLIS_URL` из окружения не берётся (D-OS-27): адрес называют сами.
  * Перенос берёт только закрытые окна: открытое, как и запись, которой polis не
@@ -38,14 +38,17 @@
  * ⚠️ Живые данные — только с «да» Нурболата, бот остановлен. Образец файла —
  * `rounds-move/rounds.example.json`, люди в нём вымышлены.
  */
+import { join } from 'node:path';
 import {
   CourseRoundIds,
+  DATA_FILES,
   ReviewRoundIds,
   type RoundsMoved,
   RoundsMovedMark,
   U7_SCHOOL_STATIC,
 } from '@o-scl/assembly';
 import { DerivedPolisIds } from '@o-scl/be-stream';
+import { WishJsonRepo } from '@o-scl/be-wish';
 import { QuestionnairesModuleDef } from '@o-scl/domain/questionnaires/contract';
 import { PolisLink } from './polis-link';
 import { RoundsMoveCallLine } from './rounds-move/args';
@@ -62,7 +65,11 @@ import type {
   RoundsMovePorts,
 } from './rounds-move/rounds-move.types';
 import { StepTalk } from './rounds-move/step-talk';
+import { WaitingWishes } from './rounds-move/waiting-wishes';
 import { TerminalIo } from './terminal-io';
+
+const STALE_MARK =
+  'Отметка стоит, а сверка не сошлась. Новая версия ещё не работала — не запускать её: остановить бота, отменить перенос в polis, снять отметку (unmark) и начать с выгрузки. Уже работала — разошлось то, что сделали люди: отметку не трогать';
 
 /** Один шаг переноса или возврата над каталогом данных. */
 export class RoundsMoveRun {
@@ -124,15 +131,23 @@ export class RoundsMoveRun {
   private async step(): Promise<number> {
     const { args } = this;
     if (args.mode === 'export') return this.export(args.file);
+    const { dbDir, mark, ports, talk } = this;
+    const moved = await mark.read();
+    // Иначе шаг судил бы о другом polis, а возврат закрыл бы его круги
+    if (moved && moved.polisUrl !== args.polisUrl) {
+      talk.refuse(`Переносили в другой polis: ${moved.polisUrl}`);
+      return 1;
+    }
     if ('file' in args) {
       const { file, polisUrl } = args;
-      if (args.mode === 'mark') return this.place(file, polisUrl);
+      if (args.mode === 'mark') return this.place(file, polisUrl, moved);
       return (await this.checked(file, polisUrl)) ? 0 : 1;
     }
-    const made = await this.made();
-    if (!made) return 1;
-    const { dbDir, mark, ports, talk } = this;
-    const place = { dbDir, mark, file: made.file };
+    // `unmark` прежних записей не ждёт: окно, которое прежняя версия открыла
+    // после отметки, держало бы возврат, а с ним и её саму
+    const made = args.mode === 'unmark' ? undefined : await this.made();
+    if (!made && args.mode !== 'unmark') return 1;
+    const place = { dbDir, mark, moved, made };
     return new ReturnStep(args, place, ports, talk).run();
   }
 
@@ -143,6 +158,7 @@ export class RoundsMoveRun {
     const text = `${JSON.stringify(made.file, null, 1)}\n`;
     await new PrivateFile(path).write(text);
     for (const line of made.report()) io.log(line);
+    io.log(await this.waiting(made.file));
     io.log(`Файл: ${path}, права 600`);
     return 0;
   }
@@ -158,14 +174,28 @@ export class RoundsMoveRun {
     return this.talk.refuse(what, all);
   }
 
-  private async place(path: string, polisUrl: string): Promise<number> {
+  /** Желания, которые решит первый же запуск новой версии. */
+  private async waiting(file: MovedFile): Promise<string> {
+    const wishes = new WishJsonRepo(join(this.dbDir, DATA_FILES.wish));
+    const { finished, abandoned } = await new WaitingWishes(wishes).ended(file);
+    return `Ждущих желаний с кончившейся анкетой: законченных — ${finished}, прерванных — ${abandoned}`;
+  }
+
+  private async place(
+    path: string,
+    polisUrl: string,
+    moved: RoundsMoved | undefined,
+  ): Promise<number> {
     const { io, now } = this.ports;
-    if (await this.mark.read()) {
-      io.log(`Отметка уже стоит, не меняю: ${this.mark.path}`);
+    const numbers = await this.checked(path, polisUrl);
+    if (!numbers) {
+      if (moved) this.talk.refuse(STALE_MARK);
+      return 1;
+    }
+    if (moved) {
+      io.log(`Отметка уже стоит, и всё с ней сходится: ${this.mark.path}`);
       return 0;
     }
-    const numbers = await this.checked(path, polisUrl);
-    if (!numbers) return 1;
     if (!this.talk.isAgreed('Поставить отметку о переносе? Бот остановлен?')) {
       return 1;
     }
@@ -194,6 +224,7 @@ export class RoundsMoveRun {
     io.log(
       `Отзывов: ${numbers.reviews}, анкет: ${numbers.questionnaires}, ответов в анкетах: ${numbers.answers}`,
     );
+    io.log(await this.waiting(made.file));
     if (problems.length > 0) {
       const what = `polis не совпал с файлом (${problems.length}):`;
       return this.talk.refuse(what, problems);

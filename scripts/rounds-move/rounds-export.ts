@@ -1,6 +1,7 @@
 import { OldAnswers } from './old-answers';
 import { QuestionnaireRounds } from './questionnaire-rounds';
 import type {
+  LateRecords,
   MovedFile,
   MovedFrom,
   OldRecords,
@@ -16,6 +17,7 @@ import { WindowRounds } from './window-rounds';
 export class RoundsExport {
   readonly file: MovedFile;
   readonly refusals: readonly Refusal[];
+  private readonly rounds: readonly MovedFrom[];
 
   constructor(
     private readonly records: OldRecords,
@@ -30,6 +32,7 @@ export class RoundsExport {
       now,
     ).moved();
     const rounds = [...windows.rounds, ...courses.rounds];
+    this.rounds = rounds;
     this.file = {
       rounds: rounds
         .map(({ round }) => round)
@@ -74,6 +77,27 @@ export class RoundsExport {
       `Снято ответов на скрытые вопросы: ${trimmed.length}`,
       ...trimmed.map((it) => `  ${it}`),
     ];
+  }
+
+  /**
+   * Что прежняя версия записала позже мига `at`: сколько прежних записей и какие
+   * круги из них выходят.
+   */
+  writtenAfter(at: number): LateRecords {
+    const { windows, reviews, questionnaires } = this.records;
+    const isLate = (...days: readonly (number | undefined)[]) =>
+      days.some((day) => day !== undefined && day > at);
+    const late = new Set([
+      ...[...windows, ...questionnaires]
+        .filter((it) => isLate(it.createdAt, it.updatedAt))
+        .map(({ uuid }) => uuid),
+      ...reviews
+        .filter((it) => isLate(it.createdAt, it.updatedAt))
+        .map(({ campaignId }) => campaignId),
+    ]);
+    const mine = this.rounds.filter(({ id }) => late.has(id));
+    const roundIds = new Set(mine.map(({ round }) => round.roundId));
+    return { count: late.size, roundIds };
   }
 
   /** Два круга с одним id polis принял бы за повтор и потерял бы второй. */

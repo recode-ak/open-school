@@ -11,6 +11,12 @@ export type RehearsalArgs = {
   readonly bot?: string;
 };
 
+/** Обязательные задания, без которых прогон ничего не значит. */
+export type JobTrouble = {
+  readonly missing: readonly string[];
+  readonly failing: readonly string[];
+};
+
 /** Вызовы Bot API числами. */
 export type CallCounts = {
   readonly methods: Readonly<Record<string, number>>;

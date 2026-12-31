@@ -129,6 +129,28 @@ describe('rounds-move back', () => {
     expect(await world.wishes('начал')).toEqual(['abandoned']);
   });
 
+  it('круги закрылись, а до желаний не дошло — повтор решает их', async () => {
+    const world = await start();
+    const { roundId } = await world.started('открыл');
+    let isClosed = false;
+    const { code } = await world.back([], {
+      answers: ['да'],
+      over: (real) => async (uc, input, caller) => {
+        if (isClosed) {
+          return { ok: false, error: { code: 'SERVICE_UNAVAILABLE' } } as never;
+        }
+        isClosed = uc === (CloseRoundUcDef as unknown);
+        return real(uc, input, caller);
+      },
+    });
+    expect(code).toBe(1);
+    expect(await world.isClosed(roundId)).toBe(true);
+    expect(await world.wishes('открыл')).toEqual(['pending']);
+
+    expect((await world.back()).out).toContain('Желаний снято: 1');
+    expect(await world.wishes('открыл')).toEqual(['abandoned']);
+  });
+
   it('круг в желании не записан — закрытый всё равно его не дождётся', async () => {
     const world = await start();
     await world.started('открыл', { roundId: undefined });
@@ -239,5 +261,3 @@ describe('rounds-move unmark', () => {
     expect(await world.back()).toMatchObject({ code: 0, asked: [] });
   });
 });
-
-void [OpenAppTaskUcDef, ProjectsModuleDef, PolisLink];
