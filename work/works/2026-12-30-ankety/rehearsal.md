@@ -23,7 +23,7 @@ cd ~/dev/worktrees/polis/ankety && git bundle create /tmp/polis.bundle HEAD anke
 R=~/rehearsal-ankety; cd $R
 git clone -q -b ankety school.bundle school && git -C school rev-parse HEAD
 git clone -q polis.bundle polis-src
-git -C polis-src cat-file -t 159b646b4324aa0070adedbdcdcf0c568d24b731      # commit
+git -C polis-src cat-file -t 9833670e9afa58a21a9f26ed077dc0703b18920b      # commit
 export BUN_INSTALL_CACHE_DIR=$R/bun-cache
 ( cd school
   export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=url.file://$R/polis-src.insteadOf
