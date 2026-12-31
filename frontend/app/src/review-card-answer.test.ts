@@ -72,6 +72,32 @@ describe('карточка отзыва из записи polis', () => {
     });
   });
 
+  test('день отзыва — у сказанного, нет его — «Готово»', () => {
+    const answer = answerAbout(MENTOR);
+    const at = CLOSED - 86_400_000;
+    const said = answer.said.map((one) => ({ ...one, at }));
+
+    const dayOf = (one: PersonAnswer) =>
+      new ReviewCardOfAnswer(one).build(NAMES, TITLED).writtenAt;
+    expect(dayOf({ ...answer, said })).toBe(at);
+    expect(dayOf(answer)).toBe(answer.finishedAt);
+  });
+
+  test('слова сняты, прежние остались — текст пуст, прежний им не становится', () => {
+    const answer = answerAbout(MENTOR);
+    const said = answer.said.map(({ words: _, ...one }) => ({
+      ...one,
+      previous: [{ words: 'Объясняет понятно.', until: CLOSED }],
+    }));
+
+    const card = new ReviewCardOfAnswer({ ...answer, said }).build(
+      NAMES,
+      TITLED,
+    );
+    expect(card.text).toBe('');
+    expect(card.author.name).toBe('Иван Студент');
+  });
+
   test('ментор об ушедшем студенте: исход — у адресата, повод — уход', () => {
     const card = new ReviewCardOfAnswer(
       answerAbout(SUBJECT, {}, 'dropped'),

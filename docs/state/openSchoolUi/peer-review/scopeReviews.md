@@ -4,16 +4,16 @@
 
 Вид: Экран (`screen`) · id: `openSchoolUi/peer-review/scopeReviews`
 
-Отзывы потока по одному: повод с потоком и сроком учёбы, дата, автор и адресат с ролью и статусом, листание.
+Отзывы потока по одному, новые сверху: повод с потоком и сроком учёбы, дата, автор и адресат с ролью и статусом, сколько ответило, листание. Видны отзывы только закрытых окон.
 
 Код: `platform/ui/src/peer-review/read-scope-reviews/scope-reviews.screen.ts`, `frontend/peer-review/logic/src/read-scope-reviews/scope-reviews.scode.ts`, `frontend/peer-review/chat/src/read-scope-reviews/scope-reviews.view.ts`
 
 ## Связи
 
-- → Читает UC: [Поводы отзывов](../../open-school/peer-review/getReviewOccasions.md), [Отзывы скоупов](../../open-school/peer-review/listScopeReviews.md), [Поток](../../open-school/stream/getStream.md), [Состав потока](../../open-school/stream/getStreamMembers.md), [Люди по списку uuid](../../open-school/user/getUsersByIds.md) (внешний модуль)
+- → Читает UC: [Сказанное о людях](../../open-school/questionnaires/listPersonAnswers.md) (внешний модуль), [Состав потока](../../open-school/stream/getStreamMembers.md), [Люди по списку uuid](../../open-school/user/getUsersByIds.md) (внешний модуль)
 - ← Включает: [Отзывы потока](readScopeReviews.md)
 - ← Ведёт на экран: [💬 Отзывы](../streams/streamCard.md#reviews)
-- ← Ведёт на экран: [Новый отзыв](reviewReceived.md), [Отзыв переписан](reviewRewritten.md)
+- ← Ведёт на экран: [Новый отзыв](reviewReceived.md)
 
 ## Состав
 
@@ -32,7 +32,7 @@
 ## Свойства
 
 - `hint`: Прочитай, что участники потока написали друг о друге
-- `examples`: empty, toMentor, toClassmate, toStudent, unknownNames, longest
+- `examples`: empty, toMentor, toClassmate, toLeftStudent, unknownNames, longest
 
 ### `params`
 
@@ -40,7 +40,7 @@
 |---|---|---|---|
 | `streamId` | string (uuid) | да | Идентификатор потока |
 | `page` | integer | да | Номер карточки отзыва, с нуля |
-| `reviewId` | string (uuid) | нет | Идентификатор отзыва, чью карточку открыть; номер тогда не важен |
+| `reviewId` | string (uuid) | нет | Идентификатор отзыва из прежней ссылки; больше не ищется — открывается карточка по номеру |
 
 Незнакомые поля — отказ.
 
@@ -48,6 +48,6 @@
 
 | Поле | Тип | Обязательное | Описание |
 |---|---|---|---|
-| `review` | object (поля — в Def, отпечаток b762) | нет |  |
+| `review` | object (поля — в Def, отпечаток f881) | нет |  |
 | `index` | integer | да | Фактический номер показанной карточки, с нуля |
 | `total` | integer | да | Число отзывов потока |

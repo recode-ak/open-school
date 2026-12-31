@@ -131,7 +131,7 @@ describe('перезапуск посреди экрана школы', () => {
   let guest: SchoolPerson;
 
   beforeEach(async () => {
-    world = await OpenSchoolWorld.create('entry-restart');
+    world = await OpenSchoolWorld.create('entry-restart', { rounds: true });
     guest = world.person('guest');
   });
 
@@ -152,7 +152,7 @@ describe('перезапуск посреди экрана школы', () => {
     await guest.say('привет');
     expect(guest.last().text).toBe(NO_TEXT);
     expect(guest.place().message_id).toBe(hub.message_id);
-    expect(guest.place().text).toContain('Отзывы о школе · 1/3');
+    expect(guest.place().text).toContain('Отзывы о школе · 1/2');
   });
 });
 

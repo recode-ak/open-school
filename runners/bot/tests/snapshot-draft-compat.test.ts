@@ -38,7 +38,9 @@ describe('снимок версии 1 с черновиком — «Ввод п�
   let world: SchoolWorld;
 
   beforeEach(async () => {
-    world = await OpenSchoolWorld.create('snapshot-draft-compat');
+    world = await OpenSchoolWorld.create('snapshot-draft-compat', {
+      rounds: true,
+    });
     await DataCapsule.at(CAPSULE).mount(world, async (conversations) => {
       const files = await readdir(conversations);
       expect(files).toHaveLength(1);
@@ -64,6 +66,6 @@ describe('снимок версии 1 с черновиком — «Ввод п�
 
     expect(mentions(school, INTERRUPTED)).toBe(1);
     expect(school.last().text).toBe(NO_TEXT);
-    expect(school.place().text).toContain('Отзывы о школе · 1/3');
+    expect(school.place().text).toContain('Отзывы о школе · 1/2');
   });
 });

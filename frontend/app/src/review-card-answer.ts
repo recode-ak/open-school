@@ -89,11 +89,12 @@ export class ReviewCardOfAnswer {
   }
 
   /**
-   * День отзыва — единственное место, где он берётся. Пока это «Готово»; с полем
-   * `at` у сказанного в договоре polis станет `at ?? finishedAt`.
+   * День отзыва — единственное место, где он берётся: `at` сказанного, а нет его —
+   * «Готово». У отзыва один вопрос, поэтому и слово одно.
    */
   private get writtenAt(): number {
-    return this.answer.finishedAt;
+    const { said, finishedAt } = this.answer;
+    return said[0]?.at ?? finishedAt;
   }
 
   /** Срок учёбы: старт потока, если он не позже её последнего дня. */

@@ -1,15 +1,15 @@
 import {
-  MentorReviewTaskPlugDef,
   PeerReviewUiModuleDef,
-  ReviewCampaignScreenDef,
   ReviewGuideScreenDef,
-  ReviewHubScreenDef,
-  ReviewInputScreenDef,
-  ReviewReceivedNotificationDef,
-  ReviewRewrittenNotificationDef,
-  ReviewWindowClosedNotificationDef,
+  ReviewRoundScreenDef,
+  ReviewRoundsScreenDef,
+  ReviewsToldNotificationDef,
+  ReviewWordsScreenDef,
+  RoundEndedTaskPlugDef,
+  RoundLastDayNotificationDef,
+  RoundLeftTaskPlugDef,
+  RoundMissedNotificationDef,
   ScopeReviewsScreenDef,
-  SubjectReviewsTaskPlugDef,
 } from '@o-scl/ui';
 import { CodeLoader, CodeLoaders } from 'dmg-ui';
 // gen:imports
@@ -18,25 +18,60 @@ import { CodeLoader, CodeLoaders } from 'dmg-ui';
 export const peerReviewCodes = (): CodeLoaders =>
   CodeLoaders.of(PeerReviewUiModuleDef, [
     CodeLoader.screen(
-      ReviewHubScreenDef,
+      ReviewRoundsScreenDef,
       async () =>
         new (
-          await import('./write-reviews/review-hub.scode')
-        ).ReviewHubScreenCode(),
+          await import('./write-round-reviews/review-rounds.scode')
+        ).ReviewRoundsScreenCode(),
     ),
     CodeLoader.screen(
-      ReviewCampaignScreenDef,
+      ReviewRoundScreenDef,
       async () =>
         new (
-          await import('./shared/review-campaign.scode')
-        ).ReviewCampaignScreenCode(),
+          await import('./shared/review-round.scode')
+        ).ReviewRoundScreenCode(),
     ),
     CodeLoader.screen(
-      ReviewInputScreenDef,
+      ReviewWordsScreenDef,
       async () =>
         new (
-          await import('./shared/review-input.scode')
-        ).ReviewInputScreenCode(),
+          await import('./shared/review-words.scode')
+        ).ReviewWordsScreenCode(),
+    ),
+    CodeLoader.plug(
+      RoundEndedTaskPlugDef,
+      async () =>
+        new (
+          await import('./write-round/round-ended-task.pcode')
+        ).RoundEndedTaskPlugCode(),
+    ),
+    CodeLoader.plug(
+      RoundLeftTaskPlugDef,
+      async () =>
+        new (
+          await import('./write-round/round-ended-task.pcode')
+        ).RoundEndedTaskPlugCode(),
+    ),
+    CodeLoader.notification(
+      ReviewsToldNotificationDef,
+      async () =>
+        new (
+          await import('./shared/reviews-told.ncode')
+        ).ReviewsToldNotificationCode(),
+    ),
+    CodeLoader.notification(
+      RoundLastDayNotificationDef,
+      async () =>
+        new (
+          await import('./shared/round-last-day.ncode')
+        ).RoundLastDayNotificationCode(),
+    ),
+    CodeLoader.notification(
+      RoundMissedNotificationDef,
+      async () =>
+        new (
+          await import('./shared/round-missed.ncode')
+        ).RoundMissedNotificationCode(),
     ),
     CodeLoader.screen(
       ReviewGuideScreenDef,
@@ -51,41 +86,6 @@ export const peerReviewCodes = (): CodeLoaders =>
         new (
           await import('./read-scope-reviews/scope-reviews.scode')
         ).ScopeReviewsScreenCode(),
-    ),
-    CodeLoader.notification(
-      ReviewReceivedNotificationDef,
-      async () =>
-        new (
-          await import('./read-scope-reviews/review-received.ncode')
-        ).ReviewReceivedNotificationCode(),
-    ),
-    CodeLoader.plug(
-      MentorReviewTaskPlugDef,
-      async () =>
-        new (
-          await import('./write-mentee-review/mentor-review-task.pcode')
-        ).MentorReviewTaskPlugCode(),
-    ),
-    CodeLoader.plug(
-      SubjectReviewsTaskPlugDef,
-      async () =>
-        new (
-          await import('./write-fate-reviews/subject-reviews-task.pcode')
-        ).SubjectReviewsTaskPlugCode(),
-    ),
-    CodeLoader.notification(
-      ReviewRewrittenNotificationDef,
-      async () =>
-        new (
-          await import('./read-scope-reviews/review-rewritten.ncode')
-        ).ReviewRewrittenNotificationCode(),
-    ),
-    CodeLoader.notification(
-      ReviewWindowClosedNotificationDef,
-      async () =>
-        new (
-          await import('./shared/review-window-closed.ncode')
-        ).ReviewWindowClosedNotificationCode(),
     ),
     // gen:codes
   ]);

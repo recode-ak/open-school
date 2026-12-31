@@ -60,8 +60,8 @@ import {
 } from '@o-scl/domain/member/contract';
 import {
   ExpiryHours,
-  PEER_REVIEW_TASK_KINDS,
   PeerReviewModuleDef,
+  REVIEW_ROUND_TASK_KINDS,
 } from '@o-scl/domain/peer-review/contract';
 import type { TaskTurns } from '@o-scl/domain/projects/contract';
 import {
@@ -711,7 +711,7 @@ export class OpenSchoolApp {
             expiryHours: new ExpiryHours(repos.schoolZone),
             polisOf: (streamId) =>
               new DerivedPolisIds(repos.polis.id, streamId).polisId,
-            windowId: (key) => new ReviewRoundIds(key).roundId,
+            roundIdsOf: (key) => new ReviewRoundIds(key),
             // Прежние окна ещё не переносили: миг назовёт файл отметки переноса
             roundsMovedAt: () => undefined,
             pause: () => Bun.sleep(ROUND_PAUSE_MS),
@@ -732,12 +732,13 @@ export class OpenSchoolApp {
             kinds: [
               ...Object.values(STREAM_TASK_KINDS),
               ...Object.values(COURSE_QUESTIONNAIRE_TASK_KINDS),
-              ...Object.values(PEER_REVIEW_TASK_KINDS),
+              ...Object.values(REVIEW_ROUND_TASK_KINDS),
             ],
             // Виды со своей цепочкой касаний объявляют их владельцы (D-OS-19).
             selfTouchedKinds: [
               ...STREAM_SELF_TOUCHED_TASK_KINDS,
               ...COURSE_QUESTIONNAIRE_SELF_TOUCHED_TASK_KINDS,
+              ...Object.values(REVIEW_ROUND_TASK_KINDS),
             ],
             quietKinds: COURSE_QUESTIONNAIRE_QUIET_TASK_KINDS,
           }),

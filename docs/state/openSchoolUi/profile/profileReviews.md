@@ -4,13 +4,13 @@
 
 Вид: Экран (`screen`) · id: `openSchoolUi/profile/profileReviews`
 
-Отзывы о человеке в одном потоке по роли адресата («как о студенте» или «как о менторе»), по одному, новые сверху: всегда `listReviewsAbout` с `userId`, потоком и ролью — для своих и чужих один путь. Шапка: сколько отзывов; повод, поток, ментор и имена — для показанной карточки. Читаются обязательно список, повод и имена; поток (`getStream`) декоративен — без него карточка короче, а промолчал сервис потоков — на месте названия «данные не получены».
+Отзывы о человеке в одном потоке по его роли («как о студенте» — от ментора и соучеников, «как о менторе» — от студентов), по одному, новые сверху; видны только отзывы закрытых окон. Поток обязателен: по его полису и отбираются отзывы.
 
 Код: `platform/ui/src/profile/shared/profile-reviews.screen.ts`, `frontend/profile/logic/src/shared/profile-reviews.scode.ts`, `frontend/profile/chat/src/shared/profile-reviews.view.ts`
 
 ## Связи
 
-- → Читает UC: [Поводы отзывов](../../open-school/peer-review/getReviewOccasions.md), [Отзывы о человеке](../../open-school/peer-review/listReviewsAbout.md), [Поток](../../open-school/stream/getStream.md), [Люди по списку uuid](../../open-school/user/getUsersByIds.md) (внешний модуль)
+- → Читает UC: [Сказанное о людях](../../open-school/questionnaires/listPersonAnswers.md) (внешний модуль), [Поток](../../open-school/stream/getStream.md), [Люди по списку uuid](../../open-school/user/getUsersByIds.md) (внешний модуль)
 - ← Включает: [Профиль](viewProfile.md), [Отзывы о человеке](viewReviews.md)
 - ← Ведёт на экран: [📥 Отзывы](profileMentoring.md#reviews), [След. ▶️](profileReviews.md#next), [◀️ Пред.](profileReviews.md#prev), [📥 Отзывы](../streams/studentCard.md#reviews)
 
@@ -30,7 +30,7 @@
 ## Свойства
 
 - `hint`: Что пишут о человеке студенты и менторы
-- `examples`: single, middle, streamSilent, empty
+- `examples`: single, middle, empty
 
 ### `params`
 
@@ -47,6 +47,6 @@
 
 | Поле | Тип | Обязательное | Описание |
 |---|---|---|---|
-| `review` | object (поля — в Def, отпечаток b762) | нет |  |
+| `review` | object (поля — в Def, отпечаток f881) | нет |  |
 | `index` | integer | да | Фактический номер показанной карточки, с нуля |
 | `total` | integer | да | Число отзывов о человеке в этом потоке и роли |

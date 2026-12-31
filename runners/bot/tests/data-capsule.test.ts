@@ -54,7 +54,7 @@ describe('Капсула 0.5.0: беседа школы продолжается
   let world: SchoolWorld;
 
   beforeEach(async () => {
-    world = await OpenSchoolWorld.create('data-capsule');
+    world = await OpenSchoolWorld.create('data-capsule', { rounds: true });
     await DataCapsule.at(CAPSULE).mount(world);
   });
 
@@ -62,10 +62,12 @@ describe('Капсула 0.5.0: беседа школы продолжается
     await world.cleanup();
   });
 
+  // Отзывов в капсуле было три, стало два: третий — из окна, которое ещё
+  // открыто, а круг до «Готово» обоих слов не показывает.
   // Вид экрана отзывов сменился намеренно (0.7.0, общая карточка отзыва):
   // первое нажатие на старом сообщении — «Экран обновился.» и свежий вид той
   // же карточки (D-UI-46), второе листает. Решение Нурболата, 2026-11-27.
-  test('«След. ▶️» на отзывах из капсулы правит то же сообщение — «Экран обновился.», затем отзыв 2/3', async () => {
+  test('«След. ▶️» на отзывах из капсулы правит то же сообщение — «Экран обновился.», затем отзыв 2/2', async () => {
     const school = world.person(SCHOOL);
     const reviews = school.last();
     expect(reviews.text).toContain('Отзывы о школе · 1/3');
@@ -75,12 +77,12 @@ describe('Капсула 0.5.0: беседа школы продолжается
     expect(lineOf(school, reviews.message_id)?.edits).toBe(1);
     expect(school.last().message_id).toBe(reviews.message_id);
     expect(school.last().text).toContain('Экран обновился.');
-    expect(school.last().text).toContain('Отзывы о школе · 1/3');
+    expect(school.last().text).toContain('Отзывы о школе · 1/2');
 
     await school.press('След. ▶️');
 
     expect(lineOf(school, reviews.message_id)?.edits).toBe(2);
-    expect(school.last().text).toContain('2/3');
+    expect(school.last().text).toContain('2/2');
   });
 
   test('«Назад» на отзывах из капсулы — хаб школы', async () => {

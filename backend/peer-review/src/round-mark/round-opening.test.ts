@@ -18,7 +18,7 @@ import {
   type Result,
 } from 'dmg-core';
 import { expectErr, expectOk, testUuid } from 'dmg-core/testing';
-import { polisOf, windowId } from '../peer-review.fixture';
+import { polisOf, roundIdsOf } from '../peer-review.fixture';
 import { RoundOpening } from './round-opening';
 
 // Исходы открытия круга. Что в круге — тесты `ReviewRound`, живой ответ polis —
@@ -62,10 +62,7 @@ const open = async (
       return given.answer ?? ok({ opened: true });
     },
     polisOf,
-    idsOf: (key) => ({
-      roundId: windowId(key),
-      askedId: (role) => testUuid(`${windowId(key)} ${role}`),
-    }),
+    roundIdsOf,
     term: new RoundTerm(new ExpiryHours(LocalZone.of('Asia/Almaty'))),
   }).open(LEFT, SETTLED_AT);
   return { res, asked };
@@ -76,7 +73,7 @@ describe('RoundOpening', () => {
     const { res, asked } = await open();
 
     expect(expectOk(res)).toBe('opened');
-    const roundId = windowId({
+    const { roundId } = roundIdsOf({
       ...{ scopeId: STREAM, subjectId: SUBJECT, fateKind: 'left' },
     });
     expect(asked).toMatchObject([

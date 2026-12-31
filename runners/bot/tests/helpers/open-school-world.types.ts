@@ -44,6 +44,11 @@ export type SchoolWorldOptions = {
    * Не вместе с `silentPolis`: там у школы сервис, а не память.
    */
   readonly polis?: { readonly down: boolean };
+  /**
+   * Окна и отзывы мира лежат в polis кругами (`ReviewRounds.seed`); без этого
+   * кругов у мира нет. Не вместе с `silentPolis: 'always'`.
+   */
+  readonly rounds?: true;
   /** Администраторы `/log_level`. */
   readonly adminTelegramIds?: readonly number[];
   /** Dev-аккаунт (`DevMode`): `/persona` и `/clock`; человек мира с этим id — в `guests`. */

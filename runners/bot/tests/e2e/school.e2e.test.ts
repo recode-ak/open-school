@@ -18,7 +18,7 @@ describe('E2E: школа', () => {
   });
 
   test('сквозной: меню → хаб → отзывы → листание → каталог потоков → хаб → главное меню', async () => {
-    world = await OpenSchoolWorld.create('school-e2e');
+    world = await OpenSchoolWorld.create('school-e2e', { rounds: true });
     const guest = world.person('guest');
 
     await guest.say('/start');

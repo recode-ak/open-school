@@ -14,7 +14,7 @@ import {
   PEER_A,
   STREAM_TITLE,
   SUBJECT,
-} from '../peer-review-campaigns.test-kit';
+} from '../peer-review-people.test-kit';
 import {
   askedId,
   CLOSES_AT,

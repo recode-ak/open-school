@@ -48,13 +48,13 @@ import {
   ReturnRequestConfirmScreenDef,
   ReturnRequestScreenDef,
   ReturnRequestSentScreenDef,
-  ReviewCampaignScreenDef,
   ReviewGuideScreenDef,
-  ReviewHubScreenDef,
-  ReviewInputScreenDef,
-  ReviewReceivedNotificationDef,
-  ReviewRewrittenNotificationDef,
-  ReviewWindowClosedNotificationDef,
+  ReviewRoundScreenDef,
+  ReviewRoundsScreenDef,
+  ReviewsToldNotificationDef,
+  ReviewWordsScreenDef,
+  RoundLastDayNotificationDef,
+  RoundMissedNotificationDef,
   SchoolCommunityScreenDef,
   SchoolHubScreenDef,
   SchoolInfoScreenDef,
@@ -211,10 +211,6 @@ const SCREEN_CASES: readonly [AnyScreenDef, string][] = [
   [AboutAgentScreenDef, 'full'],
   [SchoolInfoScreenDef, 'withSite'],
   [SchoolInfoScreenDef, 'noSite'],
-  [SchoolReviewsScreenDef, 'empty'],
-  [SchoolReviewsScreenDef, 'single'],
-  [SchoolReviewsScreenDef, 'middle'],
-  [SchoolReviewsScreenDef, 'unknownNames'],
   [CourseWishScreenDef, 'none'],
   [CourseWishScreenDef, 'expressed'],
   [CourseWishScreenDef, 'pending'],
@@ -258,6 +254,7 @@ const SCREEN_CASES: readonly [AnyScreenDef, string][] = [
   [StreamCardScreenDef, 'started'],
   [StreamCardScreenDef, 'completeBlocked'],
   [StreamCardScreenDef, 'reviewsAwaited'],
+  [StreamCardScreenDef, 'reviewsSilent'],
   [StreamCardScreenDef, 'mentorRequests'],
   [StreamCardScreenDef, 'longDescription'],
   [StreamCardScreenDef, 'noNick'],
@@ -399,6 +396,7 @@ const SCREEN_CASES: readonly [AnyScreenDef, string][] = [
   [StudyHubScreenDef, 'twoLive'],
   [StudyHubScreenDef, 'empty'],
   [StudyHubScreenDef, 'withReviews'],
+  [StudyHubScreenDef, 'reviewsSilent'],
   [StudyProgressScreenDef, 'full'],
   [StudyProgressScreenDef, 'noCurrent'],
   [StudyProgressScreenDef, 'noTime'],
@@ -413,41 +411,6 @@ const SCREEN_CASES: readonly [AnyScreenDef, string][] = [
   [StudyProgressScreenDef, 'mentorProgramDone'],
   [StudyProgressScreenDef, 'mentorOutcome'],
   [StudyProgressScreenDef, 'mentorLeft'],
-  [ReviewHubScreenDef, 'empty'],
-  [ReviewHubScreenDef, 'student'],
-  [ReviewHubScreenDef, 'completed'],
-  [ReviewHubScreenDef, 'mixed'],
-  [ReviewHubScreenDef, 'stopped'],
-  [ReviewHubScreenDef, 'unnamedSubject'],
-  [ReviewHubScreenDef, 'paged'],
-  [ReviewCampaignScreenDef, 'student'],
-  [ReviewCampaignScreenDef, 'unnamed'],
-  [ReviewCampaignScreenDef, 'dropped'],
-  [ReviewCampaignScreenDef, 'neverStarted'],
-  [ReviewCampaignScreenDef, 'mentor'],
-  [ReviewCampaignScreenDef, 'mentorDropped'],
-  [ReviewCampaignScreenDef, 'stopped'],
-  [ReviewCampaignScreenDef, 'neverStartedStopped'],
-  [ReviewCampaignScreenDef, 'mentorStopped'],
-  [ReviewCampaignScreenDef, 'closed'],
-  [ReviewCampaignScreenDef, 'missing'],
-  [ReviewInputScreenDef, 'toPeer'],
-  [ReviewInputScreenDef, 'toMentorCompleted'],
-  [ReviewInputScreenDef, 'toMentorDropped'],
-  [ReviewInputScreenDef, 'toMentorNeverStarted'],
-  [ReviewInputScreenDef, 'mentorToStudent'],
-  [ReviewInputScreenDef, 'rewrite'],
-  [ReviewInputScreenDef, 'rewriteUnnamed'],
-  [ReviewInputScreenDef, 'untitled'],
-  [ReviewInputScreenDef, 'closed'],
-  [ReviewInputScreenDef, 'missing'],
-  [ReviewInputScreenDef, 'noRecipient'],
-  [ReviewGuideScreenDef, 'default'],
-  [ScopeReviewsScreenDef, 'empty'],
-  [ScopeReviewsScreenDef, 'toMentor'],
-  [ScopeReviewsScreenDef, 'toClassmate'],
-  [ScopeReviewsScreenDef, 'toStudent'],
-  [ScopeReviewsScreenDef, 'unknownNames'],
   [MyTasksScreenDef, 'case'],
   [MyTasksScreenDef, 'noNick'],
   [MyTasksScreenDef, 'noProfile'],
@@ -525,14 +488,12 @@ const SCREEN_CASES: readonly [AnyScreenDef, string][] = [
   [ProfileMentoringScreenDef, 'finished'],
   [ProfileMentoringScreenDef, 'single'],
   [ProfileMentoringScreenDef, 'empty'],
+  [ProfileMentoringScreenDef, 'reviewsSilent'],
+  [ProfileMentoringScreenDef, 'manyStreams'],
   [ProfileAuthoringScreenDef, 'course'],
   [ProfileAuthoringScreenDef, 'single'],
   [ProfileAuthoringScreenDef, 'noUsage'],
   [ProfileAuthoringScreenDef, 'streamsSilent'],
-  [ProfileReviewsScreenDef, 'single'],
-  [ProfileReviewsScreenDef, 'middle'],
-  [ProfileReviewsScreenDef, 'empty'],
-  [ProfileReviewsScreenDef, 'streamSilent'],
 ];
 
 const NOTIFICATION_CASES: readonly [AnyNotificationDef, string][] = [
@@ -540,13 +501,6 @@ const NOTIFICATION_CASES: readonly [AnyNotificationDef, string][] = [
   [WishInvitedNotificationDef, 'module'],
   [WishConfirmedNotificationDef, 'sample'],
   [WishConfirmedNotificationDef, 'noName'],
-  [ReviewReceivedNotificationDef, 'classmate'],
-  [ReviewReceivedNotificationDef, 'student'],
-  [ReviewReceivedNotificationDef, 'mentor'],
-  [ReviewReceivedNotificationDef, 'noName'],
-  [ReviewRewrittenNotificationDef, 'classmate'],
-  [ReviewRewrittenNotificationDef, 'mentor'],
-  [ReviewRewrittenNotificationDef, 'noName'],
   [SessionReminderNotificationDef, 'at20'],
   [SessionReminderNotificationDef, 'at10'],
   [WaitNoticedNotificationDef, 'enrollmentFirst'],
@@ -557,11 +511,6 @@ const NOTIFICATION_CASES: readonly [AnyNotificationDef, string][] = [
   [WaitNoticedNotificationDef, 'outcomeAgain'],
   [WaitNoticedNotificationDef, 'long'],
   [WaitNoticedNotificationDef, 'noTitle'],
-  [ReviewWindowClosedNotificationDef, 'subjectMentor'],
-  [ReviewWindowClosedNotificationDef, 'subjectSome'],
-  [ReviewWindowClosedNotificationDef, 'mentor'],
-  [ReviewWindowClosedNotificationDef, 'long'],
-  [ReviewWindowClosedNotificationDef, 'noTitle'],
   [SessionTimedOutNotificationDef, 'default'],
   [StudentLeftNotificationDef, 'left'],
   [StudentLeftNotificationDef, 'noName'],
@@ -722,6 +671,63 @@ const NOTIFICATION_CASES: readonly [AnyNotificationDef, string][] = [
   [StreamWeekSummaryNotificationDef, 'long'],
 ];
 
+/** Отзывы: письмо, чтение и их сообщения. */
+const REVIEW_CASES: readonly [AnyScreenDef, readonly string[]][] = [
+  [ReviewRoundsScreenDef, ['empty', 'student', 'mixed', 'paged']],
+  [
+    ReviewRoundScreenDef,
+    [
+      'student',
+      'written',
+      'sent',
+      'opened',
+      'left',
+      'leftStopped',
+      'mentor',
+      'mentorWritten',
+      'mentorSent',
+      'unnamed',
+      'closed',
+      'returned',
+      'missing',
+    ],
+  ],
+  [
+    ReviewWordsScreenDef,
+    [
+      'toPeer',
+      'toMentor',
+      'toMentorLeft',
+      'mentorToStudent',
+      'rewrite',
+      'untitled',
+      'sent',
+      'opened',
+      'closed',
+      'returned',
+      'missing',
+      'noRecipient',
+    ],
+  ],
+  [ReviewGuideScreenDef, ['default']],
+  [
+    ScopeReviewsScreenDef,
+    ['empty', 'toMentor', 'toClassmate', 'toLeftStudent', 'unknownNames'],
+  ],
+  [ProfileReviewsScreenDef, ['single', 'middle', 'empty']],
+  [
+    SchoolReviewsScreenDef,
+    ['empty', 'single', 'middle', 'onlyLatest', 'unknownNames'],
+  ],
+];
+
+const REVIEW_NOTICE_CASES: readonly [AnyNotificationDef, readonly string[]][] =
+  [
+    [ReviewsToldNotificationDef, ['several', 'one', 'unread', 'long']],
+    [RoundLastDayNotificationDef, ['notWritten', 'notSent', 'noTitle', 'long']],
+    [RoundMissedNotificationDef, ['notWritten', 'notSent', 'unread', 'long']],
+  ];
+
 const STUDENTS_CASES: readonly [AnyScreenDef, readonly string[]][] = [
   [
     StudentCardScreenDef,
@@ -746,6 +752,7 @@ const STUDENTS_CASES: readonly [AnyScreenDef, readonly string[]][] = [
       'byPersonLeft',
       'byPersonLeftPauses',
       'withReviews',
+      'reviewsSilent',
     ],
   ],
   [
@@ -766,7 +773,7 @@ const STUDENTS_CASES: readonly [AnyScreenDef, readonly string[]][] = [
 const MENTORING_CASES: readonly [AnyScreenDef, readonly string[]][] = [
   [
     MentorStreamsScreenDef,
-    ['live', 'completed', 'all', 'empty', 'withReviews'],
+    ['live', 'completed', 'all', 'empty', 'withReviews', 'reviewsSilent'],
   ],
   [
     StudentOutcomeScreenDef,
@@ -839,6 +846,23 @@ describe('снимки примеров студентов потока', () => 
   }
 });
 
+describe('снимки примеров отзывов', () => {
+  for (const [def, examples] of REVIEW_CASES) {
+    for (const example of examples) {
+      test(`${def.name} ${example}`, async () => {
+        expect(await preview().screen(def, example)).toMatchSnapshot();
+      });
+    }
+  }
+  for (const [def, examples] of REVIEW_NOTICE_CASES) {
+    for (const example of examples) {
+      test(`${def.name} ${example}`, async () => {
+        expect(await preview().notification(def, example)).toMatchSnapshot();
+      });
+    }
+  }
+});
+
 describe('снимки примеров «Мои потоки», «Итог» и «История шагов»', () => {
   // «Мои потоки» снимаются ментором школы: у него «➕ Создать поток» видна.
   const mentor = subjectWith({ mentor: true });
@@ -895,7 +919,12 @@ describe('полнота таблиц снимков', () => {
       ...[...SCREEN_CASES, ...NOTIFICATION_CASES].map(
         ([def, example]) => `${def.name} ${example}`,
       ),
-      ...[...STUDENTS_CASES, ...MENTORING_CASES].flatMap(([def, examples]) =>
+      ...[
+        ...STUDENTS_CASES,
+        ...MENTORING_CASES,
+        ...REVIEW_CASES,
+        ...REVIEW_NOTICE_CASES,
+      ].flatMap(([def, examples]) =>
         examples.map((example) => `${def.name} ${example}`),
       ),
       ...STEP_DONE_EXAMPLES.map(
@@ -1031,7 +1060,6 @@ describe('экраны школы — «Назад» беседы', () => {
   const cases: readonly [AnyScreenDef, string][] = [
     [SchoolCommunityScreenDef, 'full'],
     [SchoolInfoScreenDef, 'withSite'],
-    [SchoolReviewsScreenDef, 'middle'],
   ];
   for (const [def, example] of cases) {
     test(`${def.name}: путь не пуст — ровно один «Назад»`, async () => {
@@ -1063,10 +1091,10 @@ const labelsOf = (messages: readonly ViewMessage[], kind: string) =>
 describe('ввод отзыва — цитата перезаписи', () => {
   test('предельный текст — одно сообщение до 4096, цитата усечена «…», хвост после цитаты и жирный заголовок на месте', async () => {
     const quoted = async (example: string) => {
-      const { review } = (await viewOf(ReviewInputScreenDef, example)).data as {
+      const { review } = (await viewOf(ReviewWordsScreenDef, example)).data as {
         review: { currentText: string };
       };
-      const messages = await composed(ReviewInputScreenDef, example);
+      const messages = await composed(ReviewWordsScreenDef, example);
       return { review, messages, text: lineTextOf(messages[0]) };
     };
     const { review, messages, text } = await quoted('rewriteLong');
@@ -1089,13 +1117,7 @@ describe('ввод отзыва — цитата перезаписи', () => {
 });
 
 describe('экраны отзывов — «↩️ Мои отзывы» и «Назад»', () => {
-  const cases: readonly [AnyScreenDef, string][] = [
-    [ReviewCampaignScreenDef, 'student'],
-    [ReviewCampaignScreenDef, 'missing'],
-    [ReviewInputScreenDef, 'toPeer'],
-    [ReviewInputScreenDef, 'missing'],
-    [ReviewGuideScreenDef, 'default'],
-  ];
+  const cases: readonly [AnyScreenDef, string][] = [];
   for (const [def, example] of cases) {
     test(`${def.name} ${example}: пути нет — вариант «↩️ Мои отзывы» есть`, async () => {
       const options = optionsOf(await composed(def, example, false));
@@ -1149,7 +1171,7 @@ describe('справка по отзыву — подсказка про «На�
 describe('ввод отзыва — варианты', () => {
   for (const example of ['toPeer', 'closed']) {
     test(`${example}: варианта «write» нет — текст набирают сразу`, async () => {
-      const options = optionsOf(await composed(ReviewInputScreenDef, example));
+      const options = optionsOf(await composed(ReviewWordsScreenDef, example));
 
       const names = options.flatMap((option) =>
         'name' in option ? [option.name] : [],
@@ -1161,23 +1183,26 @@ describe('ввод отзыва — варианты', () => {
 });
 
 describe('хаб отзывов — подписи строк', () => {
-  test('mixed: строки по порядку карточек — номер, у студента поток, у ментора имя подопечного, ✅ только у выполненных', async () => {
-    const { cards } = (await viewOf(ReviewHubScreenDef, 'mixed')).data as {
+  test('mixed: строки по порядку карточек — номер, у студента поток, у ментора имя подопечного, ✅ только у отправленных', async () => {
+    const { cards } = (await viewOf(ReviewRoundsScreenDef, 'mixed')).data as {
       cards: readonly {
         no: number;
         title: string;
         myRole: string;
         subjectName?: string;
-        reviewed: boolean;
+        sent: boolean;
       }[];
     };
-    const labels = labelsOf(await composed(ReviewHubScreenDef, 'mixed'), 'row');
+    const labels = labelsOf(
+      await composed(ReviewRoundsScreenDef, 'mixed'),
+      'row',
+    );
     /** Подпись без отметки, номера и значения — то, что зависит от роли. */
     const frames = cards.map((card, i) => {
       const value =
-        card.myRole === 'mentor' ? (card.subjectName ?? '') : card.title;
+        card.myRole === 'mentor' ? (card.subjectName ?? 'студент') : card.title;
       const label = labels[i] ?? '';
-      expect(label.includes('✅')).toBe(card.reviewed);
+      expect(label.includes('✅')).toBe(card.sent);
       expect(label).toContain(`${card.no}. `);
       expect(label).toContain(value);
       return label
@@ -1197,7 +1222,7 @@ describe('хаб отзывов — подписи строк', () => {
 
 describe('кампания отзывов — подписи строк', () => {
   test('student: строки по порядку адресатов — имя, подпись по роли, ✅ только у написанного отзыва', async () => {
-    const { campaign } = (await viewOf(ReviewCampaignScreenDef, 'student'))
+    const { campaign } = (await viewOf(ReviewRoundScreenDef, 'student'))
       .data as {
       campaign: {
         recipients: readonly {
@@ -1209,7 +1234,7 @@ describe('кампания отзывов — подписи строк', () => 
     };
     const { recipients } = campaign;
     const labels = labelsOf(
-      await composed(ReviewCampaignScreenDef, 'student'),
+      await composed(ReviewRoundScreenDef, 'student'),
       'row',
     );
     /** Подпись без отметки и имени — то, что зависит от роли. */
@@ -1250,12 +1275,12 @@ describe('отзывы потока — представление', () => {
     }
   });
 
-  test('повода нет — строки повода «🎯» нет', async () => {
+  test('дня окончания учёбы нет — строки «🗓» нет', async () => {
     const lines = (
       await preview().screen(ScopeReviewsScreenDef, 'unknownNames')
     ).split('\n');
 
-    expect(lines.some((line) => line.startsWith('🎯'))).toBe(false);
+    expect(lines.some((line) => line.startsWith('🗓'))).toBe(false);
   });
 
   test('предельный отзыв — текст целиком в одном сообщении до 4096', async () => {

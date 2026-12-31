@@ -1,89 +1,47 @@
-import {
-  GetReviewOccasionsUcDef,
-  ListScopeReviewsUcDef,
-  REVIEW_TEXT_MAX_LENGTH,
-} from '@o-scl/domain/peer-review/contract';
-import {
-  GetStreamMembersUcDef,
-  GetStreamUcDef,
-} from '@o-scl/domain/stream/contract';
+import { REVIEW_TEXT_MAX_LENGTH } from '@o-scl/domain/peer-review/contract';
+import { ListPersonAnswersUcDef } from '@o-scl/domain/questionnaires/contract';
+import { GetStreamMembersUcDef } from '@o-scl/domain/stream/contract';
 import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
 import { F } from 'dmg-core';
 import { type AnyScreenDef, ScreenDef } from 'dmg-ui';
 import * as v from 'valibot';
 import { StreamCardScreenDef } from '../../streams/view-stream/stream-card.screen';
-import { ReviewCard } from '../shared/review-card';
 import { reviewCount } from '../shared/review-data';
 import { STREAM_A, STREAM_TITLE } from '../shared/review-examples';
+import { ReviewAnswerCard } from './review-answer-card';
+import {
+  EARLIER_REVIEW_TO_MENTOR,
+  REVIEW_TO_MENTOR,
+} from './review-answer-examples';
 
 /** Адрес примеров: поток и номер карточки. */
 const at = (page: number) => ({ streamId: STREAM_A, page });
 
-const MENTOR_NAME = 'Алексей Ментор';
-const STUDENT_NAME = 'Иван Студентов';
-const PEER_NAME = 'Ольга Студентова';
-
 /** Длинное имя для худшего примера (40 знаков — предел имени). */
 const LONG_NAME = 'Константин Александрович Вымышленный-Прим';
 
-/** Старт потока примеров: 01.09.2026. */
-const STARTED = Date.UTC(2026, 8, 1, 4, 0);
-/** Итог субъекта примеров: 18.09.2026. */
-const SETTLED = Date.UTC(2026, 8, 18, 12, 0);
-/** Время отзыва примеров: 20.09.2026 10:00 UTC. */
-const AT = Date.UTC(2026, 8, 20, 10, 0);
-
-/** Шапка повода примеров: поток, ментор и срок учёбы. */
-const STUDY = {
-  stream: STREAM_TITLE,
-  mentor: MENTOR_NAME,
-  studiedFrom: STARTED,
-  settledAt: SETTLED,
-} as const;
-
-/** Отзыв субъекта о менторе: повод — итог автора. */
-const TO_MENTOR = {
-  occasion: { context: 'stream_fate', ...STUDY },
-  writtenAt: AT,
-  author: { name: STUDENT_NAME, role: 'student', status: 'completed_passed' },
-  recipient: { name: MENTOR_NAME, role: 'mentor' },
-  text: 'Объясняет понятно, всегда на связи.',
-} as const;
-
 /**
- * Отзывы потока S07, по одной карточке: номер карточки — параметр адреса,
- * новые сверху; номер за концом — последняя карточка. Поток, ментор и срок
- * учёбы — в шапке повода карточки. Ссылка уведомления
- * открывает карточку своего отзыва (`reviewId`). Выход «К потоку» принимает
- * мост старого механизма.
+ * Отзывы потока из кругов polis, по одной карточке, новые сверху; номер за
+ * концом — последняя.
  */
 export const ScopeReviewsScreenDef = ScreenDef.define({
   name: 'scopeReviews',
   label: '💬 Отзывы потока',
   description:
-    'Отзывы потока по одному: повод с потоком и сроком учёбы, дата, автор и адресат с ролью и статусом, листание.',
+    'Отзывы потока по одному, новые сверху: повод с потоком и сроком учёбы, дата, автор и адресат с ролью и статусом, сколько ответило, листание. Видны отзывы только закрытых окон.',
   hint: 'Прочитай, что участники потока написали друг о друге',
   params: v.strictObject({
     streamId: F.uuid('потока'),
-    page: v.pipe(
-      v.number(),
-      v.integer(),
-      v.minValue(0),
-      v.description('Номер карточки отзыва, с нуля'),
-    ),
+    page: reviewCount('Номер карточки отзыва, с нуля'),
     reviewId: v.optional(
-      F.uuid('отзыва, чью карточку открыть; номер тогда не важен'),
+      F.uuid(
+        'отзыва из прежней ссылки; больше не ищется — открывается карточка по номеру',
+      ),
     ),
   }),
-  reads: [
-    GetStreamUcDef,
-    ListScopeReviewsUcDef,
-    GetReviewOccasionsUcDef,
-    GetStreamMembersUcDef,
-    GetUsersByIdsUcDef,
-  ],
+  reads: [GetStreamMembersUcDef, ListPersonAnswersUcDef, GetUsersByIdsUcDef],
   data: v.object({
-    review: v.optional(ReviewCard),
+    review: v.optional(ReviewAnswerCard),
     index: reviewCount('Фактический номер показанной карточки, с нуля'),
     total: reviewCount('Число отзывов потока'),
   }),
@@ -108,48 +66,50 @@ export const ScopeReviewsScreenDef = ScreenDef.define({
   examples: {
     empty: {
       label: 'Отзывов нет',
-      description: 'Об участниках потока ещё не писали.',
+      description: 'Ни в одном закрытом окне потока ничего не написали.',
       params: at(0),
       data: { index: 0, total: 0 },
     },
     toMentor: {
       label: 'Студент о менторе',
-      description:
-        'Единственный отзыв: автор — студент, чей итог открыл кампанию; без листания.',
+      description: 'Единственный отзыв: без листания.',
       params: at(0),
-      data: { review: TO_MENTOR, index: 0, total: 1 },
+      data: { review: REVIEW_TO_MENTOR, index: 0, total: 1 },
     },
     toClassmate: {
-      label: 'Студент об одногруппнике',
+      label: 'Студент о соученике',
       description:
-        'Средняя карточка: адресат-одногруппник со статусом «учится», листание в обе стороны.',
+        'Средняя карточка: у соученика статус «учится», листание в обе стороны.',
       params: at(1),
       data: {
         review: {
-          ...TO_MENTOR,
-          author: { name: STUDENT_NAME, role: 'student', status: 'dropped' },
-          recipient: { name: PEER_NAME, role: 'student', status: 'studying' },
+          ...EARLIER_REVIEW_TO_MENTOR,
+          recipient: {
+            name: 'Ольга Студентова',
+            role: 'student',
+            status: 'studying',
+          },
           text: 'Надёжный напарник по проекту.',
         },
         index: 1,
         total: 3,
       },
     },
-    toStudent: {
-      label: 'Ментор о студенте',
-      description:
-        'Последняя карточка: автор — ментор, адресат — студент, чей итог открыл кампанию.',
+    toLeftStudent: {
+      label: 'Ментор об ушедшем',
+      description: 'Последняя карточка: повод — уход из потока.',
       params: at(2),
       data: {
         review: {
-          ...TO_MENTOR,
-          author: { name: MENTOR_NAME, role: 'mentor' },
+          ...REVIEW_TO_MENTOR,
+          occasion: { ...REVIEW_TO_MENTOR.occasion, label: 'Уход из потока' },
+          author: { name: 'Алексей Ментор', role: 'mentor' },
           recipient: {
-            name: STUDENT_NAME,
+            name: 'Иван Студент',
             role: 'student',
-            status: 'completed_not_passed',
+            status: 'dropped',
           },
-          text: 'Рос от занятия к занятию, стоит подтянуть тесты.',
+          text: 'Рос от занятия к занятию, жаль, что ушёл.',
         },
         index: 2,
         total: 3,
@@ -158,13 +118,14 @@ export const ScopeReviewsScreenDef = ScreenDef.define({
     unknownNames: {
       label: 'Имена неизвестны',
       description:
-        'Профили автора и адресата не найдены, повода (кампании) нет.',
+        'Профили не найдены, дня окончания учёбы в круге нет — строки об учёбе нет.',
       params: at(0),
       data: {
         review: {
-          writtenAt: AT,
+          ...REVIEW_TO_MENTOR,
+          occasion: { label: 'Уход из потока', stream: STREAM_TITLE },
           author: { role: 'student', status: 'never_started' },
-          recipient: { role: 'student' },
+          recipient: { role: 'mentor' },
           text: 'Так и не вышел на связь.',
         },
         index: 0,
@@ -174,21 +135,19 @@ export const ScopeReviewsScreenDef = ScreenDef.define({
     longest: {
       label: 'Предельный отзыв',
       description:
-        'Худший случай длины: текст предельной длины, длинные имена и название потока в шапке повода.',
-      params: at(0),
+        'Худший случай длины: текст предельной длины, длинные имена и название потока.',
+      params: at(4),
       data: {
         review: {
+          ...REVIEW_TO_MENTOR,
           occasion: {
-            context: 'stream_fate',
+            ...REVIEW_TO_MENTOR.occasion,
             stream: `${STREAM_TITLE} — ${'Углублённый курс '.repeat(4)}`.slice(
               0,
               80,
             ),
             mentor: LONG_NAME,
-            studiedFrom: STARTED,
-            settledAt: SETTLED,
           },
-          writtenAt: AT,
           author: {
             name: LONG_NAME,
             role: 'student',

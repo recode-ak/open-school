@@ -13,6 +13,8 @@ const STATUS_LABELS: Readonly<Record<ReviewPersonStatus, string>> = {
   studying: 'учится',
 };
 
+const NO_WORDS = '💬 Текста больше нет.';
+
 type Occasion = ReviewAnswerCard['occasion'];
 
 /**
@@ -31,7 +33,7 @@ export class ReviewAnswerText {
   appendTo(text: TextBuilder, card: ReviewAnswerCard): TextBuilder {
     text.paragraph();
     this.occasion(text, card.occasion);
-    return text
+    text
       .paragraph()
       .bold('📅 Отзыв написан:')
       .text(` ${this.zone.formatDate(card.writtenAt)}`)
@@ -40,12 +42,18 @@ export class ReviewAnswerText {
       .text(` ${ReviewAnswerText.person(card.author)}`)
       .line()
       .bold('👤 Кому:')
-      .text(` ${ReviewAnswerText.person(card.recipient)}`)
-      .line()
-      .bold('📊 Ответили:')
-      .text(` ${card.answered} из ${card.asked}`)
+      .text(` ${ReviewAnswerText.person(card.recipient)}`);
+    // Спросили одного — его отзыв и есть весь ответ, счёт ничего не добавит.
+    if (card.asked > 1) {
+      text
+        .line()
+        .bold('📊 Ответили:')
+        .text(` ${card.answered} из ${card.asked}`);
+    }
+    // Автор снял сказанное: запись polis отдаёт, а слов в ней уже нет
+    return text
       .paragraph()
-      .text(`💬 «${card.text}»`);
+      .text(card.text === '' ? NO_WORDS : `💬 «${card.text}»`);
   }
 
   private occasion(text: TextBuilder, occasion: Occasion): void {

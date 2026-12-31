@@ -9,7 +9,7 @@ import {
   STREAM_TITLE,
   SUBJECT,
   streamOf,
-} from '../peer-review-campaigns.test-kit';
+} from '../peer-review-people.test-kit';
 import {
   askedId,
   CLOSES_AT,

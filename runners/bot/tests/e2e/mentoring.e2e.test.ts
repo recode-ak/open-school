@@ -151,7 +151,7 @@ describe('E2E: менторинг — «Мои потоки», итог, ист�
     );
     const news = mentor.lines().slice(before);
     expect(news.map(({ text }) => text)).toEqual([
-      expect.stringContaining('отзыв о подопечном — Андрей'),
+      expect.stringContaining('отзыв о студенте — Андрей'),
     ]);
     expect(await openTaskKinds(world.core.app, MENTOR_TG)).not.toContain(
       STREAM_TASK_KINDS.completable,

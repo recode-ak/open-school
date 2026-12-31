@@ -12,6 +12,7 @@
 - → Отказывает ошибкой: [Об этом не спрашивали](errors.md#answer/ANSWER_NOT_ASKED) (внешний модуль), [Ответ не полон](errors.md#answer/ANSWER_NOT_WHOLE) (внешний модуль), [Круг закрыт](errors.md#round/ROUND_CLOSED) (внешний модуль)
 - → Работает с агрегатом: [Круг](round.md) (внешний модуль)
 - ← Вызывает UC: [Закончить анкету курса](../wish/finishCourseQuestionnaire.md)
+- ← Вызывает UC: [✅ Готово](../../openSchoolUi/peer-review/reviewCampaign.md#finish)
 
 ## Свойства
 

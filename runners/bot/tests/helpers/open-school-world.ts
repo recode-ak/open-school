@@ -36,6 +36,7 @@ import type {
   SchoolWorld,
   SchoolWorldOptions,
 } from './open-school-world.types';
+import { ReviewRounds } from './review-rounds';
 import { assembleTestApp, type TestApp, worldAnchor } from './test-app';
 import { WorldLogger } from './world-logger';
 
@@ -142,6 +143,13 @@ export class OpenSchoolWorld {
         personUuid: (key, person: SchoolPersonData) =>
           person.uuid ?? testUuid(key),
         at: options.at ?? worldAnchor(world).getTime(),
+        ...(options.rounds && {
+          // До бота: вести о кругах мира людям не нужны
+          seed: async ({ app }: { app: TestApp }) => {
+            const { peerReview } = app.fixtures;
+            await new ReviewRounds(app).seed(peerReview, app.now());
+          },
+        }),
         onClock: (app, before) => app.runDueJobs(before),
         cleanup,
       });

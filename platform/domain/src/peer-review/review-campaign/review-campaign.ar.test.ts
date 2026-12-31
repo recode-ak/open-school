@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { expectErr, expectOk } from 'dmg-core/testing';
 import { ReviewCampaignAr } from './review-campaign.ar';
-import { ReviewCampaignEvents } from './review-campaign.events';
 import type { ReviewCampaignState } from './review-campaign.state';
 
 const UUIDS = {
@@ -128,21 +127,6 @@ describe('ReviewCampaignAr.create (бывш. ReviewCampaignFactory.createStudent
     expect(empty.snapshot().payload.subjectOutcome).toBe('dropped');
     const two = expectOk(ReviewCampaignAr.create(input(), T0));
     expect(two.snapshot().participants).toEqual([UUIDS.alice, UUIDS.bob]);
-  });
-
-  it('событие created из create: peer-review.review-campaign.created с полными данными для UI и концом окна', () => {
-    const campaign = expectOk(ReviewCampaignAr.create(input(), T0));
-    expect(campaign.pullEvents()).toEqual([
-      ReviewCampaignEvents.created.make({
-        campaignId: UUIDS.campaign,
-        context: 'stream_fate',
-        scopeId: UUIDS.scope,
-        subjectId: UUIDS.subject,
-        mentorId: UUIDS.mentor,
-        subjectOutcome: 'completed_passed',
-        expiresAt: T0 + 3 * DAY,
-      }),
-    ]);
   });
 
   it.each([

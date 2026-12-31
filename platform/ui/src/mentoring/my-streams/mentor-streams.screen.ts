@@ -4,7 +4,7 @@ import { F } from 'dmg-core';
 import { type AnyScreenDef, ScreenDef } from 'dmg-ui';
 import * as v from 'valibot';
 import { silentFlag } from '../../not-received';
-import { ReviewHubScreenDef } from '../../peer-review/write-reviews/review-hub.screen';
+import { ReviewRoundsScreenDef } from '../../peer-review/write-round-reviews/review-rounds.screen';
 import { StreamModulePickScreenDef } from '../../streams/new-stream/stream-module-pick.screen';
 import { StreamCardScreenDef } from '../../streams/view-stream/stream-card.screen';
 
@@ -104,7 +104,7 @@ export const MentorStreamsScreenDef = ScreenDef.define({
       description:
         'Хаб отзывов: открытые окна, где ментор пишет отзывы студентам потока.',
       hint: 'Открыто окно отзывов — напиши о студентах своего потока',
-      to: (): readonly AnyScreenDef[] => [ReviewHubScreenDef],
+      to: (): readonly AnyScreenDef[] => [ReviewRoundsScreenDef],
     },
     live: {
       label: '🔵 Набор и идёт',

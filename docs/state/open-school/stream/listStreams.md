@@ -11,7 +11,7 @@
 ## Связи
 
 - → Работает с агрегатом: [Поток](stream.md)
-- ← Читает UC: [📋 Мои потоки](../../openSchoolUi/mentoring/mentorStreams.md), [👤 Профиль](../../openSchoolUi/profile/profile.md), [✍️ Авторство](../../openSchoolUi/profile/profileAuthoring.md), [Отзывы о школе](../../openSchoolUi/school/schoolReviews.md), [📚 Потоки курсов](../../openSchoolUi/streams/streamCatalog.md), [🎓 Карточка студента](../../openSchoolUi/streams/studentCard.md)
+- ← Читает UC: [📋 Мои потоки](../../openSchoolUi/mentoring/mentorStreams.md), [💬 Мои отзывы](../../openSchoolUi/peer-review/reviewHub.md), [👤 Профиль](../../openSchoolUi/profile/profile.md), [✍️ Авторство](../../openSchoolUi/profile/profileAuthoring.md), [Отзывы о школе](../../openSchoolUi/school/schoolReviews.md), [📚 Потоки курсов](../../openSchoolUi/streams/streamCatalog.md), [🎓 Карточка студента](../../openSchoolUi/streams/studentCard.md)
 
 ## Свойства
 

@@ -1,9 +1,8 @@
 import { LocalZone } from '@o-scl/kernel';
-import { ReviewRoundsScreenDef } from '@o-scl/ui';
+import { REVIEW_READERS, ReviewRoundsScreenDef } from '@o-scl/ui';
 import { ScreenPresenter, TextBuilder, ViewRows } from 'dmg-ui/chat-ui';
 import { CampaignProfiles } from '../shared/campaign-profiles';
 import { HUB_ABOUT, NO_WINDOWS_TEXT } from '../shared/review-texts';
-import { READERS_ANY } from '../shared/round-texts';
 
 /** Между карточками. */
 const SEPARATOR = '──────────────';
@@ -23,7 +22,7 @@ export const ReviewRoundsView = ScreenPresenter.of(ReviewRoundsScreenDef, {
     const text = new TextBuilder()
       .bold(heading)
       .paragraph()
-      .text(`${HUB_ABOUT} ${READERS_ANY}`);
+      .text(`${HUB_ABOUT} ${REVIEW_READERS.many}`);
     for (const [index, card] of data.cards.entries()) {
       const profile = CampaignProfiles.of(card.context);
       text.paragraph();

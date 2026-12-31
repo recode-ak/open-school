@@ -333,7 +333,7 @@ class World {
         ),
       polisOf: (streamId) =>
         new DerivedPolisIds(TEST_SCHOOL.polis.id, streamId).polisId,
-      idsOf: (key) => new ReviewRoundIds(key),
+      roundIdsOf: (key) => new ReviewRoundIds(key),
       term: TERM,
     }).open(ending, this.clock.at);
   }
@@ -817,7 +817,7 @@ describe('OpenSchoolApp: круг отзывов в мире без сервис
     expect(world.told).toEqual([]);
   });
 
-  test('студент закончил — окно прежнее, круга в polis нет', async () => {
+  test('студент закончил — круг открыт в polis, прежнего окна нет', async () => {
     expectOk(
       await world.ask(
         StreamModuleDef,
@@ -829,10 +829,8 @@ describe('OpenSchoolApp: круг отзывов в мире без сервис
     );
     await world.settled();
 
-    const windows = JSON.parse(
-      await readFile(join(tmp.path, 'peer-review/campaigns.json'), 'utf8'),
-    );
-    expect(windows).toMatchObject([{ uuid: ROUND }]);
-    expectErr(await world.round(), RoundErrors.NOT_FOUND.code);
+    expect(expectOk(await world.round())).toMatchObject({ roundId: ROUND });
+    expect(await world.tasks()).toEqual(BOTH_TASKS);
+    expect(await readdir(tmp.path)).not.toContain('peer-review');
   });
 });

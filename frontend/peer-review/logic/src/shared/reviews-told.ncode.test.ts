@@ -13,7 +13,7 @@ import {
   SUBJECT,
   streamOf,
   userOf,
-} from '../peer-review-campaigns.test-kit';
+} from '../peer-review-people.test-kit';
 import { askedId, PLACE, silence } from '../peer-review-rounds.test-kit';
 import { ReviewsToldNotificationCode } from './reviews-told.ncode';
 

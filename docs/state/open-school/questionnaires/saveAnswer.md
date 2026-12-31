@@ -10,7 +10,7 @@
 
 - → Отказывает ошибкой: [Ответ не того вида](errors.md#answer/ANSWER_DOES_NOT_FIT) (внешний модуль), [Ответ закончен](errors.md#answer/ANSWER_FINISHED) (внешний модуль), [Об этом не спрашивали](errors.md#answer/ANSWER_NOT_ASKED) (внешний модуль), [Такого варианта нет](errors.md#answer/ANSWER_NO_SUCH_OPTION) (внешний модуль), [Этого вопроса сейчас нет](errors.md#answer/ANSWER_OFF_PATH) (внешний модуль), [Вопрос обязательный](errors.md#answer/ANSWER_REQUIRED) (внешний модуль), [Слишком много слов](errors.md#answer/ANSWER_TOO_LONG) (внешний модуль), [Круг закрыт](errors.md#round/ROUND_CLOSED) (внешний модуль)
 - → Работает с агрегатом: [Ответ](answer.md) (внешний модуль)
-- ← Вызывает UC: [След. ▶️](../../openSchoolUi/questionnaire/questionnaire.md#next), [Выбрать ответ](../../openSchoolUi/questionnaire/questionnaire.md#pick), [✍️ Ответить](../../openSchoolUi/questionnaire/questionnaire.md#write)
+- ← Вызывает UC: [✍️ Написать](../../openSchoolUi/peer-review/reviewInput.md#write), [След. ▶️](../../openSchoolUi/questionnaire/questionnaire.md#next), [Выбрать ответ](../../openSchoolUi/questionnaire/questionnaire.md#pick), [✍️ Ответить](../../openSchoolUi/questionnaire/questionnaire.md#write)
 
 ## Свойства
 

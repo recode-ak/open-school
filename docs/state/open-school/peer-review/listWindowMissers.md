@@ -11,7 +11,6 @@
 ## Связи
 
 - → Работает с агрегатом: [Кампания отзывов](review-campaign.md)
-- ← Получатели из UC: [Окно отзывов закрылось](../../openSchoolUi/peer-review/reviewWindowClosed.md)
 
 ## Свойства
 

@@ -11,7 +11,7 @@ import {
 } from '@o-scl/fe-app';
 import {
   MentorStreamsScreenDef,
-  ReviewHubScreenDef,
+  ReviewRoundsScreenDef,
   StreamCardScreenDef,
   StreamModulePickScreenDef,
 } from '@o-scl/ui';
@@ -54,7 +54,7 @@ export class MentorStreamsScreenCode extends ScreenCode<
       done: ({ input }) => StreamCardScreenDef.at({ streamId: input.streamId }),
     },
     create: { done: () => StreamModulePickScreenDef.at({}) },
-    writeReviews: { done: () => ReviewHubScreenDef.at({ page: 0 }) },
+    writeReviews: { done: () => ReviewRoundsScreenDef.at({ page: 0 }) },
     live: { done: () => this.listAt('live', 0) },
     completed: { done: () => this.listAt('completed', 0) },
     archived: { done: () => this.listAt('archived', 0) },

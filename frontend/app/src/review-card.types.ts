@@ -1,4 +1,3 @@
-import type { ReviewSnapshot } from '@o-scl/domain/peer-review/contract';
 import type { GetStreamMembersUcDef } from '@o-scl/domain/stream/contract';
 import type { OutputOf } from 'dmg-core';
 
@@ -11,13 +10,4 @@ export type StreamMember = NonNullable<
 export type OccasionStream = {
   readonly title: string;
   readonly startDate: number;
-};
-
-/** Поток повода, о котором сервис не ответил. */
-export type SilentStream = { readonly silent: true };
-
-/** Отзыв в ленте: адресат из группы UC и сам снимок. */
-export type PlacedReview = {
-  readonly recipientId: string;
-  readonly review: ReviewSnapshot;
 };

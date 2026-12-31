@@ -1,24 +1,24 @@
 import { PeerReviewUiModuleDef } from '@o-scl/ui';
 import { ChatViews } from 'dmg-ui/chat-ui';
-import { ReviewReceivedView } from './read-scope-reviews/review-received.view';
-import { ReviewRewrittenView } from './read-scope-reviews/review-rewritten.view';
 import { ScopeReviewsView } from './read-scope-reviews/scope-reviews.view';
-import { ReviewCampaignView } from './shared/review-campaign.view';
 import { ReviewGuideView } from './shared/review-guide.view';
-import { ReviewInputView } from './shared/review-input.view';
-import { ReviewWindowClosedView } from './shared/review-window-closed.view';
-import { ReviewHubView } from './write-reviews/review-hub.view';
+import { ReviewRoundView } from './shared/review-round.view';
+import { ReviewWordsView } from './shared/review-words.view';
+import { ReviewsToldView } from './shared/reviews-told.view';
+import { RoundLastDayView } from './shared/round-last-day.view';
+import { RoundMissedView } from './shared/round-missed.view';
+import { ReviewRoundsView } from './write-round-reviews/review-rounds.view';
 // gen:imports
 
 /** Представления модуля `peer-review` в канале `chat`. */
 export const peerReviewChatViews = ChatViews.of(PeerReviewUiModuleDef, [
-  ReviewHubView,
-  ReviewCampaignView,
-  ReviewInputView,
+  ReviewRoundsView,
+  ReviewRoundView,
+  ReviewWordsView,
   ReviewGuideView,
   ScopeReviewsView,
-  ReviewReceivedView,
-  ReviewRewrittenView,
-  ReviewWindowClosedView,
+  ReviewsToldView,
+  RoundLastDayView,
+  RoundMissedView,
   // gen:views
 ]);

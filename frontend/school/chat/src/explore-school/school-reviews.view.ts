@@ -1,27 +1,29 @@
-import { ReviewCardText } from '@o-scl/fe-peer-review-chat/public';
+import { ReviewAnswerText } from '@o-scl/fe-peer-review-chat/public';
 import { LocalZone } from '@o-scl/kernel';
 import { SchoolReviewsScreenDef } from '@o-scl/ui';
 import { ScreenPresenter, TextBuilder, ViewRows } from 'dmg-ui/chat-ui';
 
 /**
- * Отзывы о школе в беседе: заголовок с «· i/N» при нескольких отзывах и
- * общая карточка отзыва модуля `peer-review` (вход `public`). Возврат в хаб
- * — автокнопка «Назад» беседы (D-UI-108).
+ * Отзывы о школе в беседе: заголовок с «· i/N» при нескольких отзывах и общая
+ * карточка отзыва модуля `peer-review` (вход `public`). Прочитаны не все потоки —
+ * строка об этом стоит и над карточкой, и когда отзывов нет. Возврат в хаб —
+ * автокнопка «Назад» беседы (D-UI-108).
  */
 export const SchoolReviewsView = ScreenPresenter.of(SchoolReviewsScreenDef, {
   render: ({ data, context }, kit) => {
     if (data === undefined) {
       return kit.message(SchoolReviewsScreenDef.label);
     }
-    if (data.review === undefined) {
-      return kit.message('💬 Пока нет отзывов о школе.');
+    const { review, index, total, onlyLatest } = data;
+    const text = new TextBuilder();
+    if (review === undefined) text.text('💬 Пока нет отзывов о школе.');
+    else text.bold('💬 Отзывы о школе');
+    if (total > 1) text.text(` · ${index + 1}/${total}`);
+    if (onlyLatest !== undefined) {
+      text.paragraph().text(`ℹ️ Здесь отзывы последних потоков: ${onlyLatest}.`);
     }
-    const text = new TextBuilder().bold('💬 Отзывы о школе');
-    if (data.total > 1) text.text(` · ${data.index + 1}/${data.total}`);
-    new ReviewCardText(LocalZone.of(context.timeZone)).appendTo(
-      text,
-      data.review,
-    );
+    if (review === undefined) return kit.message(text.build());
+    new ReviewAnswerText(LocalZone.of(context.timeZone)).appendTo(text, review);
     return kit.message(
       text.build(),
       ViewRows.of(kit.options).join('pages', ['prev', 'next']).options,

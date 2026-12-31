@@ -1,10 +1,6 @@
 import { existsSync } from 'node:fs';
 import { STUDENT_EXAMPLES_FILE } from '@o-scl/assembly/testing';
-import {
-  PeerReviewModuleDef,
-  REVIEW_WINDOW_DAYS,
-  SyncReviewTasksJobDef,
-} from '@o-scl/domain/peer-review/contract';
+import { REVIEW_WINDOW_DAYS } from '@o-scl/domain/peer-review/contract';
 import {
   CompleteStudentUcDef,
   DropStudentUcDef,
@@ -16,6 +12,7 @@ import {
 import { JsonFile } from 'dmg-core/app';
 import { expectOk, testTrace } from 'dmg-core/testing';
 import type { SchoolWorld } from './open-school-world.types';
+import { ReviewRounds } from './review-rounds';
 import type { TestApp } from './test-app';
 
 /**
@@ -90,16 +87,17 @@ export async function dropStudent(
 }
 
 /**
- * Отзывы написать не успели: окно закрылось, сверки сняли их задачи и открыли
- * ментору «поток можно завершить», если держать его больше нечему.
+ * Отзывы написать не успели: polis закрыл круг и его дела, сверка открыла
+ * ментору «поток можно завершить», если держать его больше нечему. Сутки
+ * запаса — конец круга, выпавший на ночь, уходит на утро.
  */
 export async function letReviewsExpire({
   app,
   now,
   setNow,
 }: SchoolWorld['core']): Promise<void> {
-  setNow(now() + (REVIEW_WINDOW_DAYS.streamFate * 24 + 1) * 60 * 60 * 1000);
-  expectOk(await app.runJob(PeerReviewModuleDef, SyncReviewTasksJobDef));
+  setNow(now() + (REVIEW_WINDOW_DAYS.streamFate + 1) * 24 * 60 * 60 * 1000);
+  await new ReviewRounds(app).closeDue();
   expectOk(await app.runJob(StreamModuleDef, SyncStreamTasksJobDef));
 }
 

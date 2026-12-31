@@ -10,6 +10,7 @@ import {
 import { AgentModuleDef, AskUcDef, GetAnswerUcDef } from 'dmg-core/agent';
 import type { AgentModel, AgentReply, AgentRequest } from 'dmg-core/agent/app';
 import { expectOk, testTrace } from 'dmg-core/testing';
+import { ReviewRounds } from '../tests/helpers/review-rounds';
 import { WorldLogger } from '../tests/helpers/world-logger';
 import {
   AGENT_PROBE_WORLD,
@@ -98,6 +99,14 @@ export class ProbeRun {
         },
         model: seen,
       },
+    );
+    const { apiApp } = app;
+    const bus = { delivered: () => app.settled() };
+    const file = (name: string) => join(dbDir, 'peer-review', `${name}.json`);
+    // Отзывы агент читает в polis, а он здесь в памяти: круги — из файлов мира
+    await new ReviewRounds({ apiApp, bus }).seed(
+      { campaigns: file('campaigns'), reviews: file('reviews') },
+      Date.now(),
     );
     return new ProbeRun(app, seen);
   }

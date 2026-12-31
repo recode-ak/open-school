@@ -2,7 +2,7 @@
 
 # Мои отзывы в окне к закрытию
 
-Вид: UC (`useCase`) · id: `open-school/peer-review/getWindowMiss` · открыт человеку
+Вид: UC (`useCase`) · id: `open-school/peer-review/getWindowMiss`
 
 Роль автора в окне отзывов, поток и субъект окна, момент закрытия и сколько отзывов написано из положенных; видит автор окна.
 
@@ -13,7 +13,6 @@
 - → Отказывает ошибкой: [Кампания отзывов не найдена](errors.md#review-campaign/REVIEW_CAMPAIGN_NOT_FOUND)
 - → Работает с агрегатом: [Кампания отзывов](review-campaign.md)
 - ← Читает для агента: [Спросить агента](../agent/ask.md)
-- ← Читает UC: [Окно отзывов закрылось](../../openSchoolUi/peer-review/reviewWindowClosed.md)
 
 ## Свойства
 

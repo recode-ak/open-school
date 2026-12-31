@@ -3,17 +3,22 @@ import { mkdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { DerivedPolisIds } from '@o-scl/be-stream';
 import { openSchoolSubject } from '@o-scl/domain/member/testing';
+import type { FateKey } from '@o-scl/domain/peer-review/contract';
 import {
   ListTasksUcDef,
   ProjectsModuleDef,
 } from '@o-scl/domain/projects/contract';
+import {
+  GetRoundUcDef,
+  QuestionnairesModuleDef,
+} from '@o-scl/domain/questionnaires/contract';
 import {
   CompleteStudentUcDef,
   DropStudentUcDef,
   EnrollStudentUcDef,
   StreamModuleDef,
 } from '@o-scl/domain/stream/contract';
-import { UserCaller } from 'dmg-core';
+import { GuestCaller, UserCaller } from 'dmg-core';
 import { InProcEventBus } from 'dmg-core/app';
 import { expectOk, SettlingBus, TempDir, testTrace } from 'dmg-core/testing';
 import { ConsoleLogger } from '../src/console-logger';
@@ -21,12 +26,13 @@ import { STUDENT_EXAMPLES_FILE } from '../src/data-layout';
 import { OpenSchoolApp } from '../src/open-school-app';
 import type { OpenSchoolAppEnv } from '../src/open-school-app.types';
 import { polisSource } from '../src/polis-source';
+import { ReviewRoundIds } from '../src/review-round-ids';
 import { usersSource } from '../src/users-source';
 import { OplogFiles } from './oplog-files';
 
 // Связи stream → wish и stream → peer-review на настоящей сборке: события
 // публикует UoW модуля `stream` при настоящем UC (`dispatch`), и они доходят до
-// ER `wish` (fulfillWish) и `peer-review` (createStudentCampaign). Остальное —
+// ER `wish` (fulfillWish) и `peer-review` (openReviewRound). Остальное —
 // у тестов UC, ER и Job своих модулей. Каталог — временный; реакции шины
 // дожидаемся до его удаления.
 
@@ -111,6 +117,25 @@ const users = (...ids: readonly string[]) =>
     })),
   );
 
+/** Круг отзывов судьбы, как его хранит polis: поток, о ком и чем кончилось. */
+async function roundOf(
+  app: OpenSchoolApp,
+  [scopeId, subjectId, fateKind]: readonly [
+    string,
+    string,
+    FateKey['fateKind'],
+  ],
+) {
+  const { roundId } = new ReviewRoundIds({ scopeId, subjectId, fateKind });
+  const res = await app.apiApp.dispatch(
+    QuestionnairesModuleDef,
+    GetRoundUcDef.command({ roundId }),
+    new GuestCaller(),
+    testTrace(),
+  );
+  return res.ok ? res.value : undefined;
+}
+
 /** Ждёт записи реакции `module/op` в логе операций. */
 async function waitReaction(dbDir: string, module: string, op: string) {
   const deadline = Date.now() + 3000;
@@ -173,7 +198,7 @@ describe('OpenSchoolApp: события студента от UoW модуля s
     expect(rows.find((r) => r.userId === RESPONDENT)?.awaitsLaunch).toBe(true);
   });
 
-  test('completeStudent → stream.student.completed → ER createStudentCampaign (peer-review)', async () => {
+  test('completeStudent → stream.student.completed → ER openReviewRound (peer-review): круг в polis открыт', async () => {
     expectOk(
       await app.apiApp.dispatch(
         StreamModuleDef,
@@ -186,25 +211,19 @@ describe('OpenSchoolApp: события студента от UoW модуля s
         testTrace(),
       ),
     );
+    await bus.delivered();
 
-    expect(
-      await waitReaction(dir, 'peer-review', 'createStudentCampaign'),
-    ).not.toHaveLength(0);
-    const file = Bun.file(join(dir, 'peer-review', 'campaigns.json'));
-    const deadline = Date.now() + 3000;
-    while (Date.now() < deadline && !(await file.exists())) {
-      await new Promise((r) => setTimeout(r, 20));
-    }
-    expect(await file.exists()).toBe(true);
-    expect(await file.json()).not.toEqual([]);
+    expect(await roundOf(app, [STREAM, LEARNER, 'completed'])).toMatchObject({
+      refs: { subjectOutcome: 'completed_passed', moduleOutcome: 'advanced' },
+    });
   });
 });
 
 // Ушёл до старта и записался снова (leave-return Ф3, SC-9, П-4, П-4а) на
-// настоящей сборке: уход в наборе открывает окно отзывов «ушёл» и дела
-// авторов (`createStudentCampaign`); повторная запись — та же запись, событие
-// `enrolled` закрывает окно и отменяет дела (`closeLeftCampaign`), а прочий его потребитель — `fulfillWish` —
-// отвечает успехом. Ветки реакций — у тестов ER.
+// настоящей сборке: уход в наборе открывает круг отзывов «ушёл» и дела авторов
+// (`openReviewRound`); повторная запись — та же запись, событие `enrolled`
+// закрывает круг и отменяет дела (`closeLeftRound`), а прочий его потребитель —
+// `fulfillWish` — отвечает успехом. Ветки реакций — у тестов ER.
 describe('OpenSchoolApp: ушёл в наборе и записался снова — окно «ушёл» закрыто, реакции enrolled без ошибок', () => {
   const LEAVER = '44444444-4444-4444-8444-444444444444';
   let tmp: TempDir;
@@ -260,14 +279,10 @@ describe('OpenSchoolApp: ушёл в наборе и записался снов
       ),
     );
     await bus.delivered();
-    type Campaign = {
-      uuid: string;
-      subjectId: string;
-      expiresAt: number;
-      payload: { subjectOutcome: string };
-    };
-    const [opened] = await json<Campaign[]>('peer-review/campaigns.json');
-    expect(opened?.payload.subjectOutcome).toBe('never_started');
+    const left = [ENROLL_STREAM, LEAVER, 'left'] as const;
+    const opened = await roundOf(app, left);
+    expect(opened).toMatchObject({ refs: { subjectOutcome: 'never_started' } });
+    expect(opened?.closed).toBeUndefined();
     const before = (await new OplogFiles(dir).records()).length;
 
     const again = await enroll();
@@ -280,8 +295,7 @@ describe('OpenSchoolApp: ушёл в наборе и записался снов
     expect(
       rows.filter((r) => r.userId === LEAVER).map((r) => r.awaitsLaunch),
     ).toEqual([true]);
-    const [closed] = await json<Campaign[]>('peer-review/campaigns.json');
-    expect(closed?.expiresAt).toBeLessThanOrEqual(Date.now());
+    expect((await roundOf(app, left))?.closed).toMatchObject({ by: 'app' });
     const polisId = new DerivedPolisIds(app.school.polis.id, ENROLL_STREAM)
       .polisId;
     const tasks = expectOk(
@@ -292,7 +306,9 @@ describe('OpenSchoolApp: ушёл в наборе и записался снов
         testTrace(),
       ),
     );
-    const windowTasks = tasks.filter((t) => t.app?.key === opened?.uuid);
+    const windowTasks = tasks.filter(
+      (t) => t.app?.refs?.roundId === opened?.roundId,
+    );
     expect(windowTasks).not.toHaveLength(0);
     expect(windowTasks.map((t) => t.state)).toEqual(
       windowTasks.map(() => 'cancelled'),
@@ -301,12 +317,14 @@ describe('OpenSchoolApp: ушёл в наборе и записался снов
       .slice(before)
       .filter((r) => r.kind === 'eventReaction');
     expect(reactions.map((r) => `${r.module}/${r.op}`).sort()).toEqual([
-      'peer-review/closeLeftCampaign',
+      'peer-review/closeLeftRound',
+      'peer-review/tellRound',
       'stream/openCompletableTask',
       'stream/openCompletableTask',
       'task/tellExpiredTask',
       'task/tellExpiredTask',
       'wish/fulfillWish',
+      'wish/settleCourseWish',
     ]);
     expect(reactions.filter((r) => !r.result.ok)).toEqual([]);
   });

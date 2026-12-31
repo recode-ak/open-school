@@ -25,7 +25,6 @@ export const CreateReviewUcDef = UseCaseDef.define({
   type: 'command',
   aggregate: ReviewArDef,
   callers: ['user'],
-  visible: true,
   policy: ReviewPolicy.rules.isCampaignAuthor,
   rules: [ReviewRules.rules.windowOpen, ReviewRules.rules.recipientAllowed],
   input: v.object({

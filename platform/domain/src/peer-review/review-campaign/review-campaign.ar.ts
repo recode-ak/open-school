@@ -3,7 +3,6 @@ import {
   Aggregate,
   AggregateDef,
   type ErrorsOf,
-  type EventsOf,
   ok,
   type Result,
   type Timestamp,
@@ -19,7 +18,6 @@ import {
 } from '../shared/campaign-fields';
 import { DAY_MS, REVIEW_WINDOW_DAYS } from './constants';
 import { ReviewCampaignErrors } from './review-campaign.errors';
-import { ReviewCampaignEvents } from './review-campaign.events';
 import { ReviewCampaignState } from './review-campaign.state';
 
 const { INVALID_PARTICIPANTS } = ReviewCampaignErrors;
@@ -35,7 +33,7 @@ export const ReviewCampaignArDef = AggregateDef.define({
   description:
     'Окно сбора отзывов о судьбе студента потока: субъект и ментор пишут соученикам и друг другу, пока окно не закроется по времени или досрочно — возвратом ушедшего студента в поток.',
   state: ReviewCampaignState,
-  events: ReviewCampaignEvents,
+  events: {},
   errors: ReviewCampaignErrors,
 });
 
@@ -103,11 +101,8 @@ const AddressingInvariant = v.pipe(
  * Направление и допустимость рецензии вычисляет срез `review`.
  */
 export class ReviewCampaignAr extends Aggregate<typeof ReviewCampaignArDef> {
-  private constructor(
-    state: ReviewCampaignState,
-    events: readonly EventsOf<typeof ReviewCampaignArDef>[] = [],
-  ) {
-    super(ReviewCampaignArDef, state, events);
+  private constructor(state: ReviewCampaignState) {
+    super(ReviewCampaignArDef, state);
     // Нарушение инварианта хранилища (не штатный отказ): parse бросает.
     v.parse(AddressingInvariant, {
       subjectId: state.subjectId,
@@ -117,7 +112,7 @@ export class ReviewCampaignAr extends Aggregate<typeof ReviewCampaignArDef> {
   }
 
   /**
-   * Создаёт кампанию окна судьбы: окно — `at` + `REVIEW_WINDOW_DAYS`, событие `created`;
+   * Создаёт кампанию окна судьбы: окно — `at` + `REVIEW_WINDOW_DAYS`;
    * снимок «как кончилась учёба» (`moduleOutcome`, `leftBy`) — в payload, если
    * передан. Нарушение адресации — отказ `INVALID_PARTICIPANTS`, не исключение.
    */
@@ -147,16 +142,7 @@ export class ReviewCampaignAr extends Aggregate<typeof ReviewCampaignArDef> {
         ...(leftBy === undefined ? {} : { leftBy }),
       },
     };
-    const created = ReviewCampaignEvents.created.make({
-      campaignId: uuid,
-      context: 'stream_fate',
-      scopeId,
-      subjectId,
-      mentorId,
-      subjectOutcome,
-      expiresAt: state.expiresAt,
-    });
-    return ok(new ReviewCampaignAr(state, [created]));
+    return ok(new ReviewCampaignAr(state));
   }
 
   /** Восстановление из хранилища — запись разобрана `ReviewCampaignArDef.state`. */

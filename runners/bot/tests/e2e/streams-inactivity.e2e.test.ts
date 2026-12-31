@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 import { TEST_SCHOOL } from '@o-scl/assembly';
-import { PEER_REVIEW_TASK_KINDS } from '@o-scl/domain/peer-review/contract';
+import { REVIEW_ROUND_TASK_KINDS } from '@o-scl/domain/peer-review/contract';
 import {
   GetStudentIdleUcDef,
   GetStudentInStreamUcDef,
@@ -267,10 +267,8 @@ describe('простой: задача «Учёба стоит» у студен
     // Окно «ушёл» открывает Андрею задачу отзывов (Т3 Ф6) реакцией рядом с
     // показом «На мне»: над заметкой — его карточка или «Ничего не ждёт». Задачи
     // простоя закрыты — виды задач в домене, тексты карточки — у вклада.
-    const { subjectReviews } = PEER_REVIEW_TASK_KINDS;
-    expect(await openTaskKinds(world.core.app, ANDREY_TG)).toEqual([
-      subjectReviews,
-    ]);
+    const { left } = REVIEW_ROUND_TASK_KINDS;
+    expect(await openTaskKinds(world.core.app, ANDREY_TG)).toEqual([left]);
     expect(await recordOf(world)).toMatchObject({ status: 'abandoned' });
   });
 

@@ -11,38 +11,36 @@ import { GetMyReviewUcDef } from './review/uc/get-my-review.uc';
 import { ListReviewsAboutUcDef } from './review/uc/list-reviews-about.uc';
 import { ListScopeFactsUcDef } from './review/uc/list-scope-facts.uc';
 import { ListScopeReviewsUcDef } from './review/uc/list-scope-reviews.uc';
-import { CloseLeftCampaignErDef } from './review-campaign/er/close-left-campaign.er';
-import { CreateStudentCampaignErDef } from './review-campaign/er/create-student-campaign.er';
-import { OpenMissedWindowsJobDef } from './review-campaign/job/open-missed-windows.job';
-import { SyncReviewTasksJobDef } from './review-campaign/job/sync-review-tasks.job';
 import { ReviewCampaignArDef } from './review-campaign/review-campaign.ar';
 import { GetCampaignRecipientsUcDef } from './review-campaign/uc/get-campaign-recipients.uc';
 import { GetMyCampaignsUcDef } from './review-campaign/uc/get-my-campaigns.uc';
 import { GetReviewOccasionsUcDef } from './review-campaign/uc/get-review-occasions.uc';
 import { GetWindowMissUcDef } from './review-campaign/uc/get-window-miss.uc';
 import { ListWindowMissersUcDef } from './review-campaign/uc/list-window-missers.uc';
+import { CloseLeftRoundErDef } from './round-mark/er/close-left-round.er';
+import { OpenReviewRoundErDef } from './round-mark/er/open-review-round.er';
 import { TellRoundErDef } from './round-mark/er/tell-round.er';
 import { CloseReturnedRoundsJobDef } from './round-mark/job/close-returned-rounds.job';
+import { OpenMissedRoundsJobDef } from './round-mark/job/open-missed-rounds.job';
 import { RemindLastDayJobDef } from './round-mark/job/remind-last-day.job';
 import { TellNightRoundsJobDef } from './round-mark/job/tell-night-rounds.job';
 import { RoundMarkArDef } from './round-mark/round-mark.ar';
 
 /**
- * Модуль взаимных проверок: кампании отзывов (агрегат, 5 UC, 2 ER — создание
- * окна по судьбе и закрытие окна «ушёл» при возврате; 2 Job — окна, пропущенные
- * реакцией, и сверка задач; чтения сообщения о закрытом окне — кому и что не
- * написано), отзывы (агрегат, 5 UC) и отметки о кругах (агрегат, 1 ER: круг
- * отзывов в polis закрылся — сказать тем, о ком написали; 3 Job: сказать утром
- * о закрытом ночью, напомнить в последний день, закрыть круг вернувшегося;
- * кругов приложение пока не открывает). Дела окна лежат в polis (D-OS-19), их
- * пишут эти же операции: ментору «Отзыв о подопечном», субъекту «Отзывы после
- * потока». Уведомления адресату — `NotificationDef` UI на
- * `ReviewEvents.created` и `ReviewEvents.rewritten`, не ER модуля.
+ * Модуль отзывов: студент закончил учёбу или ушёл — в polis открывается круг, где
+ * студент и ментор говорят друг о друге. Слова, сроки и задачи людей лежат в polis;
+ * свой агрегат здесь один — отметка о круге: что о нём уже сказано людям. 3 ER —
+ * открыть круг, закрыть круг вернувшегося, сказать о закрытом; 4 Job — догнать
+ * пропущенное открытие и закрытие, сказать утром о закрытом ночью, напомнить в
+ * последний день. Сообщения людям — `NotificationDef` UI на `RoundMarkEvents`.
+ *
+ * Кампании и отзывы (агрегаты и UC) — прежние данные: новых записей в них нет,
+ * людям их не показывают, читает только агент; снимет их фаза 4б.
  */
 export const PeerReviewModuleDef = ModuleDef.define({
   name: 'peer-review',
   label: 'Взаимные проверки',
-  description: 'Кампании и рецензии взаимных проверок студентов.',
+  description: 'Отзывы студента и ментора друг о друге после учёбы.',
   dependsOn: [
     UserModuleDef,
     StreamModuleDef,
@@ -64,14 +62,9 @@ export const PeerReviewModuleDef = ModuleDef.define({
     ListScopeReviewsUcDef,
     ListScopeFactsUcDef,
   ],
-  reactions: [
-    CreateStudentCampaignErDef,
-    CloseLeftCampaignErDef,
-    TellRoundErDef,
-  ],
+  reactions: [OpenReviewRoundErDef, CloseLeftRoundErDef, TellRoundErDef],
   jobs: [
-    OpenMissedWindowsJobDef,
-    SyncReviewTasksJobDef,
+    OpenMissedRoundsJobDef,
     TellNightRoundsJobDef,
     RemindLastDayJobDef,
     CloseReturnedRoundsJobDef,

@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
 import {
   CloseReturnedRoundsJobDef,
-  type FateMembers,
   PeerReviewModuleDef,
 } from '@o-scl/domain/peer-review';
 import {
@@ -13,7 +12,6 @@ import {
   GetStreamMembersUcDef,
   StreamModuleDef,
 } from '@o-scl/domain/stream/contract';
-import { streamMembersOf } from '@o-scl/domain/stream/testing';
 import { CoreErrors, ok } from 'dmg-core';
 import { Trace } from 'dmg-core/app';
 import {
@@ -25,11 +23,10 @@ import {
 import { reviewDeps } from '../../peer-review.fixture';
 import {
   leftRound,
-  MENTOR,
+  membersOf,
   openRound,
   ROUND,
   STREAM,
-  SUBJECT,
   silent,
 } from '../round-mark.fixture';
 import { CloseReturnedRoundsJob } from './close-returned-rounds.job';
@@ -50,18 +47,7 @@ let paused: number;
 
 const open = (...items: ReturnType<typeof openRound>[]) =>
   polis.answer(ListRoundProgressUcDef, () => ok({ items }));
-type Status = FateMembers['students'][number]['status'];
-const membersOf = (status: Status) =>
-  streamMembersOf({
-    mentorId: MENTOR,
-    students: [
-      {
-        ...{ studentId: testUuid('запись'), userId: SUBJECT, status },
-        ...{ neverStarted: false, inProgress: status === 'active' },
-      },
-    ],
-  });
-const now = (status: Status) =>
+const now = (status: Parameters<typeof membersOf>[0]) =>
   streams.answer(GetStreamMembersUcDef, () => ok(membersOf(status)));
 /** Круг другого потока о том же студенте. */
 const elsewhere = () =>

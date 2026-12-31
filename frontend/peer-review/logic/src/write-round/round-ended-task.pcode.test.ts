@@ -5,18 +5,18 @@ import { GetStreamUcDef } from '@o-scl/domain/stream/contract';
 import { movedTo, TaskCaseHost } from '@o-scl/fe-app/testing';
 import { MyTasksScreenDef, NOT_RECEIVED, StreamsUiModuleDef } from '@o-scl/ui';
 import { type RuntimeKit, requestTrace } from 'dmg-ui/testing/fixtures';
+import { peerReviewCodes } from '../peer-review-codes';
 import {
   MENTOR,
   NAMES,
   STREAM_1,
   STREAM_TITLE,
   SUBJECT,
-} from '../peer-review-campaigns.test-kit';
+} from '../peer-review-people.test-kit';
 import {
   askedId,
   optionsOf,
   RoundsWorld,
-  reviewRoundCodes,
   silent,
 } from '../peer-review-rounds.test-kit';
 import type { RoundSpec } from '../peer-review-rounds.test-kit.types';
@@ -39,9 +39,7 @@ const worldOf = (
   world.add(spec);
   const kind = spec.leftBy ? left : ended;
   const kit = world.kit(
-    TaskCaseHost.codes({ kind, refs }, reviewRoundCodes(), [
-      StreamsUiModuleDef,
-    ]),
+    TaskCaseHost.codes({ kind, refs }, peerReviewCodes(), [StreamsUiModuleDef]),
   );
   return { world, kit };
 };

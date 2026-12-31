@@ -1,264 +1,194 @@
 import { describe, expect, test } from 'bun:test';
-import {
-  GetReviewOccasionsUcDef,
-  ListReviewsAboutUcDef,
-} from '@o-scl/domain/peer-review/contract';
-import { GetStreamUcDef } from '@o-scl/domain/stream/contract';
+import { ListPersonAnswersUcDef } from '@o-scl/domain/questionnaires/contract';
+import { GetStreamUcDef, StreamErrors } from '@o-scl/domain/stream/contract';
+import { streamPolisOf } from '@o-scl/domain/stream/testing';
 import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
+import { ReviewWorldPolis, usersNamed } from '@o-scl/fe-app/testing';
 import { ProfileReviewsScreenDef } from '@o-scl/ui';
-import { CoreErrors } from 'dmg-core';
-import type { DataOf, ScreenInstance } from 'dmg-ui';
+import { CoreErrors, ok } from 'dmg-core';
+import type { DataOf } from 'dmg-ui';
 import { RuntimeKit, requestTrace } from 'dmg-ui/testing/fixtures';
+import { ProfileTestSet } from '../profile-test-set.test-kit';
 import {
-  campaignIdOf,
-  movedTo,
+  AUTHOR,
+  MENTOR,
   OWNER,
-  ProfileWorld,
   refuse,
-  reviewOf,
-  SETTLED_AT,
   STREAM_START,
   streamIdOf,
+  streamRecordOf,
   subjectContext,
   VIEWER,
+  WORLD_NAMES,
 } from '../profile-world.test-kit';
 
-// Код экрана «Отзывы»: отзывы о человеке `userId` по потоку `streamId` и роли
-// `role` — всегда `listReviewsAbout` с этими тремя полями, для любого
-// читателя (свои и чужие — один путь); список новые сверху, как его отдаёт
-// домен. Показан один отзыв: номер больше последнего — последний. Повод,
-// потоки и имена читаются только для показанного отзыва. Поток (`getStream`)
-// декоративен, остальные чтения — отказ экрана. Листание — `prev`/`next` на
-// тот же экран с теми же `userId`, `streamId`, `role`. Тексты и ряд листания —
-// `profile-reviews.view.test.ts`.
+// Код отзывов о человеке на кругах polis: поток, один отзыв, имена. Человек здесь —
+// и ментор, и студент: роль адреса решает, какие отзывы видны.
 
-const trace = requestTrace('r-act');
+const STREAM = streamIdOf(1);
+const OTHER = streamIdOf(2);
+const DAY = 86_400_000;
+const CLOSED = Date.UTC(2026, 9, 20, 10);
 
+type Role = 'mentor' | 'student';
 type Data = DataOf<typeof ProfileReviewsScreenDef>;
 
-/** Поток, роль и человек адреса: отзывы студентов о менторе потока. */
-const STREAM = streamIdOf(1);
+/** Об `OWNER`: как о менторе, как о студенте (от ментора) и как о соученике. */
+const polisOf = () =>
+  new ReviewWorldPolis()
+    .with({
+      ...{ streamId: STREAM, mentorId: OWNER, subjectId: AUTHOR },
+      closedAt: CLOSED + 2 * DAY,
+      said: { [AUTHOR]: { [OWNER]: 'как о менторе' } },
+    })
+    .with({
+      ...{ streamId: STREAM, mentorId: MENTOR, subjectId: OWNER },
+      closedAt: CLOSED + DAY,
+      said: { [MENTOR]: { [OWNER]: 'как о студенте' } },
+    })
+    .with({
+      ...{ streamId: STREAM, mentorId: MENTOR, subjectId: AUTHOR },
+      ...{ classmateIds: [OWNER], closedAt: CLOSED },
+      said: { [AUTHOR]: { [OWNER]: 'как о соученике' } },
+    });
 
-type Params = {
-  readonly userId: string;
-  readonly streamId: string;
-  readonly role: 'student' | 'mentor';
-  readonly page: number;
+const kitOf = (polis = polisOf()) => {
+  const kit = new RuntimeKit(ProfileTestSet.codes());
+  polis.answerIn(kit);
+  kit.ucs.answer(GetUsersByIdsUcDef, usersNamed(WORLD_NAMES));
+  kit.ucs.answer(GetStreamUcDef, ok(streamRecordOf(STREAM)));
+  return kit;
 };
 
-const addressOf = (page: number, role: Params['role'] = 'mentor'): Params => ({
-  userId: OWNER,
-  streamId: STREAM,
-  role,
-  page,
-});
-
-/** Три отзыва о человеке в порядке домена: новые сверху. */
-const THREE = [reviewOf(3), reviewOf(2), reviewOf(1)];
-
-const worldOf = (reviews = THREE) =>
-  new ProfileWorld().withReviewsAbout(reviews);
-
-/** Открыть экран глазами `subject`: адрес — `params`. */
-const open = (kit: RuntimeKit, subject: string, params: Params) =>
+const open = (kit: RuntimeKit, role: Role, page = 0) =>
   kit.runtime.open(
-    ProfileReviewsScreenDef.at(params),
-    RuntimeKit.options(subjectContext(subject)),
+    ProfileReviewsScreenDef.at({
+      ...{ userId: OWNER, streamId: STREAM, role, page },
+    }),
+    RuntimeKit.options(subjectContext(VIEWER)),
   );
 
-const other = (kit: RuntimeKit, page = 0) => open(kit, VIEWER, addressOf(page));
+const dataAt = async (kit: RuntimeKit, role: Role, page = 0) =>
+  (await open(kit, role, page)).view().data as Data;
 
-const dataOf = (screen: ScreenInstance): Data => screen.view().data as Data;
+describe('отзывы о человеке из polis — чтения', () => {
+  test('поток, один отзыв в его полисе и имена; карточка собрана', async () => {
+    const kit = kitOf();
 
-const available = (screen: ScreenInstance) =>
-  screen
-    .view()
-    .actions.filter((action) => action.availability.kind === 'available')
-    .map((action) => action.name)
-    .sort();
+    const { review, ...place } = await dataAt(kit, 'mentor');
 
-const callsOf = (kit: RuntimeKit, uc: string) =>
-  kit.ucs.calls.filter((call) => call.uc === uc);
-
-describe('«Отзывы» — что читается', () => {
-  test.each([
-    ['читатель — сам человек', OWNER, 'mentor'],
-    ['читатель — другой', VIEWER, 'mentor'],
-    ['роль студента', VIEWER, 'student'],
-  ] as const)(
-    '%s: один listReviewsAbout по userId, потоку и роли',
-    async (_title, subject, role) => {
-      const kit = worldOf().kit();
-
-      await open(kit, subject, addressOf(0, role));
-
-      expect(
-        callsOf(kit, ListReviewsAboutUcDef.name).map((c) => c.input),
-      ).toEqual([{ userId: OWNER, scopeId: STREAM, role }]);
-    },
-  );
-});
-
-describe('«Отзывы» — показанный отзыв', () => {
-  test.each([
-    ['первая страница', 0, 0, 'Отзыв номер 3'],
-    ['вторая страница', 1, 1, 'Отзыв номер 2'],
-    ['номер больше последнего — последний', 7, 2, 'Отзыв номер 1'],
-  ] as const)('%s: index %p, текст «%s»', async (_title, page, index, text) => {
-    const screen = await other(worldOf().kit(), page);
-
-    expect(dataOf(screen)).toMatchObject({ index, total: 3 });
-    expect(dataOf(screen).review?.text).toBe(text);
-  });
-
-  test('повод, поток и имена читаются только для показанного отзыва', async () => {
-    const kit = worldOf().kit();
-
-    await other(kit, 1);
-
-    expect(
-      callsOf(kit, GetReviewOccasionsUcDef.name).map((c) => c.input),
-    ).toEqual([{ campaignIds: [campaignIdOf(2)] }]);
-    expect(callsOf(kit, 'getStream').map((c) => c.input)).toEqual([
-      { streamId: streamIdOf(2) },
+    expect(place).toEqual({ index: 0, total: 1 });
+    expect(review).toMatchObject({
+      occasion: { stream: 'JS Core — Поток 1', studiedFrom: STREAM_START },
+      author: { role: 'student', status: 'completed_passed' },
+      recipient: { role: 'mentor' },
+      ...{ text: 'как о менторе', asked: 1, answered: 1 },
+    });
+    expect(kit.ucs.calls.map(({ uc, input }) => ({ uc, input }))).toEqual([
+      { uc: 'getStream', input: { streamId: STREAM } },
+      {
+        uc: 'listPersonAnswers',
+        input: {
+          personIds: [OWNER],
+          polisIds: [streamPolisOf(STREAM)],
+          asCodes: ['mentor'],
+          ...{ offset: 0, limit: 1 },
+        },
+      },
+      { uc: 'getUsersByIds', input: { userIds: [AUTHOR, OWNER] } },
     ]);
-    expect(callsOf(kit, GetUsersByIdsUcDef.name)).toHaveLength(1);
   });
 
-  test('карточка собрана из отзыва, повода, имён и потока', async () => {
-    const screen = await other(worldOf([reviewOf(1)]).kit());
+  test('как о студенте — от ментора и соучеников, без отзывов о менторе', async () => {
+    const kit = kitOf();
 
-    expect(dataOf(screen).review).toStrictEqual({
-      occasion: {
-        context: 'stream_fate',
-        stream: 'JS Core — Поток 1',
-        mentor: 'Алексей Ментор',
-        studiedFrom: STREAM_START,
-        settledAt: SETTLED_AT,
-      },
-      writtenAt: reviewOf(1).createdAt,
-      author: {
-        name: 'Иван Студент',
-        role: 'student',
-        status: 'completed_passed',
-      },
-      recipient: { name: 'Марина Иванова', role: 'mentor' },
-      text: 'Отзыв номер 1',
+    const shown = [
+      await dataAt(kit, 'student', 0),
+      await dataAt(kit, 'student', 1),
+    ];
+
+    expect(shown.map(({ review, total }) => [review?.text, total])).toEqual([
+      ['как о студенте', 2],
+      ['как о соученике', 2],
+    ]);
+    expect(shown.map(({ review }) => review?.recipient.role)).toEqual([
+      'student',
+      'student',
+    ]);
+  });
+
+  test('отзывы из другого потока сюда не попадают', async () => {
+    const polis = new ReviewWorldPolis().with({
+      ...{ streamId: OTHER, mentorId: OWNER, subjectId: AUTHOR },
+      closedAt: CLOSED,
+      said: { [AUTHOR]: { [OWNER]: 'в другом потоке' } },
+    });
+
+    expect(await dataAt(kitOf(polis), 'mentor')).toEqual({
+      ...{ index: 0, total: 0 },
     });
   });
-});
 
-describe('«Отзывы» — пусто', () => {
-  test('отзыва нет: одно чтение списка, ни повода, ни имён, ни потока', async () => {
-    const kit = worldOf([]).kit();
-
-    const screen = await other(kit);
-
-    expect(screen.view().status).toBe('ready');
-    expect(dataOf(screen)).toMatchObject({ index: 0, total: 0 });
-    expect(Object.keys(dataOf(screen))).not.toContain('review');
-    for (const uc of ['getReviewOccasions', 'getUsersByIds', 'getStream']) {
-      expect(callsOf(kit, uc)).toEqual([]);
+  test('51 отзыв — каждый ровно один раз; номер за концом — последний', async () => {
+    const polis = new ReviewWorldPolis();
+    for (let n = 0; n < 51; n++) {
+      polis.with({
+        ...{ streamId: STREAM, mentorId: OWNER, subjectId: AUTHOR },
+        closedAt: CLOSED + n * DAY,
+        said: { [AUTHOR]: { [OWNER]: `отзыв ${n}` } },
+      });
     }
+    const kit = kitOf(polis);
+    const seen = new Set<string | undefined>();
+    for (let page = 0; page < 51; page++) {
+      seen.add((await dataAt(kit, 'mentor', page)).review?.text);
+    }
+
+    expect(seen.size).toBe(51);
+    expect(await dataAt(kit, 'mentor', 90)).toMatchObject({ index: 50 });
   });
 });
 
-describe('«Отзывы» — поток', () => {
-  test('поток не найден — экран готов, карточка без названия потока и начала учёбы', async () => {
-    const kit = worldOf([reviewOf(1)])
-      .withStream(undefined)
-      .kit();
-
-    const screen = await other(kit);
-
-    expect(screen.view().status).toBe('ready');
-    expect(dataOf(screen).review?.occasion).toStrictEqual({
-      context: 'stream_fate',
-      mentor: 'Алексей Ментор',
-      settledAt: SETTLED_AT,
-    });
-    expect(kit.faults).toEqual([]);
-  });
-});
-
-describe('«Отзывы» — polis молчит', () => {
-  test('карточка показана, поток назван неполученным', async () => {
-    const kit = worldOf([reviewOf(1)]).kit();
+describe('отзывы о человеке из polis — отказы и листание', () => {
+  test('polis молчит — отказ экрана, а не «отзывов нет»', async () => {
+    const kit = kitOf();
     kit.ucs.answer(
-      GetStreamUcDef,
+      ListPersonAnswersUcDef,
       refuse(CoreErrors.SERVICE_UNAVAILABLE.make({ service: 'polis' })),
     );
 
-    const screen = await other(kit);
+    const view = (await open(kit, 'mentor')).view();
 
-    expect(screen.view().status).toBe('ready');
-    expect(dataOf(screen).review?.occasion).toStrictEqual({
-      context: 'stream_fate',
-      streamSilent: true,
-      mentor: 'Алексей Ментор',
-      settledAt: SETTLED_AT,
+    expect(view.data).toBeUndefined();
+    expect(view).toMatchObject({ refusal: { code: 'SERVICE_UNAVAILABLE' } });
+  });
+
+  test('поток не прочёлся — отказ экрана: без полиса отзывы не отобрать', async () => {
+    const kit = kitOf();
+    kit.ucs.answer(
+      GetStreamUcDef,
+      refuse(StreamErrors.NOT_FOUND.make({ streamId: STREAM })),
+    );
+
+    const view = (await open(kit, 'mentor')).view();
+
+    expect(view).toMatchObject({
+      refusal: { code: StreamErrors.NOT_FOUND.code },
     });
+    expect(kit.ucs.names()).toEqual(['getStream']);
   });
-});
 
-describe('«Отзывы» — отказ чтения', () => {
-  test.each([
-    ['listReviewsAbout', ListReviewsAboutUcDef],
-    ['getReviewOccasions', GetReviewOccasionsUcDef],
-    ['getUsersByIds', GetUsersByIdsUcDef],
-  ] as const)('отказ %s — отказ экрана', async (_name, def) => {
-    const kit = worldOf().kit();
-    kit.ucs.answer(def, refuse(CoreErrors.SERVER_INTERNAL.make()));
+  test('«След.» — тот же человек, поток и роль', async () => {
+    const instance = await open(kitOf(), 'student');
 
-    const screen = await other(kit);
-
-    expect(screen.view()).toMatchObject({
-      status: 'refused',
-      refusal: { code: 'SERVER_INTERNAL' },
+    const next = await instance.act({
+      ...{ action: 'next', revision: 1, trace: requestTrace('r-act') },
     });
-  });
-});
 
-describe('«Отзывы» — листание', () => {
-  test.each([
-    ['единственный отзыв', [reviewOf(1)], 0, []],
-    ['первый из трёх', THREE, 0, ['next']],
-    ['средний из трёх', THREE, 1, ['next', 'prev']],
-    ['последний из трёх', THREE, 2, ['prev']],
-    ['отзывов нет', [], 0, []],
-  ] as const)('%s: доступны %p', async (_title, reviews, page, names) => {
-    const screen = await other(worldOf([...reviews]).kit(), page);
-
-    expect(available(screen)).toEqual([...names]);
-  });
-
-  test.each([
-    ['next', 2],
-    ['prev', 0],
-  ] as const)(
-    'вторая из трёх: «%s» — на страницу %p с теми же userId, streamId и role',
-    async (action, page) => {
-      const screen = await other(worldOf().kit(), 1);
-
-      const outcome = await screen.act({ action, revision: 1, trace });
-
-      expect(outcome).toEqual(movedTo('profileReviews', addressOf(page)));
-    },
-  );
-
-  test('роль студента сохраняется при листании', async () => {
-    const screen = await open(worldOf().kit(), VIEWER, addressOf(1, 'student'));
-
-    const outcome = await screen.act({ action: 'next', revision: 1, trace });
-
-    expect(outcome).toEqual(movedTo('profileReviews', addressOf(2, 'student')));
-  });
-
-  test('номер больше последнего — «Пред.» листает от фактического номера', async () => {
-    const screen = await other(worldOf().kit(), 7);
-
-    const outcome = await screen.act({ action: 'prev', revision: 1, trace });
-
-    expect(outcome).toEqual(movedTo('profileReviews', addressOf(1)));
+    expect(next).toMatchObject({
+      address: {
+        params: { userId: OWNER, streamId: STREAM, role: 'student', page: 1 },
+      },
+    });
   });
 });

@@ -1,5 +1,5 @@
 import { type AnyStoryDef, StoryDef } from 'dmg-ui';
-import { WriteReviewsStoryDef } from '../../peer-review/write-reviews/write-reviews.story';
+import { WriteRoundReviewsStoryDef } from '../../peer-review/write-round-reviews/write-round-reviews.story';
 import { NewStreamStoryDef } from '../../streams/new-stream/new-stream.story';
 import { ViewStreamStoryDef } from '../../streams/view-stream/view-stream.story';
 import { MentorStreamsScreenDef } from './mentor-streams.screen';
@@ -36,6 +36,6 @@ export const MyStreamsStoryDef = StoryDef.define({
   leads: (): readonly AnyStoryDef[] => [
     ViewStreamStoryDef,
     NewStreamStoryDef,
-    WriteReviewsStoryDef,
+    WriteRoundReviewsStoryDef,
   ],
 });

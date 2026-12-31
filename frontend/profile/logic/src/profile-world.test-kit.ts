@@ -1,11 +1,6 @@
 import { expect } from 'bun:test';
 import { ListCoursesUcDef } from '@o-scl/domain/course/contract';
 import {
-  GetReviewOccasionsUcDef,
-  ListReviewsAboutUcDef,
-  type ReviewSnapshot,
-} from '@o-scl/domain/peer-review/contract';
-import {
   GetCourseUsageUcDef,
   GetStreamUcDef,
   GetUserMentoringUcDef,
@@ -88,13 +83,8 @@ export const STREAM_START = Date.UTC(2026, 7, 1, 4);
 /** Ментор потока повода в мире отзывов. */
 export const MENTOR = '00000000-0000-4000-8000-0000000c0003';
 
-/** Автор отзывов мира по умолчанию. */
+/** Автор отзывов мира. */
 export const AUTHOR = '00000000-0000-4000-8000-0000000c0004';
-
-/** Итог студента — открытие кампании: 20.09.2026 10:00 UTC; отзывы пишутся в следующие дни. */
-export const SETTLED_AT = Date.UTC(2026, 8, 20, 10);
-
-const DAY = 86_400_000;
 
 /** Имена людей мира отзывов: читаются одним `getUsersByIds`. */
 export const WORLD_NAMES: Readonly<Record<string, string>> = {
@@ -109,25 +99,6 @@ const idOf = (prefix: string, n: number) =>
 
 /** Поток отзыва номер `n` в мире. */
 export const streamIdOf = (n: number) => idOf('0000000f', n);
-
-/** Кампания отзыва номер `n` в мире. */
-export const campaignIdOf = (n: number) => idOf('0000000b', n);
-
-/** Отзыв номер `n`: студент о менторе, автор прошёл поток; создан через `n` дней после итога. */
-export const reviewOf = (
-  n: number,
-  extra: Partial<ReviewSnapshot> = {},
-): ReviewSnapshot => ({
-  reviewId: idOf('0000000a', n),
-  scopeId: streamIdOf(n),
-  campaignId: campaignIdOf(n),
-  authorId: AUTHOR,
-  direction: 'student_mentor',
-  authorOutcome: 'completed_passed',
-  text: `Отзыв номер ${n}`,
-  createdAt: SETTLED_AT + n * DAY,
-  ...extra,
-});
 
 /** Разбивка потока (`StreamProgressSummary`): нули, поверх — `extra`. */
 export const breakdownOf = (
@@ -255,7 +226,6 @@ export class ProfileWorld {
   private usages: Readonly<Record<number, CourseUsage>> = {};
   private mentoring: readonly UserMentoringRow[] = [];
   private mentoringSummary: UserMentoringSummary | undefined;
-  private about: readonly ReviewSnapshot[] = [];
   private polis = new ReviewWorldPolis();
   private stream:
     | { title: string; startDate: number; canManage?: boolean }
@@ -298,12 +268,6 @@ export class ProfileWorld {
   /** Круги отзывов в polis (по умолчанию — ни одного). */
   withPolis(polis: ReviewWorldPolis): this {
     this.polis = polis;
-    return this;
-  }
-
-  /** Отзывы о человеке (`listReviewsAbout`) — новые сверху. */
-  withReviewsAbout(reviews: readonly ReviewSnapshot[]): this {
-    this.about = reviews;
     return this;
   }
 
@@ -394,28 +358,7 @@ export class ProfileWorld {
           : { summary: this.mentoringSummary }),
       }),
     );
-    kit.ucs.answer(ListReviewsAboutUcDef, () =>
-      ok({ reviews: [...this.about] }),
-    );
     this.polis.answerIn(kit);
-    kit.ucs.answer(GetReviewOccasionsUcDef, (call) => {
-      const asked = (call.input as { campaignIds: string[] }).campaignIds;
-      const known = this.about;
-      return ok({
-        occasions: asked
-          .map((id) => known.find((review) => review.campaignId === id))
-          .filter((review) => review !== undefined)
-          .map((review) => ({
-            campaignId: review.campaignId,
-            context: 'stream_fate',
-            scopeId: review.scopeId,
-            subjectId: review.authorId,
-            subjectOutcome: 'completed_passed',
-            mentorId: MENTOR,
-            openedAt: SETTLED_AT,
-          })),
-      });
-    });
     kit.ucs.answer(GetStreamUcDef, (call) =>
       this.stream === undefined
         ? refuse(

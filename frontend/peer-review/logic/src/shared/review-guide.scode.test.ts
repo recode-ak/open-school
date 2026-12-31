@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { ReviewGuideScreenDef } from '@o-scl/ui';
 import { RuntimeKit, requestTrace } from 'dmg-ui/testing/fixtures';
-import { SCREEN } from '../peer-review-campaigns.test-kit';
+import { SCREEN } from '../peer-review-people.test-kit';
 import { PeerReviewTestSet } from '../peer-review-test-set.test-kit';
 
 // Код справки: чтений нет, данных нет; возврат — «Назад» беседы, а без пути

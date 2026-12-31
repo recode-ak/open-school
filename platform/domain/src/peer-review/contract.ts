@@ -53,18 +53,9 @@ export {
   type ScopeReviewsProjection,
 } from './review/uc/list-scope-reviews.uc';
 export { REVIEW_WINDOW_DAYS } from './review-campaign/constants';
-/** Кто: реализация ER в backend. Зачем: закрыть окно «ушёл» при возврате. */
-export { CloseLeftCampaignErDef } from './review-campaign/er/close-left-campaign.er';
-export { CreateStudentCampaignErDef } from './review-campaign/er/create-student-campaign.er';
 /** Кто: сборка. Зачем: модулю отзывов — часы школы, в которые сверка закрывает истёкшие дела. */
 export { ExpiryHours } from './review-campaign/expiry-hours';
-/** Кто: тесты сборки (`runners/assembly`) и Job-реализация. Зачем: прогнать открытие пропущенных окон (ARC-04: снаружи только через контракт). */
-export { OpenMissedWindowsJobDef } from './review-campaign/job/open-missed-windows.job';
-/** Кто: тесты сборки (`runners/assembly`) и Job-реализация. Зачем: прогнать сверку задач по окнам отзывов (ARC-04: снаружи только через контракт). */
-export { SyncReviewTasksJobDef } from './review-campaign/job/sync-review-tasks.job';
 export { ReviewCampaignErrors } from './review-campaign/review-campaign.errors';
-/** Кто: ER создания кампании, адаптеры. Зачем: событие открытия окна. */
-export { ReviewCampaignEvents } from './review-campaign/review-campaign.events';
 /** Кто: сборка. Зачем: чей круг и кого спрашивают — из этого id круга и строки спрошенного. */
 export type { FateKey } from './review-campaign/student-fate.dqs';
 /** Кто: stories бота. Зачем: адресаты автора в окне. */
@@ -103,8 +94,13 @@ export type { ReviewRoundRole } from './round/review-round.types';
 export { ReviewRoundRefs } from './round/review-round-refs';
 /** Кто: тесты сборки. Зачем: срок круга — тем же правилом, что у школы. */
 export { RoundTerm } from './round/round-term';
+/** Кто: процесс «Отзывы» и тесты сборки. Зачем: круг открывают и закрывают реакции на судьбу студента. */
+export { CloseLeftRoundErDef } from './round-mark/er/close-left-round.er';
+export { OpenReviewRoundErDef } from './round-mark/er/open-review-round.er';
+export { TellRoundErDef } from './round-mark/er/tell-round.er';
 /** Кто: тесты сборки (`runners/assembly`) и Job-реализации. Зачем: прогнать задания кругов (ARC-04: снаружи только через контракт). */
 export { CloseReturnedRoundsJobDef } from './round-mark/job/close-returned-rounds.job';
+export { OpenMissedRoundsJobDef } from './round-mark/job/open-missed-rounds.job';
 export { RemindLastDayJobDef } from './round-mark/job/remind-last-day.job';
 export { TellNightRoundsJobDef } from './round-mark/job/tell-night-rounds.job';
 /** Кто: тесты сборки и уведомления отзывов (UI). Зачем: о человеке сказали; последний день; круг закрылся без «Готово». */

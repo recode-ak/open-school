@@ -207,7 +207,7 @@ describe('перенесённое окно и новый круг о той ж�
         return ok({ opened: true });
       },
       polisOf: places.polisOf,
-      idsOf: places.reviewIds,
+      roundIdsOf: places.reviewIds,
       term: new RoundTerm(new ExpiryHours(LocalZone.of('Asia/Almaty'))),
     });
     expect(expectOk(await opening.open(ending, at))).toBe('opened');

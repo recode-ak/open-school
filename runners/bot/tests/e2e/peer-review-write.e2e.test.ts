@@ -4,22 +4,21 @@ import type {
   SchoolPerson,
   SchoolWorld,
 } from '../helpers/open-school-world.types';
+import { ReviewRounds } from '../helpers/review-rounds';
 import { completeStudent, makeStudentActive } from '../helpers/student-fate';
-import type { TestApp } from '../helpers/test-app';
 
 // Написать отзыв на боевой сборке бота (Марина завершила поток — окно открыто):
-// - П: хаб «Моя учёба» → «✍️ Написать отзывы» → кампания → адресат → ввод →
-//   «✅ Отзыв отправлен» → хаб со счётом написанного; одна запись нужному адресату;
+// - П: хаб «Моя учёба» → «✍️ Написать отзывы» → окно → адресат → ввод → окно с
+//   черновиком → «✅ Готово» → «Мои отзывы» со строкой «отправлено»;
 // - Н: журнал без текстов отзывов, имён и `telegramId`. Команда на экране
 //   ввода перебивает ввод — механизм пакета (DISC-UI-48 `dmg-ui`), не здесь.
-// Граница: тексты — снимки; короткий текст, отмена ввода, листание хаба,
-// карточка с одним адресатом, чужая кампания по ссылке — код экранов
-// `frontend/peer-review` и пакет `dmg-ui`; `/link` между людьми —
-// `courses.e2e.test.ts`; выход в меню — `school.e2e.test.ts`; двери хаба —
-// `open-school-bot-reviews.test.ts`.
+// Граница: тексты — снимки; короткий текст, правка черновика, листание хаба,
+// чужое окно — код экранов `frontend/peer-review` и пакет `dmg-ui`; `/link`
+// между людьми — `courses.e2e.test.ts`; выход в меню — `school.e2e.test.ts`;
+// двери хаба — `open-school-bot-reviews.test.ts`; дело «На мне» —
+// `outcome-reviews.e2e.test.ts`.
 
 const MENTOR_TG = 1004; // «Алексей» — ментор потока
-const MENTOR_USER_ID = '44444444-4444-4444-4444-444444444444';
 const MARINA_TG = 1007; // «Марина» — субъект новой кампании
 const MARINA_USER_ID = '77777777-7777-4777-8777-777777777777';
 
@@ -27,7 +26,7 @@ const STREAM_ID = 'e1e1e1e1-e1e1-e1e1-e1e1-e1e1e1e1e1e1';
 const STREAM_TITLE = 'JS Core — Поток 2';
 const STUDENT_ID = 'f1f1f1f1-f1f1-f1f1-f1f1-f1f1f1f1f1f1'; // запись Марины в потоке
 
-/** «Новая задача» об окне отзывов: студенту — «напиши отзывы», ментору — «отзыв о подопечном». */
+/** «Новая задача» об окне отзывов: студенту — «напиши отзывы», ментору — «отзыв о студенте». */
 const NEW_CASE = '📋 Новая задача';
 const WRITE_REVIEWS = '✍️ Написать отзывы';
 const STUDY = '🎓 Моя учёба';
@@ -37,7 +36,9 @@ const TO_MENTOR = 'Ментор — Алексей';
 const BACK = 'Назад';
 const REVIEW_TEXT = 'Ментор объяснял терпеливо и по делу.';
 const SHORT_TEXT = 'abc12';
-const SENT = '✅ Отзыв отправлен';
+const DONE = '✅ Готово';
+const DRAFT = '📝 Отзыв записан, но ещё не отправлен.';
+const SENT = '✅ Отправлено.';
 
 /** Подписи кнопок последнего сообщения человека. */
 const labelsOfLast = (person: SchoolPerson) =>
@@ -45,17 +46,6 @@ const labelsOfLast = (person: SchoolPerson) =>
     .last()
     .keyboard.flat()
     .map((button) => button.text);
-
-/** Записи отзывов хранилища, автор которых — `authorId`. */
-async function reviewsBy(
-  app: TestApp,
-  authorId: string,
-): Promise<Array<{ recipientId: string; text: string }>> {
-  const rows = JSON.parse(
-    await Bun.file(app.fixtures.peerReview.reviews).text(),
-  ) as Array<{ authorId: string; recipientId: string; text: string }>;
-  return rows.filter((row) => row.authorId === authorId);
-}
 
 /**
  * Марина завершила поток: ER открывает окно, ей и ментору приходит «📋 Новая
@@ -110,30 +100,38 @@ describe('написать отзыв из хаба', () => {
     await world.cleanup();
   });
 
-  test('5. хаб → кампания → адресат → ввод; «Назад» — кампания; текст — «✅ Отзыв отправлен», ✅ у адресата, «Назад» — хаб со счётом написанного; один отзыв нужному адресату', async () => {
-    await marina.press(HUB_CARD);
-    await marina.press(TO_MENTOR);
+  test('5. хаб → окно → адресат → ввод; «Назад» — окно; текст — окно с черновиком, ✅ у адресата; «Готово» — «Отправлено», в «Моих отзывах» — «отправлено»; слова в круге закрыты', async () => {
+    await openInput(marina);
     expect(marina.last().text).toContain('✍️ Отзыв');
 
     await marina.press(BACK);
 
     expect(labelsOfLast(marina)).toContain(TO_MENTOR);
+    expect(labelsOfLast(marina)).not.toContain(DONE);
 
     await marina.press(TO_MENTOR);
     await marina.say(REVIEW_TEXT);
 
-    expect(marina.last().text).toContain(SENT);
+    expect(marina.last().text).toContain(DRAFT);
+    expect(marina.last().text).toContain('✍️ Написано: 1 из 3');
     expect(labelsOfLast(marina)).toContain(`✅ ${TO_MENTOR}`);
+
+    await marina.press(DONE);
+
+    expect(marina.last().text).toContain(SENT);
 
     await marina.press(BACK);
 
     expect(marina.last().text).toContain(HUB_TITLE);
-    expect(marina.last().text).toMatch(/Написано: 1 из 3/);
-    expect(marina.last().text).toMatch(/📅 Окно закроется через \d+ дн\./);
-    const written = await reviewsBy(world.core.app, MARINA_USER_ID);
-    expect(written).toHaveLength(1);
-    expect(written[0]?.recipientId).toBe(MENTOR_USER_ID);
-    expect(written[0]?.text).toBe(REVIEW_TEXT);
+    expect(marina.last().text).toContain('✅ отправлено');
+    expect(labelsOfLast(marina)).toContain(`✅ ${HUB_CARD}`);
+    const round = await new ReviewRounds(world.core.app).of({
+      ...{ scopeId: STREAM_ID, subjectId: MARINA_USER_ID },
+      fateKind: 'completed',
+    });
+    // Круг открыт: слов не видно, но ответ Марины закончен
+    expect(round?.closed).toBeUndefined();
+    expect(JSON.stringify(round)).not.toContain(REVIEW_TEXT);
   });
 
   test('14. журнал без данных: ни текстов отзывов (принятого и отвергнутого), ни имени адресата, ни telegramId', async () => {

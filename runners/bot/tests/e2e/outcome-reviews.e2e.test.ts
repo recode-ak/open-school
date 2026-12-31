@@ -2,12 +2,10 @@ import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 import {
-  CreateReviewUcDef,
-  GetCampaignRecipientsUcDef,
-  PEER_REVIEW_TASK_KINDS,
+  OpenMissedRoundsJobDef,
   PeerReviewModuleDef,
+  REVIEW_ROUND_TASK_KINDS,
   REVIEW_WINDOW_DAYS,
-  SyncReviewTasksJobDef,
 } from '@o-scl/domain/peer-review/contract';
 import {
   CompleteStepUcDef,
@@ -16,8 +14,7 @@ import {
   StreamModuleDef,
   SyncStudentTasksJobDef,
 } from '@o-scl/domain/stream/contract';
-import { JsonFile } from 'dmg-core/app';
-import { expectOk, testTrace } from 'dmg-core/testing';
+import { expectOk, testTrace, testUuid } from 'dmg-core/testing';
 import type { BotChatLine } from 'dmg-ui/tg-bot/testing';
 import { OPEN_SCHOOL_BOT_CONVERSATIONS } from '../../src/ui/open-school-bot.const';
 import { OpenSchoolWorld } from '../helpers/open-school-world';
@@ -26,6 +23,7 @@ import type {
   SchoolWorld,
 } from '../helpers/open-school-world.types';
 import { openTaskKinds } from '../helpers/open-task-kinds';
+import { ReviewRounds } from '../helpers/review-rounds';
 import { streamTasksOf } from '../helpers/stream-tasks-of';
 import {
   completeStudent,
@@ -33,7 +31,6 @@ import {
   makeStudentActive,
   startSession,
 } from '../helpers/student-fate';
-import { CORE_EDUCATION_ANCHOR } from '../worlds';
 
 // Итог и отзывы задачами «На мне» на боевой сборке бота (мир
 // `core-education`). Путь человека сквозь сборку: событие потоков или
@@ -43,28 +40,29 @@ import { CORE_EDUCATION_ANCHOR } from '../worlds';
 // реакция или сверка.
 // - Е-1: последний шаг Андрея → ментору задача «Пора поставить итог» → итог →
 //   «На мне» с заметкой; Андрею «Итог по модулю» со строкой об отзыве;
-// - Е-2: ментору задача «Отзыв о подопечном» → ввод → назад, задача `done`;
-// - Е-3: Андрею задача «Отзывы после потока» → окно → адресат → назад в окно →
-//   «Назад» — задача с новым «Написано»; написано всем — задачи нет;
-// - Е-4: уход Андрея → обе задачи окна «ушёл»; возврат — задачи `cancelled`;
-// - Е-5: окно закрылось — карточек нет сразу, сверка отзывов — задачи `expired`;
-// - Е-6: сверки после перезапуска о тех же задачах не говорят второй раз;
+// - Е-2: ментору «Отзыв о студенте» → окно → ввод → «Готово»: дело `done`;
+// - Е-3: Андрею «Отзывы после потока» → окно → ввод → назад в окно →
+//   «Назад» — карточка «ещё не отправлен»; «Готово» — круг закрыт, дел нет;
+// - Е-4: уход Андрея → оба дела круга «ушёл»; возврат — дела `cancelled`;
+// - Е-5: срок вышел — карточек нет, дела `expired`, о каждом одно сообщение;
+// - Е-6: сверки после перезапуска о тех же делах не говорят второй раз;
 // - Е-7: ссылки лежащих «Студент прошёл программу» и «Окно отзывов»;
 // - Е-8: кнопка живой карточки отзывов после закрытия окна — текст окна.
 // Утренняя сводка — `runJob` задания задач, как и сверка.
-// Граница: тексты карточек дословно — тесты кода вкладов и снимки; таблица
-// закрытия задач — реакции и сверка отзывов (домен); «Новая задача» по виду —
-// `tasks.e2e.test.ts`; права записи отзыва — политика `createReview`.
+// Граница: тексты карточек дословно — тесты кода вкладов и снимки; когда круг
+// и его дела закрываются — `open-school-app.rounds.test.ts`; «Новая задача» по
+// виду — `tasks.e2e.test.ts`; кто видит отзывы —
+// `peer-review-notifications.e2e.test.ts`.
 // Сверка при старте — `runJob` после `world.restart()`: перезапуск мира
 // пересобирает процесс бота, задания модулей в мире по расписанию не идут.
 
-/** Сообщение о закрытом окне без отзыва (SC-6, шаг 3) — начало; текст держит снимок. */
+/** Сообщение о закрытом окне — начало; текст держит снимок. */
 const WINDOW_MISSED = '📋 Окно отзывов по потоку';
+const ANDREY_USER = '33333333-3333-3333-3333-333333333333';
 const ANDREY_TG = 1003; // «Андрей» — учится в потоке 2 (запись `f0f0…`)
 const MENTOR_TG = 1004; // «Алексей» — ментор потока 2
 const MARINA_TG = 1007; // «Марина» — запись потока 2 (`f1f1…`)
 const MENTOR_USER = '44444444-4444-4444-4444-444444444444';
-const MARINA_USER = '77777777-7777-4777-8777-777777777777';
 const STREAM = 'e1e1e1e1-e1e1-e1e1-e1e1-e1e1e1e1e1e1'; // «JS Core — Поток 2»
 const RECORD = 'f0f0f0f0-f0f0-f0f0-f0f0-f0f0f0f0f0f0';
 const MARINA_RECORD = 'f1f1f1f1-f1f1-f1f1-f1f1-f1f1f1f1f1f1';
@@ -95,31 +93,45 @@ const OUTCOME_SET = '✅ Итог поставлен: Андрей — моду�
 const STUDY_OUTCOME = '🎓 Итог по модулю';
 const REVIEW_LINE = '✍️ Ментор может написать отзыв о твоей учёбе';
 
-const MENTOR_REVIEW_CASE = `📋 Новая задача: отзыв о подопечном — Андрей, окно закроется через ${REVIEW_WINDOW_DAYS.streamFate} дн.`;
+const MENTOR_REVIEW_CASE =
+  '📋 Новая задача: отзыв о студенте — Андрей, окно закроется: 26 сентября, 09:00.';
 const MENTOR_REVIEW_HEAD =
   '✍️ Андрей — учёба в потоке «JS Core — Поток 2» закончилась: модуль пройден';
 const WRITE_REVIEW = '✍️ Написать отзыв';
-const SENT = '✅ Отзыв отправлен';
-const NOTIFIED = 'Адресату пришло уведомление.';
+const TO_ANDREY = 'Студент — Андрей';
+const DRAFT = '📝 Отзыв записан, но ещё не отправлен.';
+const DONE = '✅ Готово';
+const SENT = '✅ Отправлено.';
 
-const ANDREY_REVIEWS_CASE = `📋 Новая задача: учёба в потоке «JS Core — Поток 2» закончилась — напиши отзывы, окно закроется через ${REVIEW_WINDOW_DAYS.streamFate} дн.`;
-const ANDREY_LEFT_CASE = `📋 Новая задача: учёба в потоке «JS Core — Поток 2» закончилась — напиши отзыв ментору, окно закроется через ${REVIEW_WINDOW_DAYS.streamFate} дн.`;
+const ANDREY_REVIEWS_CASE =
+  '📋 Новая задача: учёба в потоке «JS Core — Поток 2» закончилась — напиши отзывы, окно закроется: 26 сентября, 09:00.';
+const ANDREY_LEFT_CASE =
+  '📋 Новая задача: учёба в потоке «JS Core — Поток 2» закончилась — напиши отзыв ментору, окно закроется: 26 сентября, 09:00.';
 const MENTOR_LEFT_HEAD =
   '✍️ Андрей — учёба в потоке «JS Core — Поток 2» закончилась: студент покинул учёбу';
-const WRITE_REVIEWS = '✍️ Написать отзыв';
-/** Счётчик карточки отзывов Андрея: написано `done` из трёх адресатов мира. */
+/** Счётчик карточки Андрея: записано `done` из трёх адресатов мира. */
 const writtenOf = (done: number) => `✍️ Написано: ${done} из 3`;
 const TO_MENTOR = 'Ментор — Алексей';
 /** Вопрос окна отзывов: по нему видно, что открыто окно. */
 const CAMPAIGN_ASK = 'О ком расскажешь?';
-const OLD_INVITE = 'Отзывы по потоку';
-const WINDOW_CLOSED = '⌛ Возможность написать отзыв уже закрыта.';
+const WINDOW_CLOSED = '⌛ Окно отзывов уже закрыто.';
+/** Кнопка прежнего окна: круга по его id нет. */
+const OLD_WINDOW = 'Эта кнопка из прежней версии.';
+const TO_HUB = '↩️ Мои отзывы';
+const HUB_TITLE = '💬 Мои отзывы';
 /** Ответ бота на кнопку прошлого сообщения (`OPEN_SCHOOL_BOT_STALE_ANSWER`). */
 const STALE_ANSWER = 'Кнопка устарела.';
 
 const REVIEW_TEXT = 'Андрей разбирался в задачах сам и помогал другим.';
 
-const { mentorReview, subjectReviews } = PEER_REVIEW_TASK_KINDS;
+const { ended, left } = REVIEW_ROUND_TASK_KINDS;
+/** Круг Андрея: закончил учёбу и ушёл из неё — разные круги. */
+const ENDED = {
+  scopeId: STREAM,
+  subjectId: ANDREY_USER,
+  fateKind: 'completed',
+} as const;
+const LEFT = { ...ENDED, fateKind: 'left' } as const;
 // Поток мира после итога Андрея никого больше не учит, но «поток можно
 // завершить» ментора ждёт и этих отзывов: здесь его нет до конца окна.
 const { outcomeDue, completable } = STREAM_TASK_KINDS;
@@ -155,12 +167,23 @@ const toCase = (person: SchoolPerson, line: BotChatLine) =>
 const tasksOf = (world: SchoolWorld, kind: string) =>
   streamTasksOf(world.core.app, STREAM, kind);
 
-/** Записи отзывов окна `campaignId` по файлу отзывов мира. */
-const reviewsIn = async (world: SchoolWorld, campaignId: string) => {
-  const rows = (await new JsonFile(
-    world.core.app.fixtures.peerReview.reviews,
-  ).read()) as { campaignId: string }[] | undefined;
-  return (rows ?? []).filter((row) => row.campaignId === campaignId);
+/** Чем кончились дела круга: ментора и студента. */
+const statesOf = async (world: SchoolWorld, kind: string) =>
+  (await tasksOf(world, kind)).map(({ state }) => state).sort();
+
+/** Что сказано в круге: слова каждого, кто ответил. */
+const saidIn = async (world: SchoolWorld) => {
+  const round = await new ReviewRounds(world.core.app).of(ENDED);
+  return round?.answers?.flatMap(({ said }) => said) ?? [];
+};
+
+/** Срок круга вышел: polis его закрыл, вести доставлены. */
+const passTerm = async (world: SchoolWorld) => {
+  world.core.setNow(
+    world.core.now() + REVIEW_WINDOW_DAYS.streamFate * DAY + 60 * 60 * 1000,
+  );
+  await new ReviewRounds(world.core.app).closeDue();
+  await world.settled();
 };
 
 /** Андрей отмечает шаг `stepId` в занятии — от своего имени. */
@@ -205,29 +228,6 @@ const finishWithOutcome = async (world: SchoolWorld) => {
   });
 };
 
-/** Окно отзывов Андрея: идентификатор кампании по задаче вида `kind`. */
-const campaignIdOf = async (world: SchoolWorld, kind: string) => {
-  await world.settled();
-  const [row] = await tasksOf(world, kind);
-  if (row === undefined) throw new Error(`нет задачи ${kind}`);
-  return row.key;
-};
-
-/** Отзыв Андрея адресату `recipientId` мимо беседы. */
-const reviewTo = async (
-  world: SchoolWorld,
-  campaignId: string,
-  recipientId: string,
-) =>
-  expectOk(
-    await world.core.app.apiApp.dispatch(
-      PeerReviewModuleDef,
-      CreateReviewUcDef.command({ campaignId, recipientId, text: REVIEW_TEXT }),
-      await world.core.app.userByTelegramId(ANDREY_TG),
-      testTrace(),
-    ),
-  );
-
 describe('итог из задачи «Пора поставить итог» (мир бота)', () => {
   let world: SchoolWorld;
   const andrey = () => world.person('andrey');
@@ -261,16 +261,14 @@ describe('итог из задачи «Пора поставить итог» (�
     await mentor().press(YES);
 
     // Ответ на «Да» — правка того же сообщения; последним в чате может быть
-    // «Новая задача: отзыв о подопечном» — реакция на тот же итог.
+    // «Новая задача: отзыв о студенте» — реакция на тот же итог.
     const answer = mentor()
       .lines()
       .find((l) => l.message_id === confirm.message_id);
     expect(answer?.text).toContain(OUTCOME_SET);
     expect(answer?.text).not.toContain(OUTCOME_HEAD);
     await world.settled();
-    expect(await openTaskKinds(world.core.app, MENTOR_TG)).toEqual([
-      mentorReview,
-    ]);
+    expect(await openTaskKinds(world.core.app, MENTOR_TG)).toEqual([ended]);
     expect(await tasksOf(world, outcomeDue)).toMatchObject([
       { key: RECORD, state: 'done' },
     ]);
@@ -295,104 +293,74 @@ describe('отзывы задачами после итога (мир бота)'
     await world.cleanup();
   });
 
-  test('Е-2. ментору одна «Новая задача» об отзыве → карточка → «✍️ Написать отзыв» → ввод → текст → «На мне» с «Отзыв отправлен», задачи нет; задача done, задача Андрея открыта', async () => {
+  test('Е-2. ментору одна «Новая задача» об отзыве → карточка → окно → ввод → окно «ещё не отправлен» → «✅ Готово» — «Отправлено»; дело ментора done, дело Андрея открыто', async () => {
     const line = await arrived(world, mentor(), MENTOR_REVIEW_CASE);
     expect(linesWith(mentor(), MENTOR_REVIEW_CASE)).toHaveLength(1);
-    expect(linesWith(mentor(), OLD_INVITE)).toEqual([]);
 
     await toCase(mentor(), line);
     expect(mentor().last().text).toContain(MENTOR_REVIEW_HEAD);
 
     await mentor().press(WRITE_REVIEW);
+    expect(labelsOf(mentor().last())).not.toContain(DONE);
+    await mentor().press(TO_ANDREY);
     expect(mentor().last().text).toContain('✍️ Отзыв');
     await mentor().say(REVIEW_TEXT);
 
-    const after = mentor().last().text;
-    expect(after).toContain(SENT);
-    expect(after).toContain(NOTIFIED);
-    expect(after).not.toContain(MENTOR_REVIEW_HEAD);
+    expect(mentor().last().text).toContain(DRAFT);
+    expect(await openTaskKinds(world.core.app, MENTOR_TG)).toEqual([ended]);
+    await mentor().press(DONE);
+    expect(mentor().last().text).toContain(SENT);
+    expect(labelsOf(mentor().last())).not.toContain(`✅ ${TO_ANDREY}`);
     await world.settled();
     expect(await openTaskKinds(world.core.app, MENTOR_TG)).toEqual([]);
-    expect(await tasksOf(world, mentorReview)).toMatchObject([
-      { state: 'done' },
-    ]);
-    expect(await openTaskKinds(world.core.app, ANDREY_TG)).toEqual([
-      subjectReviews,
-    ]);
+    expect(await openTaskKinds(world.core.app, ANDREY_TG)).toEqual([ended]);
+    expect(await statesOf(world, ended)).toEqual(['done', 'open']);
   });
 
-  test('Е-3. Андрею одна «Новая задача» об отзывах → карточка «Написано: 0 из 3» → окно → ментору → текст → окно с заметкой → «Назад» — задача «Написано: 1 из 3»; задача ментора не закрыта; написано всем — задачи нет', async () => {
+  test('Е-3. Андрею одна «Новая задача» об отзывах → карточка «Написано: 0 из 3» → окно → ментору → текст → окно с черновиком → «Назад» — карточка «Написано: 1 из 3», ещё не отправлен; «Готово» — дела Андрея нет, дело ментора открыто', async () => {
     const line = await arrived(world, andrey(), ANDREY_REVIEWS_CASE);
     expect(linesWith(andrey(), NEW_CASE)).toHaveLength(1);
 
     await toCase(andrey(), line);
     expect(andrey().last().text).toContain(writtenOf(0));
 
-    await andrey().press(WRITE_REVIEWS);
+    await andrey().press(WRITE_REVIEW);
     expect(andrey().last().text).toContain(CAMPAIGN_ASK);
     await andrey().press(TO_MENTOR);
     await andrey().say(REVIEW_TEXT);
 
-    expect(andrey().last().text).toContain(SENT);
+    expect(andrey().last().text).toContain(DRAFT);
     expect(andrey().last().text).toContain(CAMPAIGN_ASK);
     expect(labelsOf(andrey().last())).toContain(`✅ ${TO_MENTOR}`);
 
     await andrey().press(BACK);
+    expect(andrey().last().text).toContain(DRAFT);
     expect(andrey().last().text).toContain(writtenOf(1));
-    expect(await openTaskKinds(world.core.app, MENTOR_TG)).toEqual([
-      mentorReview,
-    ]);
+    expect(await openTaskKinds(world.core.app, ANDREY_TG)).toEqual([ended]);
 
-    const campaignId = await campaignIdOf(world, subjectReviews);
-    await reviewTo(world, campaignId, MARINA_USER);
-    expect(await openTaskKinds(world.core.app, ANDREY_TG)).toEqual([
-      subjectReviews,
-    ]);
-    await reviewTo(world, campaignId, await thirdRecipient(world, campaignId));
+    await andrey().press(WRITE_REVIEW);
+    await andrey().press(DONE);
 
-    await world.settled();
+    expect(andrey().last().text).toContain(SENT);
     expect(await openTaskKinds(world.core.app, ANDREY_TG)).toEqual([]);
-    expect(await tasksOf(world, subjectReviews)).toMatchObject([
-      { state: 'done' },
-    ]);
-    expect(await openTaskKinds(world.core.app, MENTOR_TG)).toEqual([
-      mentorReview,
-    ]);
+    expect(await openTaskKinds(world.core.app, MENTOR_TG)).toEqual([ended]);
   });
 
-  test('Е-5. окно закрылось: карточек отзывов нет сразу, задачи открыты, но не в «На мне»; сверка после старта — обе expired, «Новая задача» одна — «поток можно завершить»; «✍️ Написать отзыв» на лежащей карточке — ответ без записи', async () => {
+  test('Е-5. срок вышел: карточек отзывов нет, дела expired, каждому одно «Окно закрылось»; «Новая задача» одна — «поток можно завершить»; «✍️ Написать отзыв» на лежащей карточке — ответ без записи', async () => {
     const line = await arrived(world, mentor(), MENTOR_REVIEW_CASE);
     await arrived(world, andrey(), ANDREY_REVIEWS_CASE);
     await toCase(mentor(), line);
     const card = mentor().last();
-
-    world.core.setNow(
-      world.core.now() + REVIEW_WINDOW_DAYS.streamFate * DAY + 60 * 60 * 1000,
-    );
-
-    await mentor().say('/tasks');
-    expect(mentor().last().text).not.toContain(MENTOR_REVIEW_HEAD);
-    await andrey().say('/tasks');
-    expect(andrey().last().text).not.toContain('✍️ Написано');
-    // Задача ещё открыта до прогона, но в «На мне» её уже нет (К-7).
-    expect(await openTaskKinds(world.core.app, MENTOR_TG)).toEqual([]);
-    expect(await tasksOf(world, mentorReview)).toMatchObject([
-      { state: 'open' },
-    ]);
-
     const cases = linesWith(mentor(), NEW_CASE).length;
-    await world.restart();
-    expectOk(
-      await world.core.app.runJob(PeerReviewModuleDef, SyncReviewTasksJobDef),
-    );
-    await world.settled();
 
-    expect(await tasksOf(world, mentorReview)).toMatchObject([
-      { state: 'expired' },
-    ]);
-    expect(await tasksOf(world, subjectReviews)).toMatchObject([
-      { state: 'expired' },
-    ]);
+    await passTerm(world);
+
+    expect(await statesOf(world, ended)).toEqual(['expired', 'expired']);
+    for (const person of [mentor(), andrey()]) {
+      expect(linesWith(person, WINDOW_MISSED)).toHaveLength(1);
+      await person.say('/tasks');
+      expect(person.last().text).not.toContain('✍️ Написано');
+    }
     // Держали одни отзывы: их дела закрыты — поток можно завершить
     expect(linesWith(mentor(), NEW_CASE)).toHaveLength(cases + 1);
     expect(await openTaskKinds(world.core.app, MENTOR_TG)).toEqual([
@@ -406,17 +374,14 @@ describe('отзывы задачами после итога (мир бота)'
       OpenSchoolWorld.buttonData(card, WRITE_REVIEW),
       card.message_id,
     );
-    // Карточка — прошлое сообщение: после `/tasks` живой экран другой. Ответ
-    // продукта на кнопку прошлого сообщения (`OPEN_SCHOOL_BOT_STALE_ANSWER` бота), новых
-    // сообщений нет, отзыв не записан. Живую карточку держит Е-8.
+    // Карточка — прошлое сообщение: после `/tasks` живой экран другой. Живую
+    // карточку держит Е-8.
     expect(answer).toBe(STALE_ANSWER);
     expect(mentor().lines()).toHaveLength(lines);
-    expect(
-      await reviewsIn(world, await campaignIdOf(world, mentorReview)),
-    ).toEqual([]);
+    expect(await saidIn(world)).toEqual([]);
   });
 
-  test('Е-8. живые карточки отзывов, окно закрылось и сверка прошла: «✍️ Написать отзыв» Андрея и ментора — «⌛ …уже закрыта» с [[Назад]], отзывов нет', async () => {
+  test('Е-8. живые карточки отзывов, срок вышел: «✍️ Написать отзыв» Андрея и ментора — «⌛ Окно отзывов уже закрыто.» с [[Назад]], отзывов нет', async () => {
     const mentorLine = await arrived(world, mentor(), MENTOR_REVIEW_CASE);
     const andreyLine = await arrived(world, andrey(), ANDREY_REVIEWS_CASE);
     await toCase(andrey(), andreyLine);
@@ -424,61 +389,19 @@ describe('отзывы задачами после итога (мир бота)'
     await toCase(mentor(), mentorLine);
     expect(mentor().last().text).toContain(MENTOR_REVIEW_HEAD);
 
-    world.core.setNow(
-      world.core.now() + REVIEW_WINDOW_DAYS.streamFate * DAY + 60 * 60 * 1000,
-    );
-    expectOk(
-      await world.core.app.runJob(PeerReviewModuleDef, SyncReviewTasksJobDef),
-    );
-    // Прогон шлёт сообщения о закрытом окне — ждём покоя до нажатий. Оба не
-    // написали — каждому по одному (ревью Ф2, V1: окно не пишется, гонки нет).
-    await world.settled();
-    expect(linesWith(andrey(), WINDOW_MISSED)).toHaveLength(1);
-    expect(linesWith(mentor(), WINDOW_MISSED)).toHaveLength(1);
-    expect(await tasksOf(world, subjectReviews)).toMatchObject([
-      { state: 'expired' },
-    ]);
-    expect(await tasksOf(world, mentorReview)).toMatchObject([
-      { state: 'expired' },
-    ]);
+    await passTerm(world);
 
-    await andrey().press(WRITE_REVIEWS);
-    expect(andrey().answer()).not.toBe(STALE_ANSWER);
-    expect(andrey().last().text).toContain(WINDOW_CLOSED);
-    expect(rowsOf(andrey().last())).toEqual([[BACK]]);
-
-    // Живое место ментора — сообщение о закрытом окне: карточка выше.
+    // Живое место обоих — сообщение о закрытом окне: карточка выше.
+    await andrey().pressIn(writtenOf(0), WRITE_REVIEW);
     await mentor().pressIn(MENTOR_REVIEW_HEAD, WRITE_REVIEW);
-    expect(mentor().answer()).not.toBe(STALE_ANSWER);
-    expect(mentor().last().text).toContain(WINDOW_CLOSED);
-    expect(rowsOf(mentor().last())).toEqual([[BACK]]);
-
-    for (const kind of [subjectReviews, mentorReview]) {
-      expect(await reviewsIn(world, await campaignIdOf(world, kind))).toEqual(
-        [],
-      );
+    for (const person of [andrey(), mentor()]) {
+      expect(person.answer()).not.toBe(STALE_ANSWER);
+      expect(person.last().text).toContain(WINDOW_CLOSED);
+      expect(rowsOf(person.last())).toEqual([[BACK]]);
     }
+    expect(await saidIn(world)).toEqual([]);
   });
 });
-
-/** Адресат Андрея в окне, кроме ментора и Марины: по адресатам окна. */
-async function thirdRecipient(
-  world: SchoolWorld,
-  campaignId: string,
-): Promise<string> {
-  const skip = [MENTOR_USER, MARINA_USER];
-  const view = expectOk(
-    await world.core.app.apiApp.dispatch(
-      PeerReviewModuleDef,
-      GetCampaignRecipientsUcDef.command({ campaignId }),
-      await world.core.app.userByTelegramId(ANDREY_TG),
-      testTrace(),
-    ),
-  );
-  const other = view.recipients.find((item) => !skip.includes(item.userId));
-  if (other === undefined) throw new Error('нет третьего адресата');
-  return other.userId;
-}
 
 describe('уход и возврат: задачи окна «ушёл» (мир бота)', () => {
   let world: SchoolWorld;
@@ -493,7 +416,7 @@ describe('уход и возврат: задачи окна «ушёл» (мир
     await world.cleanup();
   });
 
-  test('Е-4. Андрей покидает учёбу → Андрею «напиши отзыв ментору», ментору «отзыв о подопечном» (карточка — «покинул учёбу»); ментор возвращает Андрея → обе задачи cancelled, карточек нет', async () => {
+  test('Е-4. Андрей покидает учёбу → Андрею «напиши отзыв ментору», ментору «отзыв о студенте» (карточка — «покинул учёбу»); ментор возвращает Андрея → оба дела cancelled, карточек нет, круг закрыт', async () => {
     await dropStudent(world.core.app, {
       studentTelegramId: ANDREY_TG,
       streamId: STREAM,
@@ -517,12 +440,9 @@ describe('уход и возврат: задачи окна «ушёл» (мир
     await world.settled();
     expect(await openTaskKinds(world.core.app, ANDREY_TG)).toEqual([]);
     expect(await openTaskKinds(world.core.app, MENTOR_TG)).toEqual([]);
-    expect(await tasksOf(world, mentorReview)).toMatchObject([
-      { state: 'cancelled' },
-    ]);
-    expect(await tasksOf(world, subjectReviews)).toMatchObject([
-      { state: 'cancelled' },
-    ]);
+    expect(await statesOf(world, left)).toEqual(['cancelled', 'cancelled']);
+    const round = await new ReviewRounds(world.core.app).of(LEFT);
+    expect(round?.closed).toMatchObject({ by: 'app' });
   });
 });
 
@@ -531,18 +451,14 @@ describe('сверки после перезапуска не повторяют
   const mentor = () => world.person('dev');
 
   beforeEach(async () => {
-    // Окна отзывов самого мира (до `T+5d`) уже закрыты: живое окно — только то,
-    // что открыл тест, иначе сверка заведёт задачи и по окнам мира.
-    world = await OpenSchoolWorld.create('outcome-reviews-release-e2e', {
-      at: CORE_EDUCATION_ANCHOR.getTime() + 6 * DAY,
-    });
+    world = await OpenSchoolWorld.create('outcome-reviews-release-e2e');
   });
 
   afterEach(async () => {
     await world.cleanup();
   });
 
-  test('Е-6. ждущий итога и живое окно → перезапуск со сверками — задачи трёх видов открыты, второй «Новой задачи» нет, «📋 На мне (2)» у ментора', async () => {
+  test('Е-6. ждущий итога и живое окно → перезапуск со сверками — дела отзывов и итога открыты, второй «Новой задачи» нет, «📋 На мне (2)» у ментора', async () => {
     // Запись Марины в мире уже с итогом: возвращаем её в учёбу, итог — заново.
     await makeStudentActive(world.core.app, MARINA_RECORD);
     await finishProgram(world);
@@ -554,12 +470,10 @@ describe('сверки после перезапуска не повторяют
     });
     await world.settled();
     expect(await openTaskKinds(world.core.app, MENTOR_TG)).toEqual([
-      mentorReview,
+      ended,
       outcomeDue,
     ]);
-    expect(await openTaskKinds(world.core.app, MARINA_TG)).toEqual([
-      subjectReviews,
-    ]);
+    expect(await openTaskKinds(world.core.app, MARINA_TG)).toEqual([ended]);
     const cases = (person: SchoolPerson) => linesWith(person, NEW_CASE).length;
     const before = [cases(mentor()), cases(world.person('marina'))];
 
@@ -568,17 +482,15 @@ describe('сверки после перезапуска не повторяют
       await world.core.app.runJob(StreamModuleDef, SyncStudentTasksJobDef),
     );
     expectOk(
-      await world.core.app.runJob(PeerReviewModuleDef, SyncReviewTasksJobDef),
+      await world.core.app.runJob(PeerReviewModuleDef, OpenMissedRoundsJobDef),
     );
     await world.settled();
 
     expect(await openTaskKinds(world.core.app, MENTOR_TG)).toEqual([
-      mentorReview,
+      ended,
       outcomeDue,
     ]);
-    expect(await openTaskKinds(world.core.app, MARINA_TG)).toEqual([
-      subjectReviews,
-    ]);
+    expect(await openTaskKinds(world.core.app, MARINA_TG)).toEqual([ended]);
     expect([cases(mentor()), cases(world.person('marina'))]).toEqual(before);
     await mentor().say('/start');
     expect(labelsOf(mentor().last())).toContain(`${TASKS} (2)`);
@@ -635,7 +547,7 @@ describe('лежащие ссылки прежних уведомлений (м�
     await world.restart();
   };
 
-  test('Е-7. ссылка прежнего «Студент прошёл программу» — прогресс студента; ссылка прежнего «Окно отзывов» — окно отзывов (имена экранов прежние)', async () => {
+  test('Е-7. ссылка прежнего «Студент прошёл программу» — прогресс студента; ссылка прежнего «Окно отзывов» — слова о прежней кнопке и «Мои отзывы»', async () => {
     await finishProgram(world);
     const line = await arrived(world, mentor(), OUTCOME_CASE);
     await oldLink(
@@ -656,16 +568,16 @@ describe('лежащие ссылки прежних уведомлений (м�
       outcome: 'advanced',
     });
     const review = await arrived(world, mentor(), MENTOR_REVIEW_CASE);
-    const campaignId = await campaignIdOf(world, mentorReview);
     await oldLink(
       review,
       'openSchoolUi/peer-review/reviewCampaign',
-      { campaignId },
+      { campaignId: testUuid('прежнее окно') },
       'Окно отзывов',
     );
 
     await mentor().pressIn(review.text, TO_TASK);
-    expect(mentor().last().text).toContain(CAMPAIGN_ASK);
-    expect(labelsOf(mentor().last())).toContain('Студент — Андрей');
+    expect(mentor().last().text).toContain(OLD_WINDOW);
+    await mentor().press(TO_HUB);
+    expect(mentor().last().text).toContain(HUB_TITLE);
   });
 });
