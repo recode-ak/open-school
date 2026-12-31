@@ -10,7 +10,7 @@
 
 - → Отказывает ошибкой: [Слишком много слов](errors.md#answer/ANSWER_TOO_LONG) (внешний модуль), [О тебе здесь не говорили](errors.md#round/ROUND_NOTHING_ABOUT_YOU) (внешний модуль), [Круга нет](errors.md#round/ROUND_NOT_FOUND) (внешний модуль), [Круг ещё идёт](errors.md#round/ROUND_STILL_OPEN) (внешний модуль)
 - → Работает с агрегатом: [Круг](round.md) (внешний модуль)
-- ← Вызывает UC: [Дописать своё к отзывам](../peer-review/sayOwnReviewWord.md)
+- ← Вызывает UC: [Ответить на отзывы о себе](../peer-review/sayOwnReviewWord.md)
 
 ## Свойства
 

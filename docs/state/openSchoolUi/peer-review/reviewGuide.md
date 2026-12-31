@@ -11,7 +11,7 @@
 ## Связи
 
 - ← Включает: [Отзывы после потока](writeFateReviews.md), [Отзывы](writeReviews.md)
-- ← Ведёт на экран: [❔ Как писать отзыв](reviewInput.md#guide), [❔ Как писать отзыв](reviewRevision.md#guide)
+- ← Ведёт на экран: [❔ Как писать отзыв](reviewInput.md#guide)
 
 ## Состав
 

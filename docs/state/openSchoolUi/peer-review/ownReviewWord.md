@@ -1,10 +1,10 @@
 <!-- dmg-core docs gen — не править -->
 
-# К отзыву дописали своё
+# На отзыв ответили
 
 Вид: Уведомление (`notification`) · id: `openSchoolUi/peer-review/ownReviewWord`
 
-Автору отзыва сообщают, что тот, о ком он написал, дописал рядом своё или изменил это: поток и имя. Сам отзыв не меняется.
+Автору отзыва сообщают, что тот, о ком он написал, ответил или отредактировал ответ: поток и имя. Сам отзыв не меняется.
 
 Код: `platform/ui/src/peer-review/shared/own-review-word.notification.ts`, `frontend/peer-review/logic/src/shared/own-review-word.ncode.ts`, `frontend/peer-review/chat/src/shared/own-review-word.view.ts`
 
@@ -28,7 +28,7 @@
 | Поле | Тип | Обязательное | Описание |
 |---|---|---|---|
 | `streamTitle` | string | нет | Название потока |
-| `name` | string | нет | Кто дописал; нет — не найден |
+| `name` | string | нет | Кто ответил; нет — не найден |
 
 ### `linkLabels`
 

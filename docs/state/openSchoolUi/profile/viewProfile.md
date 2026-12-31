@@ -30,12 +30,12 @@
 - [👤 Профиль](profile.md) → [✍️ Авторство](profileAuthoring.md) (✍️ Авторство), [🧭 Менторство](profileMentoring.md) (🧭 Менторство), [🕐 Часовой пояс](timeZone.md) (🕐 Часовой пояс), [🎓 Карточка студента](../streams/studentCard.md) (🎓 Студенчество)
 - [✍️ Авторство](profileAuthoring.md) → [✍️ Авторство](profileAuthoring.md) (След. ▶️, ◀️ Пред.), [🧭 Менторство](profileMentoring.md) (🧭 Менторство), [🎓 Карточка студента](../streams/studentCard.md) (🎓 Студенчество)
 - [🧭 Менторство](profileMentoring.md) → [✍️ Авторство](profileAuthoring.md) (✍️ Авторство), [🧭 Менторство](profileMentoring.md) (След. ▶️, ◀️ Пред.), [📥 Отзывы](profileReviews.md) (📥 Отзывы), [Карточка потока](../streams/streamCard.md) (🔎 Поток), [🎓 Карточка студента](../streams/studentCard.md) (👥 Студенты, 🎓 Студенчество)
-- [📥 Отзывы](profileReviews.md) → [Окно отзывов](../peer-review/reviewCampaign.md) (✏️ Исправить или снять), [🕓 Прежний текст](../peer-review/reviewHistory.md) (🕓 Прежний текст), [✍️ Дописать своё](../peer-review/reviewOwnWord.md) (✍️ Дописать своё), [📥 Отзывы](profileReviews.md) (След. ▶️, ◀️ Пред.)
+- [📥 Отзывы](profileReviews.md) → [Отзыв](../peer-review/reviewInput.md) (✏️ Редактировать), [💬 Ответить](../peer-review/reviewOwnWord.md) (💬 Ответить), [🕓 Целиком](../peer-review/wholeReview.md) (🕓 Целиком), [📥 Отзывы](profileReviews.md) (След. ▶️, ◀️ Пред.)
 
 ## Связи
 
 - → Включает: [👤 Профиль](profile.md), [✍️ Авторство](profileAuthoring.md), [🧭 Менторство](profileMentoring.md), [📥 Отзывы](profileReviews.md)
-- → Ведёт в сторис: [Прежний текст отзыва](../peer-review/readReviewHistory.md), [Своё слово рядом с отзывами](../peer-review/sayOwnReviewWord.md), [Отзывы после потока](../peer-review/writeFateReviews.md), [Часовой пояс](editProfile.md), [Поток](../streams/viewStream.md), [Студенты потока](../streams/viewStreamStudents.md)
+- → Ведёт в сторис: [Отзыв целиком](../peer-review/readWholeReview.md), [Ответ на отзывы](../peer-review/sayOwnReviewWord.md), [Отзывы после потока](../peer-review/writeFateReviews.md), [Часовой пояс](editProfile.md), [Поток](../streams/viewStream.md), [Студенты потока](../streams/viewStreamStudents.md)
 - → Направляет исход: [👤 Профиль](profile.md)
 - ← Включает: [Бот платформы](../../index.md#openSchoolBot)
 - ← Ведёт в сторис: [Спросить агента](../agent/askAgent.md), [Главное меню](../home/openMenu.md), [История шагов](../mentoring/viewStudentHistory.md), [Заявка в поток](../streams/decideEnrollmentRequest.md), [Просьба вернуться](../streams/decideReturnRequest.md), [Поток](../streams/viewStream.md), [Студенты потока](../streams/viewStreamStudents.md), [На мне](../tasks/viewMyTasks.md)

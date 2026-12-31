@@ -24,15 +24,15 @@
 
 | Узел | Описание | Свойства | Связи |
 |---|---|---|---|
-| <a id="history"></a>🕓 Прежний текст `openSchoolUi/school/schoolReviews/history` | Прежний текст отзыва и своего слова, по одному на странице. | hint: Посмотри, что было написано раньше | → Ведёт на экран: [🕓 Прежний текст](../peer-review/reviewHistory.md) |
-| <a id="myReview"></a>✏️ Исправить или снять `openSchoolUi/school/schoolReviews/myReview` | Окно, где автор исправляет или снимает свои отзывы. | hint: Исправить или снять свой отзыв | → Ведёт на экран: [Окно отзывов](../peer-review/reviewCampaign.md) |
+| <a id="myReview"></a>✏️ Редактировать `openSchoolUi/school/schoolReviews/myReview` | Ввод нового текста вместо своего отзыва. | hint: Отредактировать или дополнить свой отзыв | → Ведёт на экран: [Отзыв](../peer-review/reviewInput.md) |
 | <a id="next"></a>След. ▶️ `openSchoolUi/school/schoolReviews/next` | Следующий отзыв. |  |  |
-| <a id="ownWord"></a>✍️ Дописать своё `openSchoolUi/school/schoolReviews/ownWord` | Своё слово адресата рядом с отзывами о нём. | hint: Добавь своё рядом с отзывами о тебе | → Ведёт на экран: [✍️ Дописать своё](../peer-review/reviewOwnWord.md) |
+| <a id="ownWord"></a>💬 Ответить `openSchoolUi/school/schoolReviews/ownWord` | Ответ адресата рядом с отзывами о нём. | hint: Ответить на отзывы о тебе | → Ведёт на экран: [💬 Ответить](../peer-review/reviewOwnWord.md) |
 | <a id="prev"></a>◀️ Пред. `openSchoolUi/school/schoolReviews/prev` | Предыдущий отзыв. |  |  |
+| <a id="whole"></a>🕓 Целиком `openSchoolUi/school/schoolReviews/whole` | Отзыв и ответ на него, которым не хватило места на карточке. | hint: Дочитать то, что не поместилось | → Ведёт на экран: [🕓 Целиком](../peer-review/wholeReview.md) |
 
 ## Свойства
 
-- `examples`: revised, empty, single, middle, onlyLatest, unknownNames
+- `examples`: answered, empty, single, middle, onlyLatest, unknownNames
 
 ### `params`
 
@@ -46,7 +46,7 @@
 
 | Поле | Тип | Обязательное | Описание |
 |---|---|---|---|
-| `review` | object (поля — в Def, отпечаток 27b7) | нет |  |
+| `review` | object (поля — в Def, отпечаток 8a52) | нет |  |
 | `index` | integer | да | Фактический номер показанной карточки, с нуля |
 | `total` | integer | да | Число отзывов о школе |
 | `onlyLatest` | integer | нет | Отзывы только стольких последних потоков; нет — всех |

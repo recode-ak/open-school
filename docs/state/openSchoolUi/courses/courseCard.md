@@ -10,7 +10,7 @@
 
 ## Связи
 
-- → Перехватывает ошибку: [Желание уже выражено](../../open-school/wish/errors.md#wish/WISH_ALREADY_EXISTS)
+- → Перехватывает ошибку: `dmg-core/SERVER_INTERNAL`, `dmg-core/SERVICE_UNAVAILABLE`, [Желание уже выражено](../../open-school/wish/errors.md#wish/WISH_ALREADY_EXISTS)
 - → Читает UC: [Курс](../../open-school/course/getCourse.md), [Модуль](../../open-school/course/getModule.md), [Курсы](../../open-school/course/listCourses.md), [Мои желания](../../open-school/wish/listUserWishes.md)
 - ← Открывает экран: [Курсы](../../index.md#openSchoolBot/enter-courses)
 - ← Вход: [Бот платформы](../../index.md#openSchoolBot)
@@ -58,4 +58,10 @@
 
 ```json
 [{"name":"mainMenu","label":"В главное меню","description":"Открываю главное меню."}]
+```
+
+### `notes`
+
+```json
+[{"name":"notNow","label":"Сейчас не получилось. Попробуй ещё раз через несколько минут.","description":"polis не ответил: повтор доведёт до конца."}]
 ```

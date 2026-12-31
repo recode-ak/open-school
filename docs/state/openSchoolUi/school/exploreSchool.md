@@ -21,12 +21,12 @@
 ## Переходы
 
 - [Школа](schoolHub.md) → [Сообщество школы](schoolCommunity.md) (👥 Сообщество), [О школе](schoolInfo.md) (ℹ️ Инфо), [Отзывы о школе](schoolReviews.md) (💬 Отзывы), [📚 Потоки курсов](../streams/streamCatalog.md) (📚 Потоки)
-- [Отзывы о школе](schoolReviews.md) → [Окно отзывов](../peer-review/reviewCampaign.md) (✏️ Исправить или снять), [🕓 Прежний текст](../peer-review/reviewHistory.md) (🕓 Прежний текст), [✍️ Дописать своё](../peer-review/reviewOwnWord.md) (✍️ Дописать своё)
+- [Отзывы о школе](schoolReviews.md) → [Отзыв](../peer-review/reviewInput.md) (✏️ Редактировать), [💬 Ответить](../peer-review/reviewOwnWord.md) (💬 Ответить), [🕓 Целиком](../peer-review/wholeReview.md) (🕓 Целиком)
 
 ## Связи
 
 - → Включает: [Сообщество школы](schoolCommunity.md), [Школа](schoolHub.md), [О школе](schoolInfo.md), [Отзывы о школе](schoolReviews.md)
-- → Ведёт в сторис: [Прежний текст отзыва](../peer-review/readReviewHistory.md), [Своё слово рядом с отзывами](../peer-review/sayOwnReviewWord.md), [Отзывы после потока](../peer-review/writeFateReviews.md), [Каталог потоков](../streams/browseStreams.md)
+- → Ведёт в сторис: [Отзыв целиком](../peer-review/readWholeReview.md), [Ответ на отзывы](../peer-review/sayOwnReviewWord.md), [Отзывы после потока](../peer-review/writeFateReviews.md), [Каталог потоков](../streams/browseStreams.md)
 - ← Включает: [Бот платформы](../../index.md#openSchoolBot)
 - ← Ведёт в сторис: [Главное меню](../home/openMenu.md)
 

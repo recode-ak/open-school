@@ -10,7 +10,7 @@
 
 ## Связи
 
-- → Перехватывает ошибку: [Ответ не того вида](../../open-school/questionnaires/errors.md#answer/ANSWER_DOES_NOT_FIT) (внешний модуль), [Ответ закончен](../../open-school/questionnaires/errors.md#answer/ANSWER_FINISHED) (внешний модуль), [Ответ не полон](../../open-school/questionnaires/errors.md#answer/ANSWER_NOT_WHOLE) (внешний модуль), [Такого варианта нет](../../open-school/questionnaires/errors.md#answer/ANSWER_NO_SUCH_OPTION) (внешний модуль), [Этого вопроса сейчас нет](../../open-school/questionnaires/errors.md#answer/ANSWER_OFF_PATH) (внешний модуль), [Слишком много слов](../../open-school/questionnaires/errors.md#answer/ANSWER_TOO_LONG) (внешний модуль) (field: text), [Круг закрыт](../../open-school/questionnaires/errors.md#round/ROUND_CLOSED) (внешний модуль), [Бросить можно только ожидающее анкету желание](../../open-school/wish/errors.md#wish/WISH_NOT_ABANDONABLE)
+- → Перехватывает ошибку: `dmg-core/SERVER_INTERNAL` (form: true), `dmg-core/SERVICE_UNAVAILABLE` (form: true), [Ответ не того вида](../../open-school/questionnaires/errors.md#answer/ANSWER_DOES_NOT_FIT) (внешний модуль), [Ответ закончен](../../open-school/questionnaires/errors.md#answer/ANSWER_FINISHED) (внешний модуль), [Ответ не полон](../../open-school/questionnaires/errors.md#answer/ANSWER_NOT_WHOLE) (внешний модуль), [Такого варианта нет](../../open-school/questionnaires/errors.md#answer/ANSWER_NO_SUCH_OPTION) (внешний модуль), [Этого вопроса сейчас нет](../../open-school/questionnaires/errors.md#answer/ANSWER_OFF_PATH) (внешний модуль), [Слишком много слов](../../open-school/questionnaires/errors.md#answer/ANSWER_TOO_LONG) (внешний модуль) (field: text), [Круг закрыт](../../open-school/questionnaires/errors.md#round/ROUND_CLOSED) (внешний модуль), [Бросить можно только ожидающее анкету желание](../../open-school/wish/errors.md#wish/WISH_NOT_ABANDONABLE)
 - → Читает UC: [Мой ответ в круге](../../open-school/questionnaires/getMyAnswer.md) (внешний модуль)
 - ← Включает: [Заполнение анкеты](fillQuestionnaire.md)
 - ← Ведёт на экран: [🎓 Хочу пройти курс](../courses/courseCard.md#want), [▶️ Продолжить анкету](../courses/courseWish.md#questionnaire), [🎓 Хочу пройти курс](../courses/courseWish.md#want), [▶️ Продолжить анкету](index.md#courseQuestionnaireTask/continue), [▶️ Начать анкету](questionnaire.md#begin), [След. ▶️](questionnaire.md#keep), [Отметить вариант](questionnaire.md#mark), [◀️ Пред.](questionnaire.md#prev), [⏭️ Пропустить](questionnaire.md#skip), [▶️ Продолжить анкету](index.md#questionnaireTask/continue)
@@ -76,4 +76,10 @@
 
 ```json
 [{"name":"completed","label":"✅ Анкета пройдена","description":"Желание пройти курс закреплено."},{"name":"reconsidered","label":"🙅 Анкета закрыта","description":"Захочешь — нажми «Хочу» в карточке курса снова."},{"name":"abandoned","label":"⏹ Анкета прервана","description":"Начать заново можно в карточке курса."}]
+```
+
+### `notes`
+
+```json
+[{"name":"notNow","label":"Сейчас не получилось. Попробуй ещё раз через несколько минут.","description":"polis не ответил: повтор доведёт до конца."}]
 ```

@@ -10,8 +10,8 @@
 
 - → Отказывает ошибкой: [Круга нет](errors.md#round/ROUND_NOT_FOUND) (внешний модуль)
 - → Работает с агрегатом: [Круг](round.md) (внешний модуль)
-- ← Вызывает UC: [Исправить отзыв](../peer-review/reviseReview.md), [Дописать своё к отзывам](../peer-review/sayOwnReviewWord.md), [Сказать о кругах, весть о конце которых пропала](../peer-review/index.md#tellMissedRounds), [Сказать утром о кругах, закрытых ночью](../peer-review/index.md#tellNightRounds), [Сказать о закрытом круге отзывов](../peer-review/index.md#tellRound), [Выразить желание пройти курс](../wish/createCourseWish.md), [Решить желание по концу анкеты](../wish/index.md#settleCourseWish), [Свести желания с анкетами polis](../wish/index.md#syncCourseRounds)
-- ← Читает UC: [Окно отзывов](../../openSchoolUi/peer-review/reviewCampaign.md), [🕓 Прежний текст](../../openSchoolUi/peer-review/reviewHistory.md), [✍️ Дописать своё](../../openSchoolUi/peer-review/reviewOwnWord.md), [Исправить отзыв](../../openSchoolUi/peer-review/reviewRevision.md), [Снять отзыв](../../openSchoolUi/peer-review/reviewTakeBack.md)
+- ← Вызывает UC: [Ответить на отзывы о себе](../peer-review/sayOwnReviewWord.md), [Сказать о кругах, весть о конце которых пропала](../peer-review/index.md#tellMissedRounds), [Сказать утром о кругах, закрытых ночью](../peer-review/index.md#tellNightRounds), [Сказать о закрытом круге отзывов](../peer-review/index.md#tellRound), [Написать или отредактировать отзыв](../peer-review/writeReview.md), [Выразить желание пройти курс](../wish/createCourseWish.md), [Решить желание по концу анкеты](../wish/index.md#settleCourseWish), [Свести желания с анкетами polis](../wish/index.md#syncCourseRounds)
+- ← Читает UC: [💬 Ответить](../../openSchoolUi/peer-review/reviewOwnWord.md), [🕓 Целиком](../../openSchoolUi/peer-review/wholeReview.md)
 
 ## Свойства
 
