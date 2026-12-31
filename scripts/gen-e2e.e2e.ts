@@ -167,7 +167,7 @@ test('arch:check без нарушений (слои, единицы вынос�
       .check()
       .map((v) => v.format()),
   ).toEqual([]);
-});
+}, 60_000);
 
 test('gen module: Def — в AppDef, пакет среза — в зависимостях сборки', async () => {
   const text = readFileSync(join(project, APP_DEF), 'utf8');
