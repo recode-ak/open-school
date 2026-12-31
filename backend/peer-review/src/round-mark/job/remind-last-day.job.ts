@@ -53,7 +53,8 @@ export class RemindLastDayJob extends JobFromDef<
       this.caller,
       job.trace,
     );
-    const rounds = open.ok ? ok(this.ending(open.value.items, at)) : open;
+    const own = new OwnRounds(await this.resolve.roundsMovedAt());
+    const rounds = open.ok ? ok(this.ending(open.value.items, own, at)) : open;
     return this.walk.over(job, rounds, {
       keyOf: ({ roundId }) => roundId,
       step: (round, uow) => this.remind(round, uow),
@@ -66,11 +67,10 @@ export class RemindLastDayJob extends JobFromDef<
       Parameters<OwnRounds['has']>[0] & {
         readonly expiresAt?: Timestamp | undefined;
       })[],
+    own: OwnRounds,
     at: Timestamp,
   ): Unfinished[] {
-    const { expiryHours, roundsMovedAt } = this.resolve;
-    const own = new OwnRounds(roundsMovedAt());
-    const term = new RoundTerm(expiryHours);
+    const term = new RoundTerm(this.resolve.expiryHours);
     return items.flatMap(({ expiresAt, ...round }) =>
       expiresAt !== undefined && own.has(round) && term.isLastDay(expiresAt, at)
         ? [{ ...round, expiresAt }]

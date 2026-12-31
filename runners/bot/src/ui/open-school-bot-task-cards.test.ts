@@ -677,6 +677,24 @@ const CASES: readonly CardCase[] = [
   },
   {
     kind: STREAM_TASK_KINDS.enrollmentRequest,
+    name: 'ответы анкеты сняты',
+    viewer: MENTOR,
+    refs: REQUEST_REFS,
+    answer: (kit) => {
+      answerRequest(kit);
+      reply(kit, GetRequestQuestionnaireUcDef, {
+        userId: APPLICANT,
+        questionnaire: {
+          questionnaireId: '00000000-0000-4000-8000-000000000042',
+          courseId: '00000000-0000-4000-8000-0000000c0001',
+          completedAt: REQUESTED_AT - 60_000,
+          ...{ answers: [], erasedAt: REQUESTED_AT },
+        },
+      });
+    },
+  },
+  {
+    kind: STREAM_TASK_KINDS.enrollmentRequest,
     name: 'минимум: без анкеты',
     viewer: MENTOR,
     refs: REQUEST_REFS,

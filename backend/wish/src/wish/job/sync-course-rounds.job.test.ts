@@ -3,20 +3,20 @@ import {
   CloseRoundUcDef,
   GetRoundUcDef,
   ListRoundProgressUcDef,
+  ListRoundsUcDef,
   RoundErrors,
 } from '@o-scl/domain/questionnaires/contract';
-import {
-  type IsMovedRound,
-  SyncCourseRoundsJobDef,
-  WishModuleDef,
-} from '@o-scl/domain/wish';
+import { SyncCourseRoundsJobDef, WishModuleDef } from '@o-scl/domain/wish';
 import { ok } from 'dmg-core';
 import { Trace } from 'dmg-core/app';
 import { expectOk, testUuid } from 'dmg-core/testing';
 import {
+  COURSE,
   CourseAnketaWorld,
   DAY,
   NOW,
+  OPENED,
+  PERSON,
   progress,
   ROUND,
   round,
@@ -38,9 +38,8 @@ beforeEach(() => {
     .answer(CloseRoundUcDef, () => ok({ closed: true }));
 });
 
-const run = async (isMovedRound: IsMovedRound = () => false) => {
-  const deps = world.deps({ isMovedRound });
-  const job = new SyncCourseRoundsJob(deps, WishModuleDef);
+const run = async () => {
+  const job = new SyncCourseRoundsJob(world.deps(), WishModuleDef);
   return expectOk(await job.handle(Trace.forJob(SyncCourseRoundsJobDef)));
 };
 const closedRounds = () =>
@@ -92,8 +91,8 @@ describe('SyncCourseRoundsJob: круг без желания', () => {
   it('моложе часа — желание ещё пишется; перенесённый — не трогаем', async () => {
     items = [progress({ openedAt: NOW - HOUR + 1 })];
     await run();
-    items = [progress()];
-    await run(({ roundId }) => roundId === ROUND);
+    items = [progress({ imported: true })];
+    await run();
 
     expect(closedRounds()).toEqual([]);
   });
@@ -136,22 +135,72 @@ describe('SyncCourseRoundsJob: весть о конце не дошла', () => 
     expect(await world.statuses()).toEqual(['confirmed']);
   });
 
-  it('polis замолчал посреди прогона — остальное следующему, не сбой', async () => {
+  it('polis замолчал посреди прогона — остальным не звонит, прогон не чист', async () => {
     world.wishes.seed(
       wish('pending', { roundId: ROUND }),
       wish('pending', { uuid: OTHER, roundId: OTHER }),
     );
     world.polis.answer(GetRoundUcDef, SILENT);
 
-    expect(await run()).toEqual({ processed: 0, failed: 0 });
+    expect(await run()).toEqual({ processed: 0, failed: 1 });
     expect(world.asked()).toEqual(['listRoundProgress', 'getRound']);
     expect(world.ctx.logs).toHaveLength(1);
   });
 
-  it('polis молчит сразу — ничего не меняет', async () => {
+  it('polis молчит сразу — ничего не меняет, но прогон не чист: сверка повторит', async () => {
     world.polis.answer(ListRoundProgressUcDef, SILENT);
 
-    expect(await run()).toEqual({ processed: 0, failed: 0 });
+    expect(await run()).toEqual({ processed: 0, failed: 1 });
+    expect(await world.statuses()).toEqual(['pending']);
+  });
+});
+
+describe('SyncCourseRoundsJob: весть не дошла, а круг в желании не записан', () => {
+  /** Кончившиеся круги человека, новые сверху. */
+  const ended = (...roundIds: string[]) =>
+    world.polis.answer(ListRoundsUcDef, () =>
+      ok({
+        items: roundIds.map((roundId) => ({
+          ...{ ...progress({ roundId }), app: 'open-school' },
+          ...{ asked: 1, answered: 1, closed: { by: 'all' as const, at: NOW } },
+        })),
+        total: roundIds.length,
+      }),
+    );
+  beforeEach(() => {
+    world.wishes.seed(wish('pending'));
+  });
+
+  it.each([
+    ['all', 'confirmed'],
+    ['app', 'abandoned'],
+  ] as const)('круг кончился, by: %s — желание %s', async (by, status) => {
+    ended(ROUND, OTHER);
+    world.polis.answer(GetRoundUcDef, ({ roundId }) =>
+      roundId === ROUND
+        ? ok(round({ by, at: NOW }))
+        : RoundErrors.NOT_FOUND.err({ roundId }),
+    );
+
+    expect(await run()).toEqual({ processed: 1, failed: 0 });
+    expect(await world.statuses()).toEqual([status]);
+    expect(world.polis.received[1]?.input).toMatchObject({
+      ...{ app: 'open-school', askedPersonId: PERSON, open: false },
+      ...{ kind: 'course-wish', keys: [COURSE], closedAfter: OPENED - 1 },
+    });
+  });
+
+  it('круг ещё открыт — о кончившихся не спрашивает', async () => {
+    items = [progress()];
+    await run();
+
+    expect(world.asked()).toEqual(['listRoundProgress']);
+  });
+
+  it('кончившихся нет — желание ждёт', async () => {
+    ended();
+
+    expect(await run()).toMatchObject({ failed: 0 });
     expect(await world.statuses()).toEqual(['pending']);
   });
 });

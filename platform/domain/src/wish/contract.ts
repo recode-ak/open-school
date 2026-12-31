@@ -16,6 +16,9 @@ export {
 export { CourseRound } from './round/course-round';
 /** Кто: экран анкеты курса, скрипт переноса. Зачем: в какую часть листа ответ. */
 export { COURSE_ROUND_PART } from './round/course-round.const';
+/** Кто: `scripts/rounds-move.ts back`. Зачем: чем кончился круг, которого ждёт желание. */
+export { CourseRoundDqs } from './round/course-round.dqs';
+export type { CourseRoundRef } from './round/course-round.types';
 /** Кто: процесс «Путь студента». Зачем: реакции желаний на его этапах (ARC-04). */
 export { FulfillWishErDef } from './wish/er/fulfill-wish.er';
 export { InviteWishersErDef } from './wish/er/invite-wishers.er';

@@ -67,10 +67,16 @@ export class SequelWorld {
   readonly polis = new StubFacade(QuestionnairesModuleDef);
   ctx = testAppContext({ at: NOON });
   /** Миг переноса; нет — перенесённых кругов не бывает. */
-  movedAt: number | undefined;
+  roundsMovedAt = async (): Promise<number | undefined> => undefined;
 
   constructor() {
     this.polis.answer(GetRoundUcDef, () => ok(closedRound()));
+  }
+
+  /** Круг из прежних окон: polis называет его перенесённым, школа о нём не говорила. */
+  imported(): this {
+    this.polis.answer(GetRoundUcDef, () => ok(closedRound({ imported: true })));
+    return this;
   }
 
   /** О круге уже сказано — отметка со «сказано». */
@@ -84,7 +90,10 @@ export class SequelWorld {
   deps() {
     return reviewDeps({
       ...{ app: this.ctx.app, facades: [this.polis] },
-      ...{ roundMarks: this.roundMarks, roundsMovedAt: () => this.movedAt },
+      ...{
+        roundMarks: this.roundMarks,
+        roundsMovedAt: () => this.roundsMovedAt(),
+      },
     });
   }
 

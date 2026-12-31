@@ -142,6 +142,7 @@ import { ExampleTaskNotices } from './examples/example-task-notices';
 import { PolisExamples } from './examples/polis-examples';
 import { JobRunJsonRepo } from './infra/job-run-json-repo';
 import { LockTaskTurns } from './infra/lock-task-turns';
+import { RoundsMovedMark } from './infra/rounds-moved-mark';
 import type { Logger } from './logger';
 import type {
   OpenSchoolAppEnv,
@@ -313,6 +314,7 @@ export class OpenSchoolApp {
       campaigns: reviewCampaignRepo,
       reviews: reviewRepo,
       roundMarks: new RoundMarkJsonRepo(`${dbDir}/${DATA_FILES['round-mark']}`),
+      roundsMoved: new RoundsMovedMark(dbDir),
       streaming: (facades) =>
         OpenSchoolApp.streaming(
           {
@@ -603,6 +605,7 @@ export class OpenSchoolApp {
       readonly campaigns: ReviewCampaignRepo;
       readonly reviews: ReviewRepo;
       readonly roundMarks: RoundMarkRepo;
+      readonly roundsMoved: RoundsMovedMark;
       readonly streaming: (
         facades: StreamDeps['facades'],
       ) => Pick<StreamDeps, 'streams' | 'students'>;
@@ -696,7 +699,6 @@ export class OpenSchoolApp {
             taskTurns: repos.taskTurns,
             schoolPolisId: repos.polis.id,
             roundIdsOf: CourseRoundIds.attempt,
-            isMovedRound: CourseRoundIds.isMoved,
           }),
       },
       {
@@ -712,8 +714,8 @@ export class OpenSchoolApp {
             polisOf: (streamId) =>
               new DerivedPolisIds(repos.polis.id, streamId).polisId,
             roundIdsOf: (key) => new ReviewRoundIds(key),
-            // Прежние окна ещё не переносили: миг назовёт файл отметки переноса
-            roundsMovedAt: () => undefined,
+            // О перенесённых окнах люди уже знают: раньше этого мига школа молчит
+            roundsMovedAt: () => repos.roundsMoved.movedAt(context.mode),
             pause: () => Bun.sleep(ROUND_PAUSE_MS),
           }),
       },

@@ -9,7 +9,7 @@ import {
   RoundErrors,
   SayOwnWordUcDef,
 } from '@o-scl/domain/questionnaires/contract';
-import { type Caller, type Identified, type OutputOf, ok } from 'dmg-core';
+import { type Caller, type Identified, ok } from 'dmg-core';
 import {
   type ParsedInputOf,
   type Trace,
@@ -19,9 +19,9 @@ import {
 import * as v from 'valibot';
 import type { PeerReviewDeps } from '../../peer-review.module';
 import { RoundSequels } from '../round-sequels';
+import type { SequelRound } from '../round-sequels.types';
 
 type Input = ParsedInputOf<typeof SayOwnReviewWordUcDef>;
-type Fetched = { readonly round: OutputOf<typeof GetRoundUcDef> };
 
 /**
  * «Дописать своё»: слово ставит polis, школа сообщает тем, кто о человеке сказал.
@@ -33,7 +33,7 @@ export class SayOwnReviewWordUc extends UseCaseFromDef<
   PeerReviewDeps,
   object,
   Identified,
-  Fetched
+  SequelRound
 > {
   constructor(deps: PeerReviewDeps, module: typeof PeerReviewModuleDef) {
     super(SayOwnReviewWordUcDef, deps, module);
@@ -43,6 +43,7 @@ export class SayOwnReviewWordUc extends UseCaseFromDef<
     return ok({});
   }
 
+  /** И круг, и миг переноса — до записи: откажи они после неё, сообщение пропало бы. */
   protected override async fetch(
     { roundId }: Input,
     _: object,
@@ -51,14 +52,16 @@ export class SayOwnReviewWordUc extends UseCaseFromDef<
   ) {
     const round = await this.call(GetRoundUcDef, { roundId }, caller, trace);
     if (!round.ok) return round;
-    return OwnRounds.isReview(round.value)
-      ? ok({ round: round.value })
-      : RoundErrors.NOT_FOUND.err({ roundId });
+    if (!OwnRounds.isReview(round.value)) {
+      return RoundErrors.NOT_FOUND.err({ roundId });
+    }
+    const rounds = new OwnRounds(await this.resolve.roundsMovedAt());
+    return ok({ round: round.value, isOwn: rounds.has(round.value) });
   }
 
   protected async execute(
     { roundId, text }: Input,
-    { round }: Fetched,
+    fetched: SequelRound,
     uow: UnitOfWork,
     caller: Caller<Identified>,
     trace: Trace,
@@ -73,14 +76,10 @@ export class SayOwnReviewWordUc extends UseCaseFromDef<
     const { changed, authorIds } = res.value;
     if (!changed) return ok({ changed });
 
-    const { streamId } = v.parse(ReviewRoundRefs, round.refs);
+    const { streamId } = v.parse(ReviewRoundRefs, fetched.round.refs);
     const personId = this.subject(caller).uuid;
-    const { roundMarks, expiryHours, roundsMovedAt } = this.resolve;
-    const told = await new RoundSequels({
-      ...{ roundMarks, expiryHours },
-      rounds: new OwnRounds(roundsMovedAt()),
-    }).tell(
-      round,
+    const told = await new RoundSequels(this.resolve).tell(
+      fetched,
       authorIds.map((recipientId) => ({
         ...{ kind: 'own_word', recipientId, personId, streamId },
       })),

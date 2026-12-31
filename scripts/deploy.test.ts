@@ -82,6 +82,11 @@ class ProdRepo extends TempGitRepo {
     this.lay('task/moved-to-polis.json', '{}');
   }
 
+  /** Отметка: прежние отзывы и анкеты перенесены в polis */
+  layRoundsMoved(): void {
+    this.lay('peer-review/rounds-moved.json', '{}');
+  }
+
   /** Живые данные: в git их нет */
   private lay(name: string, text: string): void {
     writeFileSync(join(this.work, '.git/info/exclude'), 'data/\n');
@@ -561,6 +566,45 @@ describe('scripts/deploy.sh', () => {
       expect(out).toContain(
         'git show v0.43.1:docs/guides/ops/tasks-move.md, «Назад»',
       );
+    });
+  });
+
+  describe('отзывы и анкеты перенесены: стоит отметка о переносе', () => {
+    // v0.3.0 и v0.4.0 об отметке знают, v0.2.1 — нет; стоит v0.4.0.
+    beforeEach(() => {
+      repo.git('checkout', '-q', 'main');
+      repo.releaseReading('v0.2.1', ['peer-review/reviews.json']);
+      repo.releaseReading('v0.3.0', ['peer-review/rounds-moved.json']);
+      repo.releaseReading('v0.4.0', ['peer-review/rounds-moved.json']);
+      repo.git('checkout', '-q', 'v0.4.0');
+    });
+
+    test('откат на версию со своими отзывами — отказ и порядок, бот не тронут', () => {
+      repo.layRoundsMoved();
+      for (const args of [[], ['--dry-run']]) {
+        const call = ['0.2.1', '--rollback', ...args];
+        expectRefusal(call, 'Отзывы и анкеты школы — в polis');
+        expectRefusal(call, 'docs/guides/ops/rounds-move.md, «Назад»');
+      }
+    });
+
+    test('отметка снята возвратом — на прежнюю версию пускает', () => {
+      expect(repo.deploy('0.2.1', '--rollback').code).toBe(0);
+      expect(repo.deployed()).toBe('v0.2.1');
+    });
+
+    test('между версиями, которые её знают, откат прежний', () => {
+      repo.layRoundsMoved();
+      expect(repo.deploy('0.3.0', '--rollback').code).toBe(0);
+      expect(repo.deployed()).toBe('v0.3.0');
+    });
+
+    test('совет в конце выкатки: назад — по документу', () => {
+      expect(repo.deploy('0.4.0').out).not.toContain('rounds-move.md');
+      repo.layRoundsMoved();
+      const { code, out } = repo.deploy('0.4.0');
+      expect(code).toBe(0);
+      expect(out).toContain('docs/guides/ops/rounds-move.md, «Назад»');
     });
   });
 

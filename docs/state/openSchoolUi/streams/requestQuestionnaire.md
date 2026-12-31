@@ -4,7 +4,7 @@
 
 Вид: Экран (`screen`) · id: `openSchoolUi/streams/requestQuestionnaire`
 
-Ответы подавшего заявку на анкету курса по вопросам: курс, имя, когда заполнена; не заполнял — строка об этом. Только чтение.
+Ответы подавшего заявку на анкету курса по вопросам: курс, имя, когда заполнена; ответы стёр или не заполнял — строка об этом. Только чтение.
 
 Код: `platform/ui/src/streams/view-request-questionnaire/request-questionnaire.screen.ts`, `frontend/streams/logic/src/view-request-questionnaire/request-questionnaire.scode.ts`, `frontend/streams/chat/src/view-request-questionnaire/request-questionnaire.view.ts`
 
@@ -17,7 +17,7 @@
 ## Свойства
 
 - `hint`: Прочитай ответы анкеты, прежде чем решать заявку
-- `examples`: shown, long, none
+- `examples`: shown, long, erased, none
 
 ### `params`
 
@@ -40,6 +40,15 @@
 | `answers` | object[] (поля — в Def, отпечаток 7a61) | да | Ответы по вопросам в порядке анкеты |
 
 Вариант 2:
+
+| Поле | Тип | Обязательное | Описание |
+|---|---|---|---|
+| `state` | "erased" | да | Анкету заполнил, а ответы стёр |
+| `name` | string | да | Имя подавшего; профиля нет — «Студент» |
+| `courseTitle` | string | нет | Название курса анкеты; не прочитано — нет |
+| `erasedAt` | integer | да | Время стирания ответов |
+
+Вариант 3:
 
 | Поле | Тип | Обязательное | Описание |
 |---|---|---|---|

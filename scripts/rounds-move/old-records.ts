@@ -1,4 +1,5 @@
 import { join } from 'node:path';
+import { OLD_ROUND_FILES } from '@o-scl/assembly';
 import { JsonFile } from 'dmg-core/app';
 import * as v from 'valibot';
 import type { OldRecords, Refusal } from './rounds-move.types';
@@ -107,9 +108,9 @@ type Read<T> = { readonly rows: T[]; readonly refusals: Refusal[] };
 
 /** Прежние файлы отзывов и анкет в каталоге данных: только читает. */
 export class OldRecordFiles {
-  static readonly WINDOWS = 'peer-review/campaigns.json';
-  static readonly REVIEWS = 'peer-review/reviews.json';
-  static readonly QUESTIONNAIRES = 'questionnaires/questionnaires.json';
+  static readonly WINDOWS = OLD_ROUND_FILES.windows;
+  static readonly REVIEWS = OLD_ROUND_FILES.reviews;
+  static readonly QUESTIONNAIRES = OLD_ROUND_FILES.questionnaires;
 
   constructor(private readonly dbDir: string) {}
 

@@ -37,11 +37,12 @@ import { memoryIo } from './script-io.test-kit';
 
 const dir = useTempDir('rounds-move-');
 const places = RoundsMoveRun.placesOf(SCHOOL_POLIS);
+const { polis } = RoundsMoveRun.terminalPorts();
 
 const run = async (name = 'rounds.json', now = EXPORTED_AT) => {
   const { io, out, err } = memoryIo();
   const file = dir().file(name);
-  const ports = { io, places, now: () => now };
+  const ports = { io, places, polis, now: () => now };
   const code = await RoundsMoveRun.run(['export', file], dir().path, ports);
   return { code, file, out: out.join('\n'), err: err.join('\n') };
 };
@@ -154,7 +155,7 @@ describe('rounds-move export', () => {
 
   it('без каталога или файла не запускается', async () => {
     const { io, err } = memoryIo();
-    const ports = { io, places, now: () => EXPORTED_AT };
+    const ports = { io, places, polis, now: () => EXPORTED_AT };
 
     expect(await RoundsMoveRun.run(['export', 'f'], undefined, ports)).toBe(1);
     expect(await RoundsMoveRun.run(['export'], dir().path, ports)).toBe(1);

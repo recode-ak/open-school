@@ -23,8 +23,11 @@ import { TellRoundErDef } from './round-mark/er/tell-round.er';
 import { CloseReturnedRoundsJobDef } from './round-mark/job/close-returned-rounds.job';
 import { OpenMissedRoundsJobDef } from './round-mark/job/open-missed-rounds.job';
 import { RemindLastDayJobDef } from './round-mark/job/remind-last-day.job';
+import { TellMissedRoundsJobDef } from './round-mark/job/tell-missed-rounds.job';
 import { TellNightRoundsJobDef } from './round-mark/job/tell-night-rounds.job';
 import { RoundMarkArDef } from './round-mark/round-mark.ar';
+import { ListPersonReviewsUcDef } from './round-mark/uc/list-person-reviews.uc';
+import { ListStreamReviewsUcDef } from './round-mark/uc/list-stream-reviews.uc';
 import { ReviseReviewUcDef } from './round-mark/uc/revise-review.uc';
 import { SayOwnReviewWordUcDef } from './round-mark/uc/say-own-review-word.uc';
 
@@ -32,12 +35,13 @@ import { SayOwnReviewWordUcDef } from './round-mark/uc/say-own-review-word.uc';
  * Модуль отзывов: студент закончил учёбу или ушёл — в polis открывается круг, где
  * студент и ментор говорят друг о друге. Слова, сроки и задачи людей лежат в polis;
  * свой агрегат здесь один — отметка о круге: что о нём уже сказано людям. 3 ER —
- * открыть круг, закрыть круг вернувшегося, сказать о закрытом; 4 Job — догнать
- * пропущенное открытие и закрытие, сказать утром о закрытом ночью, напомнить в
- * последний день. Сообщения людям — `NotificationDef` UI на `RoundMarkEvents`.
+ * открыть круг, закрыть круг вернувшегося, сказать о закрытом; 5 Job — догнать
+ * пропущенное открытие и закрытие, сказать о закрытом, весть о котором пропала,
+ * сказать утром о закрытом ночью, напомнить в последний день; 2 чтения отзывов из
+ * кругов — для агента. Сообщения людям — `NotificationDef` UI на `RoundMarkEvents`.
  *
- * Кампании и отзывы (агрегаты и UC) — прежние данные: новых записей в них нет,
- * людям их не показывают, читает только агент; снимет их фаза 4б.
+ * Кампании и отзывы (агрегаты и UC) — прежние данные: новых записей в них нет, и
+ * никто их не показывает; снимет их уборка фазы 4б.
  */
 export const PeerReviewModuleDef = ModuleDef.define({
   name: 'peer-review',
@@ -63,12 +67,15 @@ export const PeerReviewModuleDef = ModuleDef.define({
     ListReviewsAboutUcDef,
     ListScopeReviewsUcDef,
     ListScopeFactsUcDef,
+    ListPersonReviewsUcDef,
+    ListStreamReviewsUcDef,
     ReviseReviewUcDef,
     SayOwnReviewWordUcDef,
   ],
   reactions: [OpenReviewRoundErDef, CloseLeftRoundErDef, TellRoundErDef],
   jobs: [
     OpenMissedRoundsJobDef,
+    TellMissedRoundsJobDef,
     TellNightRoundsJobDef,
     RemindLastDayJobDef,
     CloseReturnedRoundsJobDef,

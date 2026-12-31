@@ -42,7 +42,7 @@ export function reviewDeps({
     polisOf,
     roundIdsOf,
     expiryHours: new ExpiryHours(LocalZone.of('Asia/Almaty')),
-    roundsMovedAt: () => undefined,
+    roundsMovedAt: async () => undefined,
     pause: async () => {},
     ...given,
     facades: new ModuleFacades([polis.facade, ...facades]),

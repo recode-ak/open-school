@@ -48,7 +48,8 @@ const ALREADY_DECIDED = [
  * причиной. Заметки — итог с именем подавшего и «уже решено» по коду отказа;
  * правила одобрения (поток завершён, шагов нет) — заметкой, задача остаётся.
  * Подавший завершил анкету курса — строка «📝 Анкета курса заполнена» и
- * переход «📝 Анкета» на ответы (сторис `viewRequestQuestionnaire`): сведения
+ * переход «📝 Анкета» на ответы (сторис `viewRequestQuestionnaire`), стёр ответы —
+ * строка об этом без перехода: сведения
  * рядом с задачей, их отказ — карточка без них.
  */
 export const EnrollmentRequestTaskPlugDef = PlugDef.define({
@@ -75,11 +76,20 @@ export const EnrollmentRequestTaskPlugDef = PlugDef.define({
     questionnaire: F.boolean(
       'Подавший завершил анкету курса — есть строка анкеты и вариант «📝 Анкета»',
     ),
+    questionnaireErased: F.boolean(
+      'Подавший завершил анкету курса, а ответы стёр — строка об этом, читать нечего',
+    ),
   }),
   texts: {
     title: '📨 {name} просится в поток «{streamTitle}»',
     lines: ['Поток уже идёт — без твоего решения человек ждёт.'],
-    facts: [{ when: 'questionnaire', text: REQUEST_QUESTIONNAIRE_TEXTS.line }],
+    facts: [
+      { when: 'questionnaire', text: REQUEST_QUESTIONNAIRE_TEXTS.line },
+      {
+        when: 'questionnaireErased',
+        text: REQUEST_QUESTIONNAIRE_TEXTS.erasedLine,
+      },
+    ],
     notice: '{name} просится в поток «{streamTitle}»',
   },
   variants: {

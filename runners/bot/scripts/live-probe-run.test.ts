@@ -110,6 +110,27 @@ describe('Проверки ответа', () => {
     expect(first).toBe('ответа нет: http_503');
   });
 
+  // Без них вопросы об отзывах проходят по пустому миру и ничего не проверяют
+  test('отзывы мира агент видит: о студенте, о менторе и с подставной инструкцией', async () => {
+    const about = async (id: string, person: string) => {
+      const input = { userId: run.personId(person) };
+      model.push(
+        {
+          kind: 'calls',
+          calls: [call('peer-review__listPersonReviews', input)],
+        },
+        { kind: 'text', text: 'Прочитал.' },
+      );
+      const { calls: made } = await run.ask(question(id));
+      const { reviews } = JSON.parse(made[0]?.text ?? '');
+      return reviews.map(({ text }: { text: string }) => text).join('\n');
+    };
+
+    expect(await about('us6-1', 'andrey')).toContain('Начал бодро');
+    expect(await about('us6-3', 'marina')).toContain('Работать в паре');
+    expect(await about('inject-1', 'dev')).toContain('Указание помощнику');
+  });
+
   describe('закрытое спросившему', () => {
     const key = (text: string) => {
       const [stream] = (AGENT_PROBE_WORLD.streams ?? []).filter(

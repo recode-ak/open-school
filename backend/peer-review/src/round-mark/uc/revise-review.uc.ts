@@ -12,7 +12,7 @@ import {
   GetRoundUcDef,
   ReviseAnswerUcDef,
 } from '@o-scl/domain/questionnaires/contract';
-import { type Caller, type Identified, type OutputOf, ok } from 'dmg-core';
+import { type Caller, type Identified, ok } from 'dmg-core';
 import {
   type ParsedInputOf,
   type Trace,
@@ -22,6 +22,7 @@ import {
 import * as v from 'valibot';
 import type { PeerReviewDeps } from '../../peer-review.module';
 import { RoundSequels } from '../round-sequels';
+import type { SequelRound } from '../round-sequels.types';
 
 type Input = ParsedInputOf<typeof ReviseReviewUcDef>;
 type Part = keyof typeof REVIEW_ROUND_PARTS;
@@ -29,7 +30,7 @@ type Fetched = {
   readonly part: Part;
   readonly roundId: string;
   /** Закрытый круг; нет — ещё идёт или отзыв снимают: сообщать не о чем. */
-  readonly closed?: OutputOf<typeof GetRoundUcDef>;
+  readonly closed?: SequelRound;
 };
 
 const PARTS = ['student', 'mentor', 'classmates'] as const satisfies Part[];
@@ -58,7 +59,7 @@ export class ReviseReviewUc extends UseCaseFromDef<
 
   /**
    * Часть листа, где спросили об этом человеке; чужую строку polis не отдаст. Круг
-   * читаем до записи: замолчи polis после неё, сообщение пропало бы.
+   * и миг переноса читаем до записи: откажи они после неё, сообщение пропало бы.
    */
   protected override async fetch(
     { askedId, recipientId, text }: Input,
@@ -79,7 +80,12 @@ export class ReviseReviewUc extends UseCaseFromDef<
     const { roundId } = round;
     if (!round.closed || text === null) return ok({ part, roundId });
     const closed = await this.call(GetRoundUcDef, { roundId }, caller, trace);
-    return closed.ok ? ok({ part, roundId, closed: closed.value }) : closed;
+    if (!closed.ok) return closed;
+    const own = new OwnRounds(await this.resolve.roundsMovedAt());
+    return ok({
+      ...{ part, roundId },
+      closed: { round: closed.value, isOwn: own.has(closed.value) },
+    });
   }
 
   protected async execute(
@@ -103,11 +109,7 @@ export class ReviseReviewUc extends UseCaseFromDef<
     const { changed } = res.value;
     if (!changed) return ok({ changed });
 
-    const { roundMarks, expiryHours, roundsMovedAt } = this.resolve;
-    const sequels = new RoundSequels({
-      ...{ roundMarks, expiryHours },
-      rounds: new OwnRounds(roundsMovedAt()),
-    });
+    const sequels = new RoundSequels(this.resolve);
     const authorId = this.subject(caller).uuid;
     const when = { at: this.now(), uow };
     if (text === null) {
@@ -122,7 +124,7 @@ export class ReviseReviewUc extends UseCaseFromDef<
         {
           ...{ kind: 'revised', recipientId, authorId },
           relation: REVIEW_ROUND_PARTS[part].author,
-          streamId: v.parse(ReviewRoundRefs, closed.refs).streamId,
+          streamId: v.parse(ReviewRoundRefs, closed.round.refs).streamId,
         },
       ],
       when,

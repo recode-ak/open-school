@@ -77,7 +77,7 @@ const run = async () =>
     await new CloseReturnedRoundsJob(
       reviewDeps({
         ...{ app: ctx.app, facades: [polis, streams] },
-        roundsMovedAt: () => movedAt,
+        roundsMovedAt: async () => movedAt,
         pause: async () => {
           paused++;
         },

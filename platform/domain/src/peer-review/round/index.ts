@@ -6,3 +6,5 @@ export * from './review-round-refs';
 export * from './review-said';
 export * from './review-said.types';
 export * from './round-term';
+export * from './school-review.types';
+export * from './school-reviews.dqs';

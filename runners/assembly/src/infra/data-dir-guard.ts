@@ -5,6 +5,7 @@ import type { AppMode } from 'dmg-core/app';
 import type { UsersSource } from 'open-users/connect';
 import {
   DATA_FILES,
+  OLD_ROUND_FILES,
   OLD_TASKS_FILE,
   REQUIRED_FILES,
   TASKS_MOVED_FILE,
@@ -12,6 +13,7 @@ import {
 } from '../data-layout';
 import { type AuditIssue, DataDirAudit } from './data-dir-audit';
 import { OldUserRecord } from './old-user-record';
+import { RoundsMovedMark } from './rounds-moved-mark';
 
 /** Чьи записи в обязательном файле — словом отказа. */
 const WHOSE: Readonly<Record<string, string>> = {
@@ -28,6 +30,16 @@ const USERS_MOVE_GUIDE = 'docs/guides/ops/users-move.md';
 /** Порядок переноса задач и сам скрипт — в последнем выпуске, где они были. */
 const TASKS_MOVE_GUIDE = 'git show v0.43.1:docs/guides/ops/tasks-move.md';
 
+/** Порядок переноса отзывов и анкет. */
+const ROUNDS_MOVE_GUIDE = 'docs/guides/ops/rounds-move.md';
+
+/** Чьи записи в прежних файлах отзывов и анкет. */
+const OLD_ROUNDS = [
+  [OLD_ROUND_FILES.windows, 'окон отзывов'],
+  [OLD_ROUND_FILES.reviews, 'отзывов'],
+  [OLD_ROUND_FILES.questionnaires, 'анкет'],
+] as const;
+
 /**
  * Готов ли каталог данных `DB_DIR` к работе: вход, который пишет в данные или
  * пишет по ним людям, зовёт `ensureReady` до первого обращения к каталогу.
@@ -35,7 +47,7 @@ const TASKS_MOVE_GUIDE = 'git show v0.43.1:docs/guides/ops/tasks-move.md';
  * заново с новыми uuid; без файла участников он молчал бы всем. Источник людей
  * (`people`) — тот же, что уходит в сборку: люди в сервисе — их файл не нужен. Что негодно,
  * решает `DataDirAudit`, здесь — его первая находка словами отказа; своё — тестовый
- * мир в production, незаконченный переезд людей и перенос задач. Только читает.
+ * мир в production, незаконченный переезд людей, перенос задач, отзывов и анкет. Только читает.
  */
 export class DataDirGuard {
   private readonly audit: DataDirAudit;
@@ -51,7 +63,9 @@ export class DataDirGuard {
   /** Данные не готовы — исключение с причиной и путём к файлу, без данных людей. */
   async ensureReady(): Promise<void> {
     const unmoved =
-      (await this.unmovedProblem()) ?? (await this.tasksProblem());
+      (await this.unmovedProblem()) ??
+      (await this.tasksProblem()) ??
+      (await this.roundsProblem());
     if (unmoved !== undefined) {
       throw new Error(`Каталог данных не готов: ${unmoved}`);
     }
@@ -98,6 +112,28 @@ export class DataDirGuard {
     const what = await this.lying(OLD_TASKS_FILE, 'задач');
     if (what === undefined) return undefined;
     return `перенос задач не закончен: ${what}, а нет ${moved}. Порядок — ${TASKS_MOVE_GUIDE}`;
+  }
+
+  /**
+   * Прежние отзывы и анкеты лежат, а отметки о переносе нет: школа показала бы
+   * людям пустые отзывы и открыла бы в polis круги заново — о том, что уже
+   * сказано. Только в production, как и задачи. Временно, до конца отката —
+   * D-DEBT-82.
+   */
+  private async roundsProblem(): Promise<string | undefined> {
+    if (this.mode !== 'production') return undefined;
+    const mark = new RoundsMovedMark(this.dbDir);
+    try {
+      if (await mark.read()) return undefined;
+    } catch (error) {
+      return error instanceof Error ? error.message : String(error);
+    }
+    for (const [file, whose] of OLD_ROUNDS) {
+      const what = await this.lying(file, whose);
+      if (what === undefined) continue;
+      return `перенос отзывов и анкет не закончен: ${what}, а нет ${mark.path}. Порядок — ${ROUNDS_MOVE_GUIDE}`;
+    }
+    return undefined;
   }
 
   /** Записи прежнего файла словами; файла нет или он пуст — `undefined`. */

@@ -41,6 +41,11 @@ export class RoundMarkAr extends Aggregate<typeof RoundMarkArDef> {
     return new RoundMarkAr(snapshot);
   }
 
+  /** О закрытом круге уже сказали. */
+  get isTold(): boolean {
+    return this.state.toldAt !== undefined;
+  }
+
   /**
    * Сказать о закрытом круге: по событию на каждого, о ком написали, и на
    * каждого, кто не успел с «Готово»; говорить некому — только отметка. Уже
@@ -50,7 +55,7 @@ export class RoundMarkAr extends Aggregate<typeof RoundMarkArDef> {
     { told, missed }: RoundNews,
     at: Timestamp,
   ): Result<'told' | 'unchanged', never> {
-    if (this.state.toldAt !== undefined) return ok('unchanged');
+    if (this.isTold) return ok('unchanged');
     return this.change(at, (draft, emit) => {
       draft.toldAt = at;
       for (const each of told) {

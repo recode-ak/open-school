@@ -22,8 +22,8 @@ type Def = typeof TellRoundErDef;
  * только отметка (`RoundTelling`). Весть бывает повторной, и о чужих кругах тоже:
  * круг перечитывается, сказанное держит отметка. Вести об одном круге шина разбирает по очереди. Polis молчит — отказ
  * наружу: читатель шины пробует трижды за несколько секунд и пропускает весть.
- * Другой отказ, и `ROUND_NOT_FOUND` тоже, пропускает сразу. Пропущенное школа
- * пока не догоняет: сверки закрытых кругов ещё нет.
+ * Другой отказ, и `ROUND_NOT_FOUND` тоже, пропускает сразу. О пропущенном скажет
+ * сверка — `TellMissedRoundsJob`.
  *
  * @see ./tell-round.er.test.ts
  */
@@ -43,7 +43,7 @@ export class TellRoundEr extends ReactionFromDef<Def, PeerReviewDeps> {
     const { roundMarks, expiryHours, roundsMovedAt } = this.resolve;
     const telling = new RoundTelling({
       ...{ marks: roundMarks, hours: expiryHours },
-      rounds: new OwnRounds(roundsMovedAt()),
+      rounds: new OwnRounds(await roundsMovedAt()),
       now: () => this.now(),
       getRound: (input) => this.call(GetRoundUcDef, input, caller, trace),
     });

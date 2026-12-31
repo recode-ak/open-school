@@ -119,13 +119,41 @@ describe('ReviseReviewUc', () => {
     expect(await world.mark()).toBeUndefined();
   });
 
-  it('перенесённый круг: о правке сказано, о прежнем — ничего и потом', async () => {
-    world.movedAt = Number.MAX_SAFE_INTEGER;
+  describe('перенесённый круг: о правке сказано, о прежнем — ничего и потом', () => {
+    it.each([
+      ['назван перенесённым', () => world.imported()],
+      [
+        'открыт до мига переноса',
+        () => {
+          world.roundsMovedAt = async () => Number.MAX_SAFE_INTEGER;
+        },
+      ],
+    ])('%s', async (_, move) => {
+      move();
 
-    expectOk(await revise());
+      expectOk(await revise());
 
-    expect(world.events()).toEqual([revised(MATE, 'classmate')]);
-    expect(await world.roundMarks.findUntold()).toEqual([]);
+      expect(world.events()).toEqual([revised(MATE, 'classmate')]);
+      expect(await world.roundMarks.findUntold()).toEqual([]);
+    });
+
+    it('ночью правка ждёт утра, прежнее — не ждёт', async () => {
+      world.imported().ctx = testAppContext({ at: NIGHT });
+
+      expectOk(await revise());
+
+      expect(world.events()).toEqual([]);
+      expect((await world.mark())?.waiting).toHaveLength(1);
+      expect(await world.roundMarks.findUntold()).toEqual([]);
+    });
+  });
+
+  it('миг переноса не узнать — сбой до записи, а не после неё', async () => {
+    world.roundsMovedAt = () => Promise.reject(new Error('отметки нет'));
+
+    expectErr(await revise(), CoreErrors.SERVER_INTERNAL.code);
+
+    expect(world.asked()).not.toContain('reviseAnswer');
   });
 
   it('ночью — ждёт утра', async () => {

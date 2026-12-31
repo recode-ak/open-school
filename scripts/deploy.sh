@@ -64,6 +64,11 @@ study_lies() { grep -qsE '"(goals|lesson)"[[:space:]]*:' data/streams/student-re
 # напоминали, тег напомнил бы снова. Уборка — D-DEBT-73.
 tasks_moved() { [ -e data/task/moved-to-polis.json ]; }
 
+# Прежние отзывы и анкеты перенесены в polis, а тег ведёт их своими файлами,
+# которые стоят на дне переноса: начатое после него он не увидел бы, а
+# законченное после — спросил бы у людей снова. Уборка — D-DEBT-82.
+rounds_moved() { [ -e data/peer-review/rounds-moved.json ]; }
+
 main() {
   local version="${1:-}" flag="" dry_run=false arg
   if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
@@ -167,6 +172,13 @@ main() {
     exit 1
   fi
 
+  # ── Гейт: версия со своими отзывами и анкетами — только после rounds-move.ts back ──
+  if rounds_moved && ! git grep -q 'rounds-moved' "refs/tags/${tag}" -- runners; then
+    echo "❌ Отзывы и анкеты школы — в polis, а ${tag} ведёт их своими файлами: сказанного после переноса он не увидит и спросит снова."
+    echo "   Сначала rounds-move.ts back и unmark, затем эта же команда — docs/guides/ops/rounds-move.md, «Назад»."
+    exit 1
+  fi
+
   local reason="before-deploy"
   if [ -n "$flag" ]; then
     reason="before-rollback"
@@ -245,6 +257,9 @@ main() {
     fi
     if tasks_moved; then
       echo "     (на v0.38.0 — только по git show v0.43.1:docs/guides/ops/tasks-move.md, «Назад»)"
+    fi
+    if rounds_moved; then
+      echo "     (на v0.43.1 и старше — только по docs/guides/ops/rounds-move.md, «Назад»)"
     fi
   else
     echo "   — откатить ещё дальше: bash <(git show ${latest}:scripts/deploy.sh) <версия> --rollback"

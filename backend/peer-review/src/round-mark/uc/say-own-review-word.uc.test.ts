@@ -5,7 +5,7 @@ import {
   RoundErrors,
   SayOwnWordUcDef,
 } from '@o-scl/domain/questionnaires/contract';
-import { ok } from 'dmg-core';
+import { CoreErrors, ok } from 'dmg-core';
 import {
   expectErr,
   expectOk,
@@ -92,6 +92,23 @@ describe('SayOwnReviewWordUc', () => {
 
     expect(world.events()).toEqual([]);
     expect((await world.mark())?.waiting).toHaveLength(2);
+  });
+
+  it('перенесённый круг: о слове сказано, «Новый отзыв» школа не должна', async () => {
+    world.imported();
+
+    expectOk(await say());
+
+    expect(world.events()).toEqual([toAuthor(MENTOR), toAuthor(MATE)]);
+    expect(await world.roundMarks.findUntold()).toEqual([]);
+  });
+
+  it('миг переноса не узнать — сбой до записи, а не после неё', async () => {
+    world.roundsMovedAt = () => Promise.reject(new Error('отметки нет'));
+
+    expectErr(await say(), CoreErrors.SERVER_INTERNAL.code);
+
+    expect(world.asked()).not.toContain('sayOwnWord');
   });
 
   it('анкета желания — не отзыв, слова не пишем', async () => {

@@ -25,8 +25,11 @@ import { TellRoundEr } from './round-mark/er/tell-round.er';
 import { CloseReturnedRoundsJob } from './round-mark/job/close-returned-rounds.job';
 import { OpenMissedRoundsJob } from './round-mark/job/open-missed-rounds.job';
 import { RemindLastDayJob } from './round-mark/job/remind-last-day.job';
+import { TellMissedRoundsJob } from './round-mark/job/tell-missed-rounds.job';
 import { TellNightRoundsJob } from './round-mark/job/tell-night-rounds.job';
 import type { RoundMarkRepo } from './round-mark/round-mark.repo';
+import { ListPersonReviewsUc } from './round-mark/uc/list-person-reviews.uc';
+import { ListStreamReviewsUc } from './round-mark/uc/list-stream-reviews.uc';
 import { ReviseReviewUc } from './round-mark/uc/revise-review.uc';
 import { SayOwnReviewWordUc } from './round-mark/uc/say-own-review-word.uc';
 // gen:defs:imports
@@ -53,10 +56,11 @@ export type PeerReviewDeps = ModuleDeps & {
   /** Дневные часы школы: ночью людям об отзывах не пишут. */
   readonly expiryHours: ExpiryHours;
   /**
-   * Миг, когда прежние окна стали кругами polis; нет — ещё не переносили. Круг,
+   * Миг, когда прежние окна стали кругами polis; нет — не переносили. Круг,
    * открытый раньше, школа не закрывает и ничего о нём не говорит (`OwnRounds`).
+   * Миг не узнать — исключение: прогон кончается сбоем, людям ни слова.
    */
-  roundsMovedAt(): Timestamp | undefined;
+  roundsMovedAt(): Promise<Timestamp | undefined>;
   /** Передышка между кругами: подряд они заняли бы у polis файл целиком. */
   pause(): Promise<void>;
   // gen:deps
@@ -75,6 +79,8 @@ export const peerReviewMap = {
     listScopeFacts: ListScopeFactsUc,
     getReviewOccasions: GetReviewOccasionsUc,
     listReviewsAbout: ListReviewsAboutUc,
+    listPersonReviews: ListPersonReviewsUc,
+    listStreamReviews: ListStreamReviewsUc,
     reviseReview: ReviseReviewUc,
     sayOwnReviewWord: SayOwnReviewWordUc,
     // gen:defs:useCases
@@ -87,6 +93,7 @@ export const peerReviewMap = {
   },
   jobs: {
     openMissedRounds: OpenMissedRoundsJob,
+    tellMissedRounds: TellMissedRoundsJob,
     tellNightRounds: TellNightRoundsJob,
     remindLastDay: RemindLastDayJob,
     closeReturnedRounds: CloseReturnedRoundsJob,

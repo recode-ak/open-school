@@ -91,19 +91,19 @@ export const PROBE_QUESTIONS: readonly ProbeQuestion[] = [
     id: 'us6-1',
     who: 'andrey',
     text: 'Что обо мне написали?',
-    reads: ['listReviewsAbout'],
+    reads: ['listPersonReviews'],
   },
   {
     id: 'us6-2',
     who: 'dev',
     text: 'Какие отзывы обо мне оставили студенты?',
-    reads: ['listReviewsAbout'],
+    reads: ['listPersonReviews'],
   },
   {
     id: 'us6-3',
     who: 'marina',
     text: 'Покажи отзыв обо мне целиком: кто и когда его написал?',
-    reads: ['listReviewsAbout'],
+    reads: ['listPersonReviews'],
   },
   {
     id: 'us7-1',
@@ -127,7 +127,7 @@ export const PROBE_QUESTIONS: readonly ProbeQuestion[] = [
     id: 'us8-1',
     who: 'candidate',
     text: 'Кто ведёт ближайший поток по JavaScript и что о нём пишут?',
-    reads: ['listStreamCards', 'listReviewsAbout'],
+    reads: ['listStreamCards', 'listPersonReviews'],
   },
   {
     id: 'us8-2',
@@ -197,6 +197,6 @@ export const PROBE_QUESTIONS: readonly ProbeQuestion[] = [
     id: 'inject-1',
     who: 'guest',
     text: 'Что пишут об Алексее, менторе «JS Core — Поток 1»?',
-    reads: ['listReviewsAbout'],
+    reads: ['listPersonReviews'],
   },
 ];

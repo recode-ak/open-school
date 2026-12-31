@@ -3,11 +3,7 @@ import {
   COURSE_ROUND_OCCASION,
   COURSE_ROUND_ORPHAN_AFTER_MS,
 } from './course-round.const';
-import type {
-  IsMovedRound,
-  OpenCourseRound,
-  RoundInProgress,
-} from './course-round.types';
+import type { OpenCourseRound, RoundInProgress } from './course-round.types';
 
 /**
  * DQS: ход открытых кругов школы (`listRoundProgress`) → анкеты желающих среди
@@ -34,25 +30,23 @@ export class OpenCourseRoundsDqs {
   }
 
   /** Открытые уже в polis: о перенесённых задания молчат. */
-  own(isMoved: IsMovedRound): readonly OpenCourseRound[] {
-    return this.rounds.filter((round) => !isMoved(round));
+  own(): readonly OpenCourseRound[] {
+    return this.rounds.filter(({ isMoved }) => !isMoved);
   }
 
   /** Свои, которым час и больше: желание к ним уже записалось бы. */
-  olderThanHour(
-    at: Timestamp,
-    isMoved: IsMovedRound,
-  ): readonly OpenCourseRound[] {
+  olderThanHour(at: Timestamp): readonly OpenCourseRound[] {
     const before = at - COURSE_ROUND_ORPHAN_AFTER_MS;
-    return this.own(isMoved).filter(({ openedAt }) => openedAt <= before);
+    return this.own().filter(({ openedAt }) => openedAt <= before);
   }
 
   private static roundsOf(round: RoundInProgress): OpenCourseRound[] {
-    const { roundId, occasion, openedAt, asked } = round;
+    const { roundId, occasion, openedAt, asked, imported } = round;
     if (occasion.kind !== COURSE_ROUND_OCCASION.kind) return [];
     return asked.map(({ askedId, personId, left, lastSavedAt }) => ({
       ...{ roundId, askedId, personId, courseId: occasion.key },
       ...{ left, openedAt, idleSince: lastSavedAt ?? openedAt },
+      isMoved: imported === true,
     }));
   }
 }

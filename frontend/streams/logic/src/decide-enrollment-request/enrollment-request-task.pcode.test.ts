@@ -182,7 +182,7 @@ describe('заявка в идущий поток в «На мне» — пок�
         studentId: REQUEST,
         name: NAME,
         streamTitle: TITLE,
-        questionnaire: false,
+        ...{ questionnaire: false, questionnaireErased: false },
       },
     });
     expect(callsOf(kit, 'listEnrollmentRequests')).toEqual([
@@ -217,6 +217,24 @@ describe('заявка в идущий поток в «На мне» — пок�
     expect(order.indexOf('getRequestQuestionnaire')).toBeGreaterThan(
       order.indexOf('listEnrollmentRequests'),
     );
+  });
+
+  test('З-14. человек стёр ответы — признак об этом, варианта «Анкета» нет: читать нечего', async () => {
+    const kit = kitOf();
+    const erased = { ...ANSWERS, answers: [], erasedAt: REQUESTED_AT };
+    kit.ucs.answer(GetRequestQuestionnaireUcDef, () =>
+      ok({ userId: APPLICANT, questionnaire: erased }),
+    );
+
+    const screen = await open(kit);
+
+    expect(caseOf(screen)?.data).toMatchObject({
+      ...{ questionnaire: false, questionnaireErased: true },
+    });
+    expect(caseOf(screen)?.variants.map((variant) => variant.action)).toEqual([
+      'enrollmentRequestTask.approve',
+      'enrollmentRequestTask.decline',
+    ]);
   });
 
   test.each<{ error: DomainError }>([

@@ -105,11 +105,15 @@ export { TellRoundErDef } from './round-mark/er/tell-round.er';
 export { CloseReturnedRoundsJobDef } from './round-mark/job/close-returned-rounds.job';
 export { OpenMissedRoundsJobDef } from './round-mark/job/open-missed-rounds.job';
 export { RemindLastDayJobDef } from './round-mark/job/remind-last-day.job';
+export { TellMissedRoundsJobDef } from './round-mark/job/tell-missed-rounds.job';
 export { TellNightRoundsJobDef } from './round-mark/job/tell-night-rounds.job';
 /** Кто: тесты сборки и уведомления отзывов (UI). Зачем: о человеке сказали; последний день; круг закрылся без «Готово». */
 export { RoundMarkEvents } from './round-mark/round-mark.events';
 /** Кто: ввод отзыва и своего слова (UI). Зачем: исправить отправленный отзыв и дописать своё к отзывам о себе. */
 export { OwnWordTextSchema } from './round-mark/round-mark.fields';
+/** Кто: паспорт агента. Зачем: отзывы из кругов polis — о человеке и за поток. */
+export { ListPersonReviewsUcDef } from './round-mark/uc/list-person-reviews.uc';
+export { ListStreamReviewsUcDef } from './round-mark/uc/list-stream-reviews.uc';
 export { ReviseReviewUcDef } from './round-mark/uc/revise-review.uc';
 export { SayOwnReviewWordUcDef } from './round-mark/uc/say-own-review-word.uc';
 /** Кто: описание UI отзывов. Зачем: схемы данных экранов. */

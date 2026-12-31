@@ -11,11 +11,20 @@ import { ENROLLMENT_REQUEST_EXAMPLE } from '../shared/enrollment-request-data';
 
 const { studentId: REQUEST, studentName: NAME } = ENROLLMENT_REQUEST_EXAMPLE;
 const COMPLETED_AT = Date.UTC(2026, 11, 16, 9, 35);
+const DAY = 24 * 60 * 60 * 1000;
 
 /** Имя подавшего; профиля нет или чтение отказало — «Студент». */
 const Name = v.pipe(
   v.string(),
   v.description('Имя подавшего; профиля нет — «Студент»'),
+);
+
+/** Название курса анкеты. */
+const CourseTitle = v.optional(
+  v.pipe(
+    v.string(),
+    v.description('Название курса анкеты; не прочитано — нет'),
+  ),
 );
 
 /** Ответы всех видов: один выбор, текст, несколько, «Другое» с уточнением. */
@@ -49,7 +58,7 @@ export const RequestQuestionnaireScreenDef = ScreenDef.define({
   name: 'requestQuestionnaire',
   label: '📝 Анкета',
   description:
-    'Ответы подавшего заявку на анкету курса по вопросам: курс, имя, когда заполнена; не заполнял — строка об этом. Только чтение.',
+    'Ответы подавшего заявку на анкету курса по вопросам: курс, имя, когда заполнена; ответы стёр или не заполнял — строка об этом. Только чтение.',
   hint: 'Прочитай ответы анкеты, прежде чем решать заявку',
   params: v.strictObject({ studentId: F.uuid('записи-заявки') }),
   reads: [GetRequestQuestionnaireUcDef, GetUsersByIdsUcDef, GetCourseUcDef],
@@ -57,17 +66,21 @@ export const RequestQuestionnaireScreenDef = ScreenDef.define({
     v.object({
       state: v.pipe(v.literal('shown'), v.description('Анкета есть')),
       name: Name,
-      courseTitle: v.optional(
-        v.pipe(
-          v.string(),
-          v.description('Название курса анкеты; не прочитано — нет'),
-        ),
-      ),
+      courseTitle: CourseTitle,
       completedAt: F.timestamp('завершения анкеты'),
       answers: v.pipe(
         v.array(AnsweredQuestionVo),
         v.description('Ответы по вопросам в порядке анкеты'),
       ),
+    }),
+    v.object({
+      state: v.pipe(
+        v.literal('erased'),
+        v.description('Анкету заполнил, а ответы стёр'),
+      ),
+      name: Name,
+      courseTitle: CourseTitle,
+      erasedAt: F.timestamp('стирания ответов'),
     }),
     v.object({
       state: v.pipe(
@@ -110,6 +123,15 @@ export const RequestQuestionnaireScreenDef = ScreenDef.define({
               .trim(),
           },
         ],
+      },
+    },
+    erased: {
+      label: 'Ответы сняты',
+      description: 'Анкету заполнил, а потом стёр ответы: строка с днём.',
+      params: { studentId: REQUEST },
+      data: {
+        ...{ state: 'erased', name: NAME, courseTitle: 'Основы разработки' },
+        erasedAt: COMPLETED_AT + 2 * DAY,
       },
     },
     none: {

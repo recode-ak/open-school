@@ -1,16 +1,21 @@
 import type { Timestamp } from 'dmg-core';
 import { REVIEW_ROUND_OCCASIONS } from './review-round.const';
 
+const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+
 /** Что о круге нужно знать, чтобы узнать свой. */
 type Round = {
   readonly occasion: { readonly kind: string };
   readonly openedAt: Timestamp;
+  /** Перенесён из прежних окон; в списке кругов polis этого не говорит. */
+  readonly imported?: boolean | undefined;
 };
 
 /**
  * Круги, о которых школа говорит и которые закрывает сама: повод — судьба
- * студента, открыт не раньше мига переноса. Перенесённые из прежних окон живут как
- * есть: люди о них уже знают.
+ * студента, не перенесён. Перенесённые из прежних окон живут как есть: люди о них
+ * уже знают. Перенесённый узнаётся дважды — по `imported` и по мигу открытия:
+ * ошибка здесь — сообщения всем, кого когда-либо спрашивали.
  *
  * @see ./own-rounds.test.ts
  */
@@ -26,8 +31,14 @@ export class OwnRounds {
   }
 
   has(round: Round): boolean {
-    const { openedAt } = round;
-    return OwnRounds.isReview(round) && openedAt >= (this.movedAt ?? openedAt);
+    const { openedAt, imported } = round;
+    if (!OwnRounds.isReview(round) || imported === true) return false;
+    return openedAt >= (this.movedAt ?? openedAt);
+  }
+
+  /** С какого мига искать закрытые, о которых ещё не сказано: неделя, но не раньше переноса. */
+  closedSince(at: Timestamp): Timestamp {
+    return Math.max(at - WEEK_MS, this.movedAt ?? 0);
   }
 
   /** Свой круг об ушедшем: вернулся — круг закрывают. */

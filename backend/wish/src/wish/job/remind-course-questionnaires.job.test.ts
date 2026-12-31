@@ -2,7 +2,6 @@ import { beforeEach, describe, expect, it } from 'bun:test';
 import { ListRoundProgressUcDef } from '@o-scl/domain/questionnaires/contract';
 import {
   COURSE_ROUND_TURN,
-  type IsMovedRound,
   RemindCourseQuestionnairesJobDef,
   WishEvents,
   WishModuleDef,
@@ -31,9 +30,14 @@ const HOUR = DAY / 24;
 let world: CourseAnketaWorld;
 
 /** Открыта давно, последний ответ — тогда. */
-const silentSince = (lastSavedAt: number) =>
+const silentSince = (
+  lastSavedAt: number,
+  over: Parameters<typeof progress>[0] = {},
+) =>
   world.polis.answer(ListRoundProgressUcDef, () =>
-    ok({ items: [progress({ openedAt: NOW - 9 * DAY }, { lastSavedAt })] }),
+    ok({
+      items: [progress({ openedAt: NOW - 9 * DAY, ...over }, { lastSavedAt })],
+    }),
   );
 
 beforeEach(() => {
@@ -42,11 +46,8 @@ beforeEach(() => {
   silentSince(NOW - DAY);
 });
 
-const makeJob = (isMovedRound: IsMovedRound = () => false) =>
-  new RemindCourseQuestionnairesJob(
-    world.deps({ isMovedRound }),
-    WishModuleDef,
-  );
+const makeJob = () =>
+  new RemindCourseQuestionnairesJob(world.deps(), WishModuleDef);
 const run = async (job = makeJob()) =>
   expectOk(await job.handle(Trace.forJob(RemindCourseQuestionnairesJobDef)));
 const REMINDED = {
@@ -89,7 +90,8 @@ describe('RemindCourseQuestionnairesJob', () => {
   });
 
   it('перенесённая анкета — тихо', async () => {
-    await run(makeJob(({ askedId }) => askedId === ASKED));
+    silentSince(NOW - DAY, { imported: true });
+    await run();
 
     expect(world.events()).toEqual([]);
   });

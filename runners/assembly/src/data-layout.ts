@@ -64,6 +64,24 @@ export const OLD_TASKS_FILE = 'task/tasks.json';
 export const TASKS_MOVED_FILE = 'task/moved-to-polis.json';
 
 /**
+ * Прежние отзывы и анкеты школы: сами круги — в polis. По этим файлам идёт
+ * перенос (`scripts/rounds-move.ts`), и с ними же откат на `v0.43.1`: до уборки
+ * их не правят и не удаляют. Уборка — D-DEBT-82.
+ */
+export const OLD_ROUND_FILES = {
+  windows: 'peer-review/campaigns.json',
+  reviews: 'peer-review/reviews.json',
+  questionnaires: 'questionnaires/questionnaires.json',
+} as const;
+
+/**
+ * Отметка, что они перенесены: её ставит `rounds-move.ts mark`, снимает `unmark`.
+ * Имя ищет в `runners` гейт `scripts/deploy.sh`: убрать его — закрыть себе
+ * выкатку. Уборка — D-DEBT-82.
+ */
+export const ROUNDS_MOVED_FILE = 'peer-review/rounds-moved.json';
+
+/**
  * Школьные половины потоков; кто ведёт и на каком этапе — в polis. Файл `stream`
  * с потоками целиком читают только примеры мира без сервиса polis.
  */
