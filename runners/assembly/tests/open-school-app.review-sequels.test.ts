@@ -14,20 +14,20 @@ import {
   PeerReviewModuleDef,
   ReviewRound,
   ReviewSaid,
-  ReviseReviewUcDef,
   RoundMarkEvents,
   SayOwnReviewWordUcDef,
   TellNightRoundsJobDef,
+  WriteReviewUcDef,
 } from '@o-scl/domain/peer-review/contract';
 import { SCHOOL_APP } from '@o-scl/domain/projects/contract';
 import {
+  AnswerErrors,
   FinishAnswerUcDef,
-  GetRoundUcDef,
   ListPersonAnswersUcDef,
   OpenRoundUcDef,
   QuestionnairesModuleDef,
+  ReviseAnswerUcDef,
   RoundNoticeEvents,
-  SaveAnswerUcDef,
 } from '@o-scl/domain/questionnaires/contract';
 import {
   type AnyModuleDef,
@@ -50,9 +50,9 @@ import { ReviewRoundIds } from '../src/review-round-ids';
 import { SilentLogger } from '../src/testing/silent-logger';
 import { PolisService } from './polis-service';
 
-// Отзыв после «Готово»: автор снял один из трёх, потом написал заново. Договор
-// держит настоящий сервис polis — школа своей отметки «снят» не заводит и
-// выводит её из прежнего текста.
+// Отзывы по одному действием школы, до и после закрытия круга. Договор держит
+// настоящий сервис polis: первый — о менторе — заканчивает ответ, остальные
+// ложатся в законченный.
 
 setDefaultTimeout(20_000);
 
@@ -96,17 +96,6 @@ const ask = <M extends AnyModuleDef, D extends M['useCases'][number]>(
   by: UserCaller | SystemCaller,
 ) => app.apiApp.dispatch(module, command, by, testTrace());
 
-const say = async (by: string, row: string, part: string, about: string) =>
-  expectOk(
-    await ask(
-      QuestionnairesModuleDef,
-      SaveAnswerUcDef.command({
-        ...{ askedId: row, part, personId: about, question: 'text' },
-        said: { words: `о ${part}` },
-      }),
-      as(by),
-    ),
-  );
 const finish = async (by: string, row: string) =>
   expectOk(
     await ask(
@@ -115,28 +104,31 @@ const finish = async (by: string, row: string) =>
       as(by),
     ),
   );
-/** Правка автором отзыва; `null` — «Снять». Без адресата — о соученике. */
-const revise = async (text: string | null, recipientId = MATE) =>
-  expectOk(
-    await ask(
-      PeerReviewModuleDef,
-      ReviseReviewUcDef.command({ askedId, recipientId, text }),
-      as(LEARNER),
-    ),
+/** Студент пишет или правит отзыв. */
+const tryWrite = (recipientId: string, text: string) =>
+  ask(
+    PeerReviewModuleDef,
+    WriteReviewUcDef.command({ askedId, recipientId, text }),
+    as(LEARNER),
   );
-/** Ментор «Готово» нажал, а о студенте не написал: пишет после закрытия. */
-const reviseByMentor = async (text: string | null) =>
+const write = async (recipientId: string, text = `о ${recipientId}`) =>
+  expectOk(await tryWrite(recipientId, text));
+/** Обо всех, начиная с ментора. */
+const writeAll = async () => {
+  for (const personId of [MENTOR, MATE, OTHER]) await write(personId);
+};
+const writeByMentor = async (text: string) =>
   expectOk(
     await ask(
       PeerReviewModuleDef,
-      ReviseReviewUcDef.command({
+      WriteReviewUcDef.command({
         ...{ askedId: IDS.askedId('mentor'), recipientId: LEARNER, text },
       }),
       as(MENTOR),
     ),
   );
-/** Своё слово рядом с отзывами круга; `null` — «Снять». */
-const sayOwn = async (by: string, text: string | null) =>
+/** Ответ на отзывы круга о себе. */
+const sayOwn = async (by: string, text: string) =>
   expectOk(
     await ask(
       PeerReviewModuleDef,
@@ -178,22 +170,7 @@ const listed = async () =>
   );
 const reviewOf = async (personId: string) => {
   const found = (await listed()).items.find((it) => it.personId === personId);
-  if (!found) throw new Error('записи нет');
-  return found;
-};
-const roundOf = async () =>
-  expectOk(
-    await ask(
-      QuestionnairesModuleDef,
-      GetRoundUcDef.command({ roundId }),
-      as(OTHER),
-    ),
-  );
-const roundAnswer = async () => {
-  const { answers } = await roundOf();
-  const found = answers?.find((answer) => answer.askedId === askedId);
-  if (!found) throw new Error('ответа нет');
-  return found;
+  return found && ReviewSaid.of(found);
 };
 
 beforeEach(async () => {
@@ -258,10 +235,6 @@ beforeEach(async () => {
   expectOk(
     await ask(QuestionnairesModuleDef, OpenRoundUcDef.command(round), BY_APP),
   );
-  await say(LEARNER, askedId, 'mentor', MENTOR);
-  await say(LEARNER, askedId, 'classmates', MATE);
-  await say(LEARNER, askedId, 'classmates', OTHER);
-  await finish(LEARNER, askedId);
 });
 afterEach(async () => {
   await app.stop();
@@ -270,124 +243,127 @@ afterEach(async () => {
   tmp.dispose();
 });
 
-const close = () => finish(MENTOR, IDS.askedId('mentor'));
+/** Ментор пропустил студента: ответили оба — круг закрыт, и о нём сказано. */
+const closeByMentor = async () => {
+  await finish(MENTOR, IDS.askedId('mentor'));
+  await hearClosed();
+  at += 60_000;
+};
 
-describe('OpenSchoolApp: автор снял один отзыв из трёх', () => {
-  test('запись остаётся: слов нет, прежний текст и день снятия есть; остальные отзывы целы', async () => {
-    await close();
-    await hearClosed();
-    at += 60_000;
+describe('OpenSchoolApp: отзывы по одному', () => {
+  test('о менторе, потом о соучениках: круг закрылся — видны все, адресатам сказано', async () => {
+    expect(await write(MENTOR)).toEqual({ changed: true });
+    expect(await write(MATE)).toEqual({ changed: true });
+    expect(await write(OTHER)).toEqual({ changed: true });
+    expect((await listed()).total).toBe(0);
 
-    expect(await revise(null)).toEqual({ changed: true });
+    await closeByMentor();
 
-    const taken = await reviewOf(MATE);
-    expect(taken.said).toMatchObject([
-      { question: 'text', previous: [{ words: 'о classmates', until: at }] },
-    ]);
-    expect(taken.said[0]).not.toHaveProperty('words');
-    expect(taken).not.toHaveProperty('erasedAt');
-    expect(ReviewSaid.of(taken)).toMatchObject({ takenBackAt: at });
-    // Снятый polis считает и в total, и в answered: вычитает школа
-    expect((await listed()).total).toBe(3);
-    expect(taken.answered).toBe(1);
-
-    for (const personId of [MENTOR, OTHER]) {
-      const whole = ReviewSaid.of(await reviewOf(personId));
-      expect(whole.text).toBeDefined();
-      expect(whole.takenBackAt).toBeUndefined();
+    expect(told.toSorted()).toEqual([MENTOR, MATE, OTHER].toSorted());
+    for (const personId of [MENTOR, MATE, OTHER]) {
+      expect((await reviewOf(personId))?.text).toBe(`о ${personId}`);
     }
-    // Круг о снятии по одному прямо не говорит, день — тот же
-    const inRound = ReviewSaid.inRound(await roundAnswer(), MATE);
-    expect((await roundAnswer()).previous?.[0]).not.toHaveProperty('erased');
-    expect(inRound).toMatchObject({ takenBackAt: at });
-    expect(inRound?.text).toBeUndefined();
-
-    expect(await revise(null)).toEqual({ changed: false });
-    await bus.delivered();
     expect(revised).toEqual([]);
   });
 
-  test('написал заново: слова с новым днём, прежнее рядом; сообщение — как о правке', async () => {
-    await close();
-    await hearClosed();
-    expect(told.toSorted()).toEqual([MENTOR, MATE, OTHER].toSorted());
-    at += 60_000;
-    const takenBackAt = at;
-    await revise(null);
-    at += 60_000;
+  test('о соученике раньше ментора — отказ, ничего не записано', async () => {
+    const res = await tryWrite(MATE, 'Выручал весь поток');
 
-    expect(await revise('Написал заново')).toEqual({ changed: true });
+    expect(res).toMatchObject({
+      ...{ ok: false, error: { code: AnswerErrors.NOT_FINISHED.code } },
+    });
+    await write(MENTOR);
+    await closeByMentor();
+    expect(await reviewOf(MATE)).toBeUndefined();
+  });
 
-    const said = ReviewSaid.of(await reviewOf(MATE));
-    expect(said).toMatchObject({ text: 'Написал заново', writtenAt: at });
-    expect(said.takenBackAt).toBeUndefined();
-    expect(ReviewSaid.inRound(await roundAnswer(), MATE)?.past).toEqual([
-      { text: 'о classmates', until: takenBackAt, isTakenBack: true },
-    ]);
+  test('ментора пропустил, о соученике написал — отзыв виден после закрытия', async () => {
+    await finish(LEARNER, askedId);
+    await write(MATE, 'Выручал весь поток');
+
+    await closeByMentor();
+
+    expect((await reviewOf(MATE))?.text).toBe('Выручал весь поток');
+    expect(await reviewOf(MENTOR)).toBeUndefined();
+    expect(told).toEqual([MATE]);
+  });
+
+  test('повтор тем же текстом безвреден', async () => {
+    await write(MENTOR);
+
+    expect(await write(MENTOR)).toEqual({ changed: false });
+  });
+});
+
+describe('OpenSchoolApp: отзыв правят, когда круг закрыт', () => {
+  test('виден новый текст, день — первого; сообщение — только адресату', async () => {
+    const writtenAt = at;
+    await writeAll();
+    await closeByMentor();
+
+    expect(await write(MATE, 'Подумал ещё')).toEqual({ changed: true });
+
+    expect(await reviewOf(MATE)).toMatchObject({
+      ...{ text: 'Подумал ещё', writtenAt: at, firstWrittenAt: writtenAt },
+    });
     await bus.delivered();
     expect(revised).toMatchObject([{ recipientId: MATE, authorId: LEARNER }]);
+    expect(revised[0]).not.toHaveProperty('isFirst');
   });
 
-  test('снял, пока круг открыт: «Новый отзыв» о нём не приходит, запись — со снятым', async () => {
-    at += 60_000;
-    await revise(null);
-    const takenBackAt = at;
-    at += 60_000;
-    await close();
-    await hearClosed();
+  test('сняли мимо школы — для неё отзыва нет, остальные целы', async () => {
+    await writeAll();
+    await closeByMentor();
+    expectOk(
+      await ask(
+        QuestionnairesModuleDef,
+        ReviseAnswerUcDef.command({
+          ...{ askedId, part: 'classmates', personId: MATE, question: 'text' },
+          said: null,
+        }),
+        as(LEARNER),
+      ),
+    );
 
-    expect(told.toSorted()).toEqual([MENTOR, OTHER].toSorted());
-    expect(ReviewSaid.of(await reviewOf(MATE))).toMatchObject({ takenBackAt });
-  });
-
-  test('ночью исправил и снял — утром сообщать не о чем', async () => {
-    await close();
-    await hearClosed();
-    at = local('2026-06-01T23:30');
-    await revise('Правка ночью');
-    await revise(null);
-    at = local('2026-06-02T09:00');
-
-    await runNightJob();
-
-    expect(revised).toEqual([]);
+    expect(await reviewOf(MATE)).toBeUndefined();
+    expect(await reviewOf(OTHER)).toBeDefined();
+    // Снятый polis в счёт берёт: вычитает школа
+    expect((await listed()).total).toBe(3);
   });
 });
 
 describe('OpenSchoolApp: написал впервые уже после закрытия', () => {
   beforeEach(async () => {
-    await close();
-    await hearClosed();
-    at += 60_000;
+    await write(MENTOR);
+    await closeByMentor();
+    told = [];
   });
 
-  test('сообщение — о новом отзыве; дальше — об изменённом', async () => {
-    await reviseByMentor('Молодец, старался');
+  test('студент дописал соученику — тому отдельное сообщение о новом отзыве', async () => {
+    await write(MATE, 'Выручал весь поток');
     await bus.delivered();
+
     expect(revised).toMatchObject([
-      { recipientId: LEARNER, authorId: MENTOR, isFirst: true },
+      { recipientId: MATE, authorId: LEARNER, isFirst: true },
     ]);
-
-    await reviseByMentor('Молодец, но спешит');
-    await bus.delivered();
-    expect(revised).toHaveLength(2);
-    expect(revised[1]).not.toHaveProperty('isFirst');
+    expect(told).toEqual([]);
+    expect((await reviewOf(MATE))?.text).toBe('Выручал весь поток');
   });
 
-  test('снял и написал заново — об изменённом: прежний текст есть', async () => {
-    await reviseByMentor('Молодец, старался');
-    await reviseByMentor(null);
-    await reviseByMentor('Молодец, но спешит');
+  test('ментор дописал о студенте: сообщение — о новом, дальше — о правке', async () => {
+    await writeByMentor('Молодец, старался');
+    await writeByMentor('Молодец, но спешит');
     await bus.delivered();
 
     expect(revised).toHaveLength(2);
+    expect(revised[0]).toMatchObject({ recipientId: LEARNER, isFirst: true });
     expect(revised[1]).not.toHaveProperty('isFirst');
   });
 
   test('ночью написал и поправил — утром одно, о новом', async () => {
     at = local('2026-06-01T23:30');
-    await reviseByMentor('Молодец, старался');
-    await reviseByMentor('Молодец, но спешит');
+    await writeByMentor('Молодец, старался');
+    await writeByMentor('Молодец, но спешит');
     expect(revised).toEqual([]);
     at = local('2026-06-02T09:00');
     await runNightJob();
@@ -395,33 +371,24 @@ describe('OpenSchoolApp: написал впервые уже после зак�
     expect(revised).toHaveLength(1);
     expect(revised[0]).toMatchObject({ recipientId: LEARNER, isFirst: true });
   });
-
-  test('ночью написал и снял — утром тишина', async () => {
-    at = local('2026-06-01T23:30');
-    await reviseByMentor('Молодец, старался');
-    await reviseByMentor(null);
-    at = local('2026-06-02T09:00');
-    await runNightJob();
-
-    expect(revised).toEqual([]);
-  });
 });
 
 describe('OpenSchoolApp: в одном круге действуют разом', () => {
+  beforeEach(async () => {
+    await writeAll();
+    await closeByMentor();
+  });
+
   const all = () =>
     Promise.all([
-      revise('Правка о соученике'),
-      revise('Правка о другом', OTHER),
+      write(MATE, 'Правка о соученике'),
+      write(OTHER, 'Правка о другом'),
       sayOwn(MATE, 'Слово соученика'),
       sayOwn(OTHER, 'Слово другого'),
     ]);
   const changed = { changed: true };
 
   test('днём: все четверо записаны, и сообщение уходит о каждом', async () => {
-    await close();
-    await hearClosed();
-    at += 60_000;
-
     expect(await all()).toEqual([changed, changed, changed, changed]);
     await bus.delivered();
 
@@ -434,15 +401,13 @@ describe('OpenSchoolApp: в одном круге действуют разом'
   });
 
   test('ночью: утром — о каждом по разу, и заданию действия не помеха', async () => {
-    await close();
-    await hearClosed();
     at = local('2026-06-01T23:30');
     expect(await all()).toEqual([changed, changed, changed, changed]);
     at = local('2026-06-02T09:00');
 
     const [report] = await Promise.all([
       runNightJob(),
-      revise('Утренняя правка', MENTOR),
+      write(MENTOR, 'Утренняя правка'),
     ]);
     await bus.delivered();
 
@@ -451,25 +416,5 @@ describe('OpenSchoolApp: в одном круге действуют разом'
       [MENTOR, MATE, OTHER].toSorted(),
     );
     expect(own).toHaveLength(2);
-  });
-});
-
-describe('OpenSchoolApp: своё слово сняли', () => {
-  test('дописал ночью и до утра снял — авторам утром не пишем', async () => {
-    await close();
-    await hearClosed();
-    at = local('2026-06-01T23:30');
-    await sayOwn(MATE, 'Спасибо');
-    await sayOwn(OTHER, 'И от меня');
-    expect(await sayOwn(MATE, null)).toEqual({ changed: true });
-    at = local('2026-06-02T09:00');
-    await runNightJob();
-
-    expect(own).toMatchObject([{ recipientId: LEARNER, personId: OTHER }]);
-    // Слова в круге нет, прежнее — рядом
-    const { ownWords } = await roundOf();
-    const mine = ownWords?.find((it) => it.personId === MATE);
-    expect(mine?.text).toBeUndefined();
-    expect(mine?.previous).toMatchObject([{ text: 'Спасибо' }]);
   });
 });

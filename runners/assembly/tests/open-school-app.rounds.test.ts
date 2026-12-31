@@ -713,7 +713,7 @@ describe.each([
     expect(world.told).toEqual(ABOUT_ALL);
   });
 
-  test('последний день — одно напоминание тому, кто начал и не отправил; закончившему — ничего', async () => {
+  test('последний день — одно напоминание тому, чей ответ не закончен; закончившему — ничего', async () => {
     expectOk(await world.openRound());
     await world.say(LEARNER, 'mentor', MENTOR);
     await world.finish(MENTOR);
@@ -727,7 +727,7 @@ describe.each([
     expect(world.lastDay).toEqual([
       {
         ...{ roundId: ROUND, askedId: BY_STUDENT, personId: LEARNER },
-        ...{ progress: 'not_sent', expiresAt: local('2026-06-04T15:00') },
+        expiresAt: local('2026-06-04T15:00'),
         ...{ streamId: STREAM, subjectId: LEARNER },
       },
     ]);

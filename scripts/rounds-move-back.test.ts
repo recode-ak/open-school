@@ -4,8 +4,8 @@ import { TestOpenSchoolApp } from '@o-scl/assembly/testing';
 import { openSchoolSubject } from '@o-scl/domain/member/testing';
 import {
   PeerReviewModuleDef,
-  ReviseReviewUcDef,
   SayOwnReviewWordUcDef,
+  WriteReviewUcDef,
 } from '@o-scl/domain/peer-review/contract';
 import {
   OpenAppTaskUcDef,
@@ -15,8 +15,10 @@ import {
 import {
   CloseRoundUcDef,
   ListRoundsUcDef,
+  QuestionnairesModuleDef,
+  ReviseAnswerUcDef,
 } from '@o-scl/domain/questionnaires/contract';
-import { type Command, UserCaller } from 'dmg-core';
+import { type AnyModuleDef, type Command, UserCaller } from 'dmg-core';
 import { expectOk, testTrace, testUuid, useTempDir } from 'dmg-core/testing';
 import { PolisLink } from './polis-link';
 import { LIVE_POLIS_TIMEOUT_MS } from './rounds-move/live-polis.test-kit';
@@ -243,7 +245,12 @@ const reviewed = () => {
 };
 
 /** Действие человека в школе новой версии: боевая сборка, polis — по HTTP. */
-const act = async (world: MovedWorld, uuid: string, command: Command) => {
+const act = async (
+  world: MovedWorld,
+  uuid: string,
+  command: Command,
+  module: AnyModuleDef = PeerReviewModuleDef,
+) => {
   world.polis.setNow(day(91));
   const { app, bus } = new TestOpenSchoolApp(
     world.dbDir,
@@ -255,37 +262,51 @@ const act = async (world: MovedWorld, uuid: string, command: Command) => {
   );
   const by = new UserCaller(openSchoolSubject({ uuid }));
   const res = await app.apiApp.dispatch(
-    ...([PeerReviewModuleDef, command as never, by, testTrace()] as const),
+    ...([module, command as never, by, testTrace()] as const),
   );
-  expect(expectOk(res)).toEqual({ changed: true });
+  expect(expectOk(res)).toMatchObject({ changed: true });
   await bus.delivered();
 };
 
 describe('перенесённый отзыв тронули на новой версии', () => {
   const { roundId, askedId, student } = reviewed();
-  const revise = (text: string | null) =>
-    ReviseReviewUcDef.command({ askedId, recipientId: student, text });
+  const edit = WriteReviewUcDef.command({
+    ...{ askedId, recipientId: student, text: `Уточню: ${SECRET}` },
+  });
+  // Школа не снимает, но polis снять даёт
+  const takeOff = ReviseAnswerUcDef.command({
+    ...{ askedId, part: 'student', personId: student, question: 'text' },
+    said: null,
+  });
 
   it.each([
     [
       'исправили',
       MENTOR,
-      revise(`Уточню: ${SECRET}`),
+      edit,
       'слова, дни слов, ответ тронут',
+      PeerReviewModuleDef,
     ],
-    ['сняли', MENTOR, revise(null), 'слова, дни слов, ответ тронут'],
     [
-      'дописали своё',
+      'сняли мимо школы',
+      MENTOR,
+      takeOff,
+      'слова, дни слов, ответ тронут',
+      QuestionnairesModuleDef,
+    ],
+    [
+      'ответили на отзывы',
       student,
       SayOwnReviewWordUcDef.command({ roundId, text: SECRET }),
       'есть своё слово',
+      PeerReviewModuleDef,
     ],
   ])(
     '%s — plan называет круг, back и отмена в polis отказывают',
-    async (_, who, command, why) => {
+    async (_, who, command, why, module) => {
       const world = await start();
       const open = await world.started('открыл');
-      await act(world, who, command);
+      await act(world, who, command, module);
 
       const { code, out } = await world.plan();
       expect(code).toBe(0);
