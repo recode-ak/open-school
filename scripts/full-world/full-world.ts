@@ -333,6 +333,7 @@ export class FullWorld {
       U7_SCHOOL_STATIC.timeZone,
     );
     await seed.streamPolises(this.eyes);
+    await seed.roundsMoved(this.clock.now(), this.url('polis'));
     say('polis поднят, школа и потоки в нём заведены');
   }
 

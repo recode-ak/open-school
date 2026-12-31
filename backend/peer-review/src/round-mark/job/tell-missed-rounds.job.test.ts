@@ -11,6 +11,7 @@ import {
 import { type AnyUseCaseDef, type OutputOf, ok } from 'dmg-core';
 import { Trace } from 'dmg-core/app';
 import {
+  expectErr,
   expectOk,
   StubFacade,
   testAppContext,
@@ -126,6 +127,35 @@ describe('TellMissedRoundsJob', () => {
 
     expect(asked(GetRoundUcDef)).toEqual([]);
     expect(await roundMarks.findUntold()).toEqual([]);
+  });
+
+  it('в списке признака переноса нет, а в самом круге есть — ни слова, ни отметки', async () => {
+    polis.answer(GetRoundUcDef, ({ roundId }) =>
+      ok(closedRound({ roundId, imported: true })),
+    );
+
+    expect(await run()).toEqual({ processed: 0, failed: 0 });
+
+    expect(ctx.published).toEqual([]);
+    expect(await roundMarks.findById(ROUND)).toBeUndefined();
+  });
+
+  it('миг переноса не узнать — прогон с отказом, polis не спрашивают, никому ни слова', async () => {
+    job = new TellMissedRoundsJob(
+      reviewDeps({
+        ...{ app: ctx.app, facades: [polis], roundMarks },
+        roundsMovedAt: () => Promise.reject(new Error('отметки нет')),
+      }),
+      PeerReviewModuleDef,
+    );
+
+    expectErr(
+      await job.handle(Trace.forJob(TellMissedRoundsJobDef)),
+      'SERVER_INTERNAL',
+    );
+
+    expect(ctx.published).toEqual([]);
+    expect(polis.received).toEqual([]);
   });
 
   it('закрытых больше страницы — сказано о каждом', async () => {

@@ -23,6 +23,15 @@ describe('OwnRounds — круги, о которых говорит и забо
     expect(rounds.has(round('study-ended'))).toBeTrue();
   });
 
+  it('помечен перенесённым — не свой, хоть и открыт после мига переноса или миг неизвестен', () => {
+    const moved = { ...round('study-left'), imported: true };
+
+    for (const at of [MOVED, undefined]) {
+      expect(new OwnRounds(at).has(moved)).toBeFalse();
+      expect(new OwnRounds(at).isLeft(moved)).toBeFalse();
+    }
+  });
+
   it('закрытые ищут за неделю, но не раньше переноса', () => {
     const week = 7 * 24 * 60 * 60 * 1000;
 

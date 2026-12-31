@@ -715,7 +715,7 @@ export class OpenSchoolApp {
               new DerivedPolisIds(repos.polis.id, streamId).polisId,
             roundIdsOf: (key) => new ReviewRoundIds(key),
             // О перенесённых окнах люди уже знают: раньше этого мига школа молчит
-            roundsMovedAt: async () => (await repos.roundsMoved.read())?.at,
+            roundsMovedAt: () => repos.roundsMoved.movedAt(context.mode),
             pause: () => Bun.sleep(ROUND_PAUSE_MS),
           }),
       },

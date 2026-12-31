@@ -34,6 +34,15 @@ describe('RoundsMovedMark', () => {
     expect(await mark.read()).toEqual(MOVED);
   });
 
+  test('миг переноса: из отметки; без неё в production — исключение, а не «не переносили»', async () => {
+    const mark = new RoundsMovedMark(tmp().path);
+    await expect(mark.movedAt('production')).rejects.toThrow(tmp().file(FILE));
+    expect(await mark.movedAt('development')).toBeUndefined();
+
+    await mark.place(MOVED);
+    expect(await mark.movedAt('production')).toBe(MOVED.at);
+  });
+
   test.each(['{', '{}', '{"at":"вчера"}'])(
     'не читается — исключение с путём: %s',
     async (text) => {

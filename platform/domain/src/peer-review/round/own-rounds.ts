@@ -7,12 +7,15 @@ const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 type Round = {
   readonly occasion: { readonly kind: string };
   readonly openedAt: Timestamp;
+  /** Перенесён из прежних окон; в списке кругов polis этого не говорит. */
+  readonly imported?: boolean | undefined;
 };
 
 /**
  * Круги, о которых школа говорит и которые закрывает сама: повод — судьба
- * студента, открыт не раньше мига переноса. Перенесённые из прежних окон живут как
- * есть: люди о них уже знают.
+ * студента, не перенесён. Перенесённые из прежних окон живут как есть: люди о них
+ * уже знают. Перенесённый узнаётся дважды — по `imported` и по мигу открытия:
+ * ошибка здесь — сообщения всем, кого когда-либо спрашивали.
  *
  * @see ./own-rounds.test.ts
  */
@@ -20,11 +23,12 @@ export class OwnRounds {
   /** `movedAt` — миг переноса; нет — перенесённых кругов ещё не бывает. */
   constructor(private readonly movedAt: Timestamp | undefined) {}
 
-  has({ occasion, openedAt }: Round): boolean {
+  has({ occasion, openedAt, imported }: Round): boolean {
     const isReview = Object.values(REVIEW_ROUND_OCCASIONS).some(
       ({ kind }) => kind === occasion.kind,
     );
-    return isReview && openedAt >= (this.movedAt ?? openedAt);
+    if (!isReview || imported === true) return false;
+    return openedAt >= (this.movedAt ?? openedAt);
   }
 
   /** С какого мига искать закрытые, о которых ещё не сказано: неделя, но не раньше переноса. */

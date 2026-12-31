@@ -2,6 +2,7 @@ import { cpSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   DATA_FILES,
+  RoundsMovedMark,
   STREAM_RECORDS_FILE,
   STUDENT_RECORDS_FILE,
   U7_SCHOOL_STATIC,
@@ -96,6 +97,12 @@ export class WorldSeed {
       },
       this.leader,
     );
+  }
+
+  /** Отметка о переносе отзывов и анкет: без неё production о кругах молчит. */
+  async roundsMoved(at: number, polisUrl: string): Promise<void> {
+    const numbers = { rounds: 0, reviews: 0, questionnaires: 0, answers: 0 };
+    await new RoundsMovedMark(this.dbDir).place({ at, polisUrl, numbers });
   }
 
   /** Полис каждого потока, его проект, набор и участие. */

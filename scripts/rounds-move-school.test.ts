@@ -13,6 +13,7 @@ import {
 import { SCHOOL_APP } from '@o-scl/domain/projects/contract';
 import {
   FinishAnswerUcDef,
+  ListRoundsUcDef,
   OpenRoundUcDef,
   SaveAnswerUcDef,
 } from '@o-scl/domain/questionnaires/contract';
@@ -231,26 +232,33 @@ const newRound = async (): Promise<string> => {
   return roundId;
 };
 
+/** Оба перенесённых круга polis в этой неделе отдаёт: молчать есть о чём. */
+const expectMovedListed = async () => {
+  const week = { closedAfter: day(84), open: false, limit: 50, offset: 0 };
+  const res = await world.call(ListRoundsUcDef, { app: SCHOOL_APP, ...week });
+  expect(expectOk(res).total).toBe(2);
+};
+
 describe('школа после переноса: отзывы', () => {
-  it('о перенесённых кругах, закрытых на этой неделе, — ни слова; о новом говорит один раз', async () => {
-    world = await MovedWorld.start(dir(), closedLately());
+  it.each([
+    ['отметка стоит', true],
+    ['отметки нет — узнаёт по признаку polis', false],
+  ])(
+    'о перенесённых, закрытых на этой неделе, — ни слова, о новом говорит один раз: %s',
+    async (_, isMarked) => {
+      world = await MovedWorld.start(dir(), closedLately());
+      if (!isMarked) await new RoundsMovedMark(world.dbDir).remove();
+      await expectMovedListed();
 
-    const app = reviewSchool();
-    expect(await app.hour()).toEqual([]);
+      const app = reviewSchool();
+      expect(await app.hour()).toEqual([]);
 
-    world.polis.setNow(day(91, -4));
-    const roundId = await newRound();
-    const said = await app.hour();
-    expect(said.length).toBeGreaterThan(0);
-    expect(said.filter((line) => !line.endsWith(roundId))).toEqual([]);
-    expect(await app.hour()).toEqual([]);
-  });
-
-  it('молчит из-за отметки: без неё школа сказала бы о каждом', async () => {
-    world = await MovedWorld.start(dir(), closedLately());
-    await new RoundsMovedMark(world.dbDir).remove();
-
-    const said = await reviewSchool().hour();
-    expect(new Set(said.map((line) => line.split(' ')[1])).size).toBe(2);
-  });
+      world.polis.setNow(day(91, -4));
+      const roundId = await newRound();
+      expect(await app.hour()).toEqual([
+        `${RoundMarkEvents.told.name} ${roundId}`,
+      ]);
+      expect(await app.hour()).toEqual([]);
+    },
+  );
 });

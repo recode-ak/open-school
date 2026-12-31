@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { rm } from 'node:fs/promises';
 import { resolve } from 'node:path';
-import { JsonFile } from 'dmg-core/app';
+import { type AppMode, JsonFile } from 'dmg-core/app';
 import * as v from 'valibot';
 import { ROUNDS_MOVED_FILE } from '../data-layout';
 
@@ -40,6 +40,17 @@ export class RoundsMovedMark {
     const parsed = v.safeParse(RoundsMoved, raw);
     if (parsed.success) return parsed.output;
     throw new Error(`отметка о переносе не читается: ${this.path}`);
+  }
+
+  /**
+   * Миг переноса. В production без отметки — исключение, а не «не переносили»:
+   * приняв перенесённые круги за новые, школа написала бы о них людям. Вне
+   * production отметки обычно нет: миры прежних записей в polis не переносили.
+   */
+  async movedAt(mode: AppMode): Promise<number | undefined> {
+    const moved = await this.read();
+    if (moved || mode !== 'production') return moved?.at;
+    throw new Error(`нет отметки о переносе отзывов и анкет: ${this.path}`);
   }
 
   /** Стоит — исключение: второй миг спрятал бы круги между ними. */
