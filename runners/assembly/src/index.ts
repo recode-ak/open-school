@@ -12,7 +12,9 @@ export { ConsoleLogger } from './console-logger';
 export { CourseRoundIds } from './course-round-ids';
 export {
   DATA_FILES,
+  JOB_RUNS_FILE,
   OLD_ROUND_FILES,
+  OPLOG_DIR,
   STREAM_RECORDS_FILE,
   STUDENT_GOAL_REPORTS_FILE,
   STUDENT_RECORDS_FILE,
