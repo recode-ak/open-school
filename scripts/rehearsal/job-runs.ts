@@ -1,19 +1,8 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { JOB_RUNS_FILE, OPLOG_DIR } from '@o-scl/assembly';
-import type { JobTrouble } from './rehearsal.types';
+import type { JobTrouble, Operation } from './rehearsal.types';
 
-type Entry = {
-  readonly kind: string;
-  readonly op: string;
-  readonly result: {
-    readonly ok: boolean;
-    readonly output?: {
-      readonly processed?: number;
-      readonly failed?: number;
-    };
-  };
-};
 type LastRuns = { readonly lastRuns?: Readonly<Record<string, number>> };
 
 /**
@@ -77,14 +66,15 @@ export class JobRuns {
       .sort();
   }
 
-  private entries(): readonly Entry[] {
+  /** Записи журнала за этот прогон, по порядку. */
+  entries(): readonly Operation[] {
     return this.files().flatMap((name) =>
       readFileSync(join(this.dir, name))
         .subarray(this.before.get(name) ?? 0)
         .toString()
         .split('\n')
         .filter(Boolean)
-        .map((line): Entry => JSON.parse(line)),
+        .map((line): Operation => JSON.parse(line)),
     );
   }
 }
