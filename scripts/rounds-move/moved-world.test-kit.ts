@@ -143,15 +143,21 @@ export class MovedWorld {
   }
 
   /** Анкета желающего на новой версии; `wish: null` — желание не записалось. */
-  async started(name: string, wish: Partial<WishState> | null = {}) {
+  async started(
+    name: string,
+    wish: Partial<WishState> | null = {},
+    courseId: Parameters<typeof questionsOf>[0] = TEST_COURSE,
+  ) {
     const ids = { roundId: testUuid(`круг:${name}`), askedId: testUuid(name) };
-    const about = { courseId: TEST_COURSE, polisId: SCHOOL_POLIS };
+    const about = { courseId, polisId: SCHOOL_POLIS };
     const round = new CourseRound({
       ...{ ...ids, ...about, personId: person(name) },
-      questions: questionsOf(TEST_COURSE),
+      questions: questionsOf(courseId),
     });
     expectOk(await this.call(OpenRoundUcDef, round.input()));
-    if (wish) await this.addWish(name, { roundId: ids.roundId, ...wish });
+    const target = { kind: 'course', courseId } as const;
+    const { roundId } = ids;
+    if (wish) await this.addWish(name, { roundId, target, ...wish });
     return ids;
   }
 

@@ -1,4 +1,6 @@
-import type { CallPolis } from '../rounds-move/rounds-move.types';
+import type { SaveAnswerUcDef } from '@o-scl/domain/questionnaires/contract';
+import type { InputOf } from 'dmg-core';
+import type { CallPolis, SeenMine } from '../rounds-move/rounds-move.types';
 import type { ScriptIo } from '../script-io.types';
 
 /** Разобранный вызов команды. */
@@ -69,3 +71,10 @@ export type TrialPlace = {
   readonly polisUrl: string;
   readonly call: CallPolis;
 };
+
+/** Вопрос круга, каким его видит спрошенный. */
+export type TrialQuestion =
+  SeenMine['sheet']['parts'][number]['questions'][number];
+
+/** Ответ на вопрос целиком — то, что записывают. */
+export type TrialSaid = NonNullable<InputOf<typeof SaveAnswerUcDef>['said']>;

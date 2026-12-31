@@ -8,6 +8,7 @@ import { LIVE_POLIS_TIMEOUT_MS } from '../rounds-move/live-polis.test-kit';
 import { MovedWorld } from '../rounds-move/moved-world.test-kit';
 import { PolisRounds } from '../rounds-move/polis-rounds';
 import {
+  COURSE,
   person,
   SCHOOL_POLIS,
   sample,
@@ -16,6 +17,7 @@ import type { OldRecords } from '../rounds-move/rounds-move.types';
 import { SchoolTasks } from '../school-tasks';
 import { memoryIo } from '../script-io.test-kit';
 import { WishRoundStep } from './open-round';
+import { TRIAL_WORDS } from './trial-answer';
 
 // Новый круг на копии: им проверяют возврат, когда людей на копии нет.
 
@@ -54,17 +56,18 @@ const start = async (names: readonly string[], records?: OldRecords) => {
     dir().file(USERS_COPY_FILE),
     JSON.stringify(people.map((user) => ({ user, at: 1 }))),
   );
-  const run = async (live: string[] = []) => {
+  const run = async (live: string[] = [], more: string[] = []) => {
     const { io, out, err } = memoryIo();
     const ports = { io, live, polis: () => world.call };
-    const args = [world.dbDir, '--polis', world.url];
+    const args = [world.dbDir, '--polis', world.url, ...more];
     const code = await WishRoundStep.run(args, ports);
     return { code, out: out.join('\n'), err: err.join('\n') };
   };
   const rounds = () => new PolisRounds(world.call).all();
   const tasks = async () =>
     (await SchoolTasks.read(world.url, 'test')).count(KIND);
-  return { world, run, rounds, tasks };
+  const fill = () => run([], ['--finish']);
+  return { world, run, fill, rounds, tasks };
 };
 
 describe('WishRoundStep', () => {
@@ -113,6 +116,51 @@ describe('WishRoundStep', () => {
     expect(await world.wishes('сомневающаяся')).toEqual([]);
     expect(await world.wishes('новенькая')).toEqual(['pending']);
     expect(await tasks()).toBe(1);
+  });
+
+  it('с ключом заполняет до «Готово»; возврат без счёта отказывает, со счётом — пропускает', async () => {
+    const { world, fill, rounds, tasks } = await start(['новенькая']);
+    const { code, out, err } = await fill();
+    expect({ code, err }).toEqual({ code: 0, err: '' });
+    // Номер круга — и ничего из ответов
+    const [, roundId = ''] =
+      /^Открыт новый круг: (\S{36})\nНовый круг заполнен: \1$/.exec(out) ?? [];
+    const filled = await new PolisRounds(world.call).round(roundId);
+    expect(filled).toMatchObject({ closed: { by: 'all' }, personal: true });
+    expect(await world.wishes('новенькая')).toEqual(['confirmed']);
+    expect(await tasks()).toBe(0);
+
+    const before = await rounds();
+    expect(await fill()).toEqual({
+      ...{ code: 0, err: '', out: `Новый круг уже заполнен: ${roundId}` },
+    });
+    expect(await rounds()).toEqual(before);
+
+    const refused = await world.back();
+    expect(refused.code).toBe(1);
+    expect(refused.err).toContain('--finished 1');
+    expect((await world.back(['--finished', '1'])).code).toBe(0);
+    expect(await world.wishes('новенькая')).toEqual(['confirmed']);
+  });
+
+  it('с ключом дозаполняет открытый круг с прежними вопросами: ветка, несколько, «Другое» словами', async () => {
+    const { world, fill, rounds } = await start(['новенькая']);
+    const { roundId, askedId } = await world.started('новенькая', {}, COURSE);
+    const before = (await rounds()).length;
+    expect(await fill()).toEqual({
+      ...{ code: 0, err: '', out: `Новый круг заполнен: ${roundId}` },
+    });
+    expect(await rounds()).toHaveLength(before);
+    expect(await world.wishes('новенькая')).toEqual(['confirmed']);
+    const mine = await new PolisRounds(world.call).mine(
+      askedId,
+      person('новенькая'),
+    );
+    const steps = mine?.answer.steps ?? [];
+    expect(steps.map(({ question }) => question)).toContain('base_days');
+    expect(steps[0]?.said).toMatchObject({
+      ...{ options: ['flyers', 'other'], clarify: { other: TRIAL_WORDS } },
+    });
   });
 
   it('открыть некому — отказ, и кругов не прибавилось', async () => {

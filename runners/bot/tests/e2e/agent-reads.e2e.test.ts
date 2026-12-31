@@ -384,7 +384,7 @@ describe('E2E: чтения агента — что уходит модели', 
     expect(own?.text).toContain(REQUEST);
     await expectRead('candidate');
     await expectRead('school-organizer');
-    for (const person of ['andrey', 'mentor2', 'admin']) {
+    for (const person of ['andrey', 'mentor2', 'admin', 'guest']) {
       await expectDenied(person);
     }
 

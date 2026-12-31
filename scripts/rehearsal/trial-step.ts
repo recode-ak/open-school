@@ -1,6 +1,7 @@
 import { resolve } from 'node:path';
 import { RoundsMovedMark } from '@o-scl/assembly';
 import { QuestionnairesModuleDef } from '@o-scl/domain/questionnaires/contract';
+import { Trace } from 'dmg-core/app';
 import { PolisLink } from '../polis-link';
 import { TerminalIo } from '../terminal-io';
 import { RehearsalCallLine } from './call-line';
@@ -28,6 +29,14 @@ export class TrialStep {
         new PolisLink(url, QuestionnairesModuleDef, 'rehearsal').call,
       live: LIVE_DIRS,
     };
+  }
+
+  /** Свой у каждого вызова: второй с тем же номером polis примет за повтор. */
+  static trace(): Trace {
+    return Trace.fromRequest({
+      requestId: crypto.randomUUID(),
+      channel: { name: 'cli' },
+    });
   }
 
   /** Код выхода; `act` зовут, только если место годится. */
