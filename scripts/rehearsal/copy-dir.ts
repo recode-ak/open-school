@@ -9,6 +9,15 @@ import {
 import { join, sep } from 'node:path';
 import { DATA_FILES, USERS_COPY_FILE } from '@o-scl/assembly';
 
+/**
+ * Рабочие каталоги этой машины: сервера и репозитория. `data` — отдельно: она
+ * может лежать в другом месте, а здесь быть ссылкой.
+ */
+export const LIVE_DIRS: readonly string[] = [
+  ...['/srv/open-school', '/srv/open-school/data'],
+  join(import.meta.dir, '../../data'),
+];
+
 type Known = { readonly user: { uuid: string; telegramId?: number } };
 type Member = { readonly uuid: string; readonly directChannel?: string };
 
