@@ -43,7 +43,7 @@ export class TellRoundEr extends ReactionFromDef<Def, PeerReviewDeps> {
     const { roundMarks, expiryHours, roundsMovedAt } = this.resolve;
     const telling = new RoundTelling({
       ...{ marks: roundMarks, hours: expiryHours },
-      rounds: new OwnRounds(roundsMovedAt()),
+      rounds: new OwnRounds(await roundsMovedAt()),
       now: () => this.now(),
       getRound: (input) => this.call(GetRoundUcDef, input, caller, trace),
     });

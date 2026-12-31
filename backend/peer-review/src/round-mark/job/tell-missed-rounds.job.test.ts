@@ -52,7 +52,7 @@ const make = (at: number) => {
   job = new TellMissedRoundsJob(
     reviewDeps({
       ...{ app: ctx.app, facades: [polis], roundMarks },
-      roundsMovedAt: () => movedAt,
+      roundsMovedAt: async () => movedAt,
     }),
     PeerReviewModuleDef,
   );

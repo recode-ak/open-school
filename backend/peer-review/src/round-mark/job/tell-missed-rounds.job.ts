@@ -50,7 +50,7 @@ export class TellMissedRoundsJob extends JobFromDef<
 
   protected async run(job: JobRun): Promise<JobReport> {
     const { roundMarks, expiryHours, roundsMovedAt } = this.resolve;
-    const own = new OwnRounds(roundsMovedAt());
+    const own = new OwnRounds(await roundsMovedAt());
     const closed = await this.closed(own, job.trace);
     const telling = new RoundTelling({
       ...{ marks: roundMarks, hours: expiryHours, rounds: own },

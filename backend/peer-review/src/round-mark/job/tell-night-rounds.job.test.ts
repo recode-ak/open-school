@@ -62,7 +62,7 @@ const run = async () =>
     await new TellNightRoundsJob(
       reviewDeps({
         ...{ app: ctx.app, facades: [polis], roundMarks },
-        roundsMovedAt: () => movedAt,
+        roundsMovedAt: async () => movedAt,
       }),
       PeerReviewModuleDef,
     ).handle(Trace.forJob(TellNightRoundsJobDef)),

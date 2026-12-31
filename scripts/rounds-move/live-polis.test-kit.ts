@@ -49,6 +49,11 @@ export class LivePolis {
     return undoMove(this.dir);
   }
 
+  /** Часы сервиса стоят на месте: без этого они раньше всех записей образца. */
+  setNow(at: number): void {
+    this.service.setNow(at);
+  }
+
   stop(): Promise<void> {
     return this.service.down();
   }

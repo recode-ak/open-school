@@ -23,7 +23,12 @@ import {
   sample,
   TEST_COURSE,
 } from './rounds-move.test-kit';
-import type { CallPolis, MovedFile, MovedRound } from './rounds-move.types';
+import type {
+  CallPolis,
+  MovedFile,
+  MovedRound,
+  OldRecords,
+} from './rounds-move.types';
 
 const YEAR = 365 * 86_400_000;
 export const { rounds } = example as unknown as MovedFile;
@@ -46,8 +51,11 @@ export class MovedWorld {
   ) {}
 
   /** Прежние записи перенесены, отметка стоит. */
-  static async start(dir: TempDir): Promise<MovedWorld> {
-    await putRecords(dir.path, sample());
+  static async start(
+    dir: TempDir,
+    records: OldRecords = sample(),
+  ): Promise<MovedWorld> {
+    await putRecords(dir.path, records);
     const polisIds = [...rounds.map((it) => it.polisId), SCHOOL_POLIS];
     const polis = await LivePolis.start(dir.file('polis'), [
       ...new Set(polisIds),

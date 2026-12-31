@@ -57,7 +57,7 @@ export type PeerReviewDeps = ModuleDeps & {
    * Миг, когда прежние окна стали кругами polis; нет — ещё не переносили. Круг,
    * открытый раньше, школа не закрывает и ничего о нём не говорит (`OwnRounds`).
    */
-  roundsMovedAt(): Timestamp | undefined;
+  roundsMovedAt(): Promise<Timestamp | undefined>;
   /** Передышка между кругами: подряд они заняли бы у polis файл целиком. */
   pause(): Promise<void>;
   // gen:deps

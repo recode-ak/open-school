@@ -51,7 +51,7 @@ export class CloseReturnedRoundsJob extends JobFromDef<
     const { caller } = this;
     const { trace } = job;
     const open = await this.call(ListRoundProgressUcDef, {}, caller, trace);
-    const own = new OwnRounds(this.resolve.roundsMovedAt());
+    const own = new OwnRounds(await this.resolve.roundsMovedAt());
     const left = open.ok
       ? ok(open.value.items.filter((round) => own.isLeft(round)))
       : open;

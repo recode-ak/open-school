@@ -48,7 +48,7 @@ const handle = (event: ReturnType<typeof notice>) =>
   new TellRoundEr(
     reviewDeps({
       ...{ app: ctx.app, facades: [polis], roundMarks },
-      roundsMovedAt: () => movedAt,
+      roundsMovedAt: async () => movedAt,
     }),
     PeerReviewModuleDef,
   ).handle(event);

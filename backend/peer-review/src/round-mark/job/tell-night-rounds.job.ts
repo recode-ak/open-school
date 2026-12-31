@@ -37,7 +37,7 @@ export class TellNightRoundsJob extends JobFromDef<
     if (!isDay()) return { processed: 0, failed: 0 };
     const telling = new RoundTelling({
       ...{ marks: roundMarks, hours: expiryHours },
-      rounds: new OwnRounds(roundsMovedAt()),
+      rounds: new OwnRounds(await roundsMovedAt()),
       now: () => this.now(),
       getRound: (input) =>
         this.call(GetRoundUcDef, input, this.caller, job.trace),

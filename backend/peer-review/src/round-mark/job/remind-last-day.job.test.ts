@@ -57,7 +57,7 @@ const run = async () =>
     await new RemindLastDayJob(
       reviewDeps({
         ...{ app: ctx.app, facades: [polis], roundMarks },
-        roundsMovedAt: () => movedAt,
+        roundsMovedAt: async () => movedAt,
         pause: () => pause(),
       }),
       PeerReviewModuleDef,

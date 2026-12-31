@@ -1,8 +1,21 @@
 import { afterEach, describe, expect, it } from 'bun:test';
-import { TEST_SCHOOL } from '@o-scl/assembly';
-import { TestOpenSchoolApp } from '@o-scl/assembly/testing';
+import { RoundsMovedMark, TEST_SCHOOL } from '@o-scl/assembly';
+import { DerivedPolisIds, TestOpenSchoolApp } from '@o-scl/assembly/testing';
 import { openSchoolSubject } from '@o-scl/domain/member/testing';
+import {
+  PeerReviewModuleDef,
+  RemindLastDayJobDef,
+  ReviewRound,
+  RoundMarkEvents,
+  TellMissedRoundsJobDef,
+  TellNightRoundsJobDef,
+} from '@o-scl/domain/peer-review/contract';
 import { SCHOOL_APP } from '@o-scl/domain/projects/contract';
+import {
+  FinishAnswerUcDef,
+  OpenRoundUcDef,
+  SaveAnswerUcDef,
+} from '@o-scl/domain/questionnaires/contract';
 import {
   FinishCourseQuestionnaireUcDef,
   RemindCourseQuestionnairesJobDef,
@@ -16,8 +29,13 @@ import { expectOk, testTrace, testUuid, useTempDir } from 'dmg-core/testing';
 import { MovedWorld } from './rounds-move/moved-world.test-kit';
 import {
   COURSE,
+  day,
+  MENTOR,
+  oldReview,
+  oldWindow,
   person,
   SCHOOL_POLIS,
+  STREAM,
 } from './rounds-move/rounds-move.test-kit';
 
 // Школа на перенесённых данных: `export` → перенос polis → `check` → `mark` →
@@ -116,5 +134,123 @@ describe('школа после переноса', () => {
     await app.hour();
     expect(app.events).toEqual([]);
     expect(await world.wishes('вернулся')).toEqual(['abandoned', 'pending']);
+  });
+});
+
+/** Школа на второй день после переноса, полдень; что она скажет об отзывах. */
+const reviewSchool = () => {
+  const { app, bus } = new TestOpenSchoolApp(
+    world.dbDir,
+    { polis: { ...TEST_SCHOOL.polis, id: SCHOOL_POLIS } },
+    {
+      openPolis: { url: world.url, app: SCHOOL_APP },
+      clock: () => day(91, -3),
+    },
+  );
+  const said: string[] = [];
+  for (const event of Object.values(RoundMarkEvents)) {
+    bus.subscribe(event, async ({ name, aggregateId }) => {
+      said.push(`${name} ${aggregateId}`);
+    });
+  }
+  return {
+    /** Всё, чем школа сама говорит об отзывах, — как в первый же час. */
+    hour: async () => {
+      for (const job of [
+        TellMissedRoundsJobDef,
+        TellNightRoundsJobDef,
+        RemindLastDayJobDef,
+      ]) {
+        const res = await app.apiApp.runJob(
+          PeerReviewModuleDef,
+          job,
+          Trace.forJob(job),
+        );
+        expect(expectOk(res).failed).toBe(0);
+      }
+      await bus.delivered();
+      return said.splice(0).toSorted();
+    },
+  };
+};
+
+/** Окна, закрытые за дни до переноса: одно — все написали, другое — по сроку. */
+const closedLately = () => {
+  const student = person('студент');
+  const all = oldWindow('написали все', 'студент', {
+    createdAt: day(82),
+  });
+  const expired = oldWindow('написал ментор', 'ушедший', {
+    createdAt: day(82),
+    payload: { subjectOutcome: 'dropped', mentorId: MENTOR, leftBy: 'self' },
+  });
+  return {
+    windows: [all, expired],
+    reviews: [
+      oldReview('о студенте', all, {
+        ...{ authorId: MENTOR, recipientId: student, createdAt: day(87) },
+        direction: 'mentor_student',
+      }),
+      oldReview('о менторе', all, {
+        ...{ authorId: student, recipientId: MENTOR, createdAt: day(88) },
+        direction: 'student_mentor',
+      }),
+      oldReview('об ушедшем', expired, {
+        ...{ authorId: MENTOR, recipientId: person('ушедший') },
+        ...{ createdAt: day(83), direction: 'mentor_student' },
+      }),
+    ],
+    questionnaires: [],
+  };
+};
+
+/** Новый круг отзывов: ментор написал и закончил, студент закончил молча. */
+const newRound = async (): Promise<string> => {
+  const [roundId, subjectId] = [testUuid('новый круг'), person('новичок')];
+  const askedIds = {
+    mentor: testUuid('новый круг: ментор'),
+    student: testUuid('новый круг: студент'),
+  };
+  const round = new ReviewRound({
+    ...{ roundId, askedIds, mentorId: MENTOR, settledAt: day(91) },
+    polisId: new DerivedPolisIds(SCHOOL_POLIS, STREAM).polisId,
+    key: { scopeId: STREAM, subjectId, fateKind: 'completed' },
+    fate: { outcome: 'completed_passed', participantIds: [] },
+  });
+  expectOk(await world.call(OpenRoundUcDef, round.input()));
+  const by = (uuid: string) => new UserCaller(openSchoolSubject({ uuid }));
+  const place = { part: 'student', personId: subjectId, question: 'text' };
+  const words = { askedId: askedIds.mentor, ...place, said: { words: 'Да' } };
+  expectOk(await world.call(SaveAnswerUcDef, words, by(MENTOR)));
+  for (const [askedId, uuid] of [
+    [askedIds.mentor, MENTOR],
+    [askedIds.student, subjectId],
+  ] as const) {
+    expectOk(await world.call(FinishAnswerUcDef, { askedId }, by(uuid)));
+  }
+  return roundId;
+};
+
+describe('школа после переноса: отзывы', () => {
+  it('о перенесённых кругах, закрытых на этой неделе, — ни слова; о новом говорит один раз', async () => {
+    world = await MovedWorld.start(dir(), closedLately());
+
+    const app = reviewSchool();
+    expect(await app.hour()).toEqual([]);
+
+    world.polis.setNow(day(91, -4));
+    const roundId = await newRound();
+    const said = await app.hour();
+    expect(said.length).toBeGreaterThan(0);
+    expect(said.filter((line) => !line.endsWith(roundId))).toEqual([]);
+    expect(await app.hour()).toEqual([]);
+  });
+
+  it('молчит из-за отметки: без неё школа сказала бы о каждом', async () => {
+    world = await MovedWorld.start(dir(), closedLately());
+    await new RoundsMovedMark(world.dbDir).remove();
+
+    const said = await reviewSchool().hour();
+    expect(new Set(said.map((line) => line.split(' ')[1])).size).toBe(2);
   });
 });
