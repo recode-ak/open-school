@@ -58,19 +58,16 @@ const occasion = v.object({
   ),
 });
 
-/** Своё слово адресата: оно одно на все отзывы окна о нём. */
+/** Ответ адресата: он один на все отзывы окна о нём. */
 const ownWord = v.pipe(
   v.object({
-    text: v.optional(
-      v.pipe(v.string(), v.description('Текст слова; нет — снято')),
-    ),
-    at: moment('День нынешнего слова, а у снятого — день снятия'),
-    isRevised: v.pipe(v.boolean(), v.description('Слово исправляли')),
+    text: v.pipe(v.string(), v.description('Текст ответа')),
+    at: moment('День ответа'),
   }),
-  v.description('Своё слово адресата рядом с отзывом; нет — не писал'),
+  v.description('Ответ адресата рядом с отзывом; нет — не писал'),
 );
 
-/** Где отзыв лежит в polis: по этим полям открывают прежний текст и своё слово. */
+/** Где отзыв лежит в polis: по этим полям открывают его целиком, правку и ответ. */
 const address = v.pipe(
   v.object({
     roundId: F.uuid('круга в polis'),
@@ -82,32 +79,18 @@ const address = v.pipe(
 
 /**
  * Карточка отзыва из круга polis — общая у всех экранов чтения отзывов: повод,
- * поток и срок учёбы, когда написан, изменён или снят, кто кому, сколько ответило,
- * текст и своё слово адресата.
+ * поток и срок учёбы, когда написан, кто кому, сколько ответило, текст и ответ
+ * адресата.
  * Читатель понимает отзыв без соседних карточек и заголовка экрана.
  */
 export const ReviewAnswerCard = v.object({
   occasion,
-  writtenAt: moment(
-    'День, когда отзыв написан впервые, а не день «Готово»; правка и снятие его не меняют',
-  ),
-  revisedAt: v.optional(
-    moment('День нынешнего текста, если его исправили; нет — первый'),
-  ),
-  takenBackAt: v.optional(
-    moment('День, когда автор снял отзыв; нет — отзыв стоит'),
-  ),
+  writtenAt: moment('День, когда отзыв написан впервые; правка его не меняет'),
   author: person('автора'),
   recipient: person('адресата'),
-  text: v.optional(
-    v.pipe(v.string(), v.description('Текст отзыва; нет — снят')),
-  ),
+  text: v.pipe(v.string(), v.description('Текст отзыва')),
   ownWord: v.optional(ownWord),
   address,
-  hasPast: v.pipe(
-    v.boolean(),
-    v.description('У отзыва или своего слова рядом есть прежний текст'),
-  ),
   isAboutMe: v.pipe(
     v.boolean(),
     v.description('Смотрящий — тот, о ком отзыв, а написал другой'),

@@ -15,32 +15,32 @@ const PAYLOAD = {
   ...{ recipientId: MENTOR, personId: STUDENT, streamId: STREAM_A },
 } as const;
 
-/** Тот, о ком написали, дописал рядом своё: пишем каждому, кто о нём сказал. */
+/** Тот, о ком написали, ответил: пишем каждому, кто о нём сказал. */
 export const OwnReviewWordNotificationDef = NotificationDef.define({
   name: 'ownReviewWord',
-  label: 'К отзыву дописали своё',
+  label: 'На отзыв ответили',
   description:
-    'Автору отзыва сообщают, что тот, о ком он написал, дописал рядом своё или изменил это: поток и имя. Сам отзыв не меняется.',
+    'Автору отзыва сообщают, что тот, о ком он написал, ответил или отредактировал ответ: поток и имя. Сам отзыв не меняется.',
   event: RoundMarkEvents.ownWord,
   recipients: { from: 'payload', fields: ['recipientId'] },
   reads: [GetStreamUcDef, GetUsersByIdsUcDef],
   data: v.object({
     streamTitle: v.optional(StreamTitle),
     name: v.optional(
-      v.pipe(v.string(), v.description('Кто дописал; нет — не найден')),
+      v.pipe(v.string(), v.description('Кто ответил; нет — не найден')),
     ),
   }),
   links: () => [{ screen: ScopeReviewsScreenDef, label: 'Читать отзывы' }],
   examples: {
     student: {
-      label: 'Дописал студент',
-      description: 'Ментору сообщают о слове его студента.',
+      label: 'Ответил студент',
+      description: 'Ментору сообщают об ответе его студента.',
       payload: PAYLOAD,
       data: { streamTitle: STREAM_TITLE, name: 'Лия Сон' },
     },
     unread: {
       label: 'Имя и поток не прочитаны',
-      description: 'Кто дописал, видно по кнопке.',
+      description: 'Кто ответил, видно по кнопке.',
       payload: PAYLOAD,
       data: {},
     },

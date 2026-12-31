@@ -7,7 +7,7 @@ export const RoundLeftTaskPlugDef = PlugDef.define({
   name: 'roundLeftTask',
   label: 'Отзывы: уход из потока',
   description:
-    'Задача «На мне»: студент ушёл из потока, окно отзывов открыто — написать и нажать «Готово».',
+    'Задача «На мне»: студент ушёл из потока, окно отзывов открыто — написать или пропустить.',
   key: REVIEW_ROUND_TASK_KINDS.left,
   ...ROUND_TASK_CARD,
 });

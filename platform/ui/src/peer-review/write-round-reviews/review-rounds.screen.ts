@@ -28,7 +28,7 @@ const card = v.object({
   ),
   label: v.pipe(v.string(), v.description('Нейтральная подпись строки')),
   ...ReviewRoundFields,
-  sent: v.pipe(v.boolean(), v.description('«Готово» нажато')),
+  finished: v.pipe(v.boolean(), v.description('Ответ закончен')),
 });
 
 const STUDENT_CARD = {
@@ -40,7 +40,7 @@ const STUDENT_CARD = {
   myRole: 'subject',
   subjectOutcome: 'completed_passed',
   closesAt: EXAMPLE_CLOSES_AT,
-  sent: false,
+  finished: false,
 } as const;
 
 const MENTOR_CARD = {
@@ -62,8 +62,8 @@ export const ReviewRoundsScreenDef = ScreenDef.define({
   name: 'reviewHub',
   label: '💬 Мои отзывы',
   description:
-    'Открытые окна отзывов человека: о чьей учёбе, до какого часа и отправлено ли.',
-  hint: 'Выбери окно, напиши отзыв и нажми «Готово»',
+    'Открытые окна отзывов человека: о чьей учёбе, до какого часа и ответил ли.',
+  hint: 'Выбери окно и напиши отзыв',
   params: v.strictObject({
     page: v.pipe(
       v.number(),
@@ -86,7 +86,7 @@ export const ReviewRoundsScreenDef = ScreenDef.define({
   actions: {
     open: {
       label: 'Открыть окно',
-      description: 'Окно из строки: адресаты и «Готово».',
+      description: 'Окно из строки: о ком написано и о ком ещё можно.',
       hint: 'Откроется окно отзывов',
       input: v.object({ campaignId: F.uuid('строки спрошенного') }),
       row: { list: 'cards', key: 'campaignId', label: 'label' },
@@ -124,18 +124,18 @@ export const ReviewRoundsScreenDef = ScreenDef.define({
     },
     student: {
       label: 'Студент',
-      description: 'Одно окно, «Готово» ещё не нажато.',
+      description: 'Одно окно, отзыва ещё нет.',
       params: { page: 0 },
       data: one([STUDENT_CARD]),
     },
     mixed: {
       label: 'Студент и ментор',
       description:
-        'Своё окно отправлено; у ментора — отправленное, не отправленное и студент без имени.',
+        'Своё окно с ответом; у ментора — с ответом, без ответа и студент без имени.',
       params: { page: 0 },
       data: one([
-        { ...STUDENT_CARD, sent: true },
-        { ...MENTOR_CARD, sent: true },
+        { ...STUDENT_CARD, finished: true },
+        { ...MENTOR_CARD, finished: true },
         {
           ...MENTOR_CARD,
           campaignId: CAMPAIGN_C,

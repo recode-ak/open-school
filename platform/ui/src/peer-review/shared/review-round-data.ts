@@ -1,12 +1,11 @@
 import { F } from 'dmg-core';
 import * as v from 'valibot';
-import { ReviewCampaignFields, reviewCount } from './review-data';
+import { ReviewCampaignFields } from './review-data';
 
 /** Что человек видит, открыв окно отзывов: одно у окна и ввода. */
 export const REVIEW_ROUND_STATUSES = [
   'open',
-  'sent',
-  'opened',
+  'finished',
   'closed',
   'returned',
   'missing',
@@ -15,15 +14,7 @@ export const REVIEW_ROUND_STATUSES = [
 export const ReviewRoundStatus = v.pipe(
   v.picklist(REVIEW_ROUND_STATUSES),
   v.description(
-    'Окно: пишут; отправлено, ждём второго; отправлено, отзывы открыты; закрылось без «Готово»; закрыто возвратом студента; окна нет — кнопка прежняя или окно чужое',
-  ),
-);
-
-/** Отправленный отзыв об одном человеке: одно у правки и снятия. */
-export const SentReviewStatus = v.pipe(
-  v.picklist(['ready', 'notSent', 'missing']),
-  v.description(
-    'Отзывы отправлены; «Готово» не нажато; окна нет или о человеке в нём не спрашивают',
+    'Окно: ждёт первого отзыва; ответ закончен — пишут остальным и редактируют; срок вышел без ответа; закрыто возвратом студента; окна нет — кнопка прежняя или окно чужое',
   ),
 );
 
@@ -31,12 +22,6 @@ export const SentReviewStatus = v.pipe(
 export const ReviewRoundFields = {
   ...ReviewCampaignFields,
   closesAt: F.timestamp('когда окно закроется, а у закрытого — закрылось'),
-};
-
-/** Сколько человек уже сказал. */
-export const ReviewRoundProgress = {
-  done: reviewCount('Сколько моих отзывов записано'),
-  total: reviewCount('О скольких меня спрашивают'),
 };
 
 /** Срок словами — в карточке «На мне» и уведомлениях: подстановка время не знает. */

@@ -9,9 +9,10 @@ import {
   RoundErrors,
 } from '@o-scl/domain/questionnaires/contract';
 import { GetStreamUcDef } from '@o-scl/domain/stream/contract';
-import { CoreErrors, F } from 'dmg-core';
+import { F } from 'dmg-core';
 import { type AnyScreenDef, ScreenDef } from 'dmg-ui';
 import * as v from 'valibot';
+import { NOT_NOW_CATCHES } from '../../not-now';
 import { ScopeReviewsScreenDef } from '../read-scope-reviews/scope-reviews.screen';
 import { STREAM_A, STREAM_TITLE } from '../shared/review-examples';
 import { EXAMPLE_CLOSES_AT } from '../shared/review-round-data';
@@ -22,15 +23,15 @@ const READY = {
 } as const;
 
 /**
- * Своё слово рядом с отзывами о себе. В polis оно одно на круг, поэтому экран
- * открывают по кругу, а не по отзыву, и говорят об этом до ввода.
+ * Ответ на отзывы о себе. В polis он один на круг, поэтому экран открывают по
+ * кругу, а не по отзыву, и говорят об этом до ввода.
  */
 export const ReviewOwnWordScreenDef = ScreenDef.define({
   name: 'reviewOwnWord',
-  label: '✍️ Дописать своё',
+  label: '💬 Ответить',
   description:
-    'Тот, о ком написали отзывы, ставит рядом своё слово — одно на все отзывы окна; его можно исправить и снять, прежнее остаётся видно.',
-  hint: 'Добавь своё рядом с отзывами о тебе',
+    'Тот, о ком написали отзывы, отвечает на них — одним текстом на все отзывы окна; его можно отредактировать.',
+  hint: 'Ответь на отзывы о тебе',
   params: v.strictObject({ roundId: F.uuid('круга в polis') }),
   reads: [GetRoundUcDef, GetStreamUcDef],
   data: v.object({
@@ -49,37 +50,23 @@ export const ReviewOwnWordScreenDef = ScreenDef.define({
     ),
     closesAt: v.optional(F.timestamp('когда окно закроется; нет — закрыто')),
     currentText: v.optional(
-      F.sensitive(
-        v.pipe(v.string(), v.description('Своё слово, что стоит сейчас')),
-      ),
+      F.sensitive(v.pipe(v.string(), v.description('Ответ, что стоит сейчас'))),
     ),
   }),
   actions: {
     write: {
-      label: '✍️ Дописать',
-      description: 'Ставит своё слово рядом с отзывами; повтор сменяет его.',
+      label: '💬 Ответить',
+      description: 'Ставит ответ рядом с отзывами; повтор сменяет его.',
       hint: 'Просто отправь текст сообщением',
       uc: SayOwnReviewWordUcDef,
       input: v.object({
         text: v.pipe(
           // Описание — до преобразования: после него граф его не видит.
-          F.sensitive(v.pipe(v.string(), v.description('Своё слово'))),
+          F.sensitive(v.pipe(v.string(), v.description('Ответ на отзывы'))),
           v.transform((text) => text.trim()),
           OwnWordTextSchema,
         ),
       }),
-    },
-    erase: {
-      label: '🚫 Снять',
-      description:
-        'Снимает своё слово после подтверждения; прежний текст остаётся виден, написать заново можно.',
-      hint: 'Снять своё слово: прежний текст останется виден',
-      uc: SayOwnReviewWordUcDef,
-      confirm: {
-        label:
-          'Твоё слово будет отмечено как снятое. Прежний текст останется виден всем.',
-        description: 'Написать заново можно в любой день.',
-      },
     },
     toReviews: {
       label: '💬 К отзывам',
@@ -93,56 +80,36 @@ export const ReviewOwnWordScreenDef = ScreenDef.define({
     RoundErrors.NOT_FOUND,
     RoundErrors.STILL_OPEN,
     RoundErrors.NOTHING_ABOUT_YOU,
-    RoundErrors.NO_OWN_WORD,
-    AnswerErrors.TOO_LONG,
-    CoreErrors.SERVICE_UNAVAILABLE,
+    { error: AnswerErrors.TOO_LONG, form: true },
+    ...NOT_NOW_CATCHES,
   ],
   notes: {
     said: {
-      label: 'Готово: твоё слово стоит рядом с отзывами.',
-      description: 'Слово записано, его видят все.',
-    },
-    erased: {
-      label: 'Твоё слово снято, прежний текст остался виден.',
-      description: 'Слово отмечено снятым.',
-    },
-    notSaid: {
-      label:
-        'Не знаем, записано ли: часть школы не отвечает. Сохрани текст и проверь через пару минут.',
-      description: 'polis не ответил: текст остался только у человека.',
-    },
-    full: {
-      label:
-        'Больше исправить нельзя: прежних текстов слишком много. Снять своё слово можно.',
-      description: 'Своё слово с прежними текстами выросло до предела polis.',
+      label: '💬 Ответ записан. Его можно отредактировать или дополнить.',
+      description: 'Ответ записан, его видят все.',
     },
     refused: {
       label:
-        'Не записано: в этом окне дописать своё сейчас нельзя. Сохрани текст, если он ещё нужен.',
+        'Не записано: ответить здесь сейчас нельзя. Сохрани текст, если он ещё нужен.',
       description: 'polis отказал: окно открыто или о человеке не сказано.',
-    },
-    notErased: {
-      label:
-        'Не знаем, снято ли: часть школы не отвечает. Проверь через пару минут.',
-      description: 'polis не ответил на снятие.',
     },
   },
   examples: {
     first: {
       label: 'Впервые',
-      description: 'О человеке написали, своего он ещё не говорил.',
+      description: 'О человеке написали, он ещё не отвечал.',
       params: PARAMS,
       data: READY,
     },
     said: {
-      label: 'Уже сказано',
-      description: 'Слово стоит: его исправляют или снимают.',
+      label: 'Уже отвечено',
+      description: 'Ответ стоит: его редактируют.',
       params: PARAMS,
       data: { ...READY, currentText: 'Проект я доделала после потока.' },
     },
     longest: {
       label: 'Предельный текст',
-      description: 'Слово предельной длины: цитата усекается.',
+      description: 'Ответ предельной длины: цитата усекается.',
       params: PARAMS,
       data: {
         ...READY,
@@ -153,7 +120,7 @@ export const ReviewOwnWordScreenDef = ScreenDef.define({
     },
     early: {
       label: 'Окно открыто',
-      description: 'Отзывов ещё не видно — дописывать рано.',
+      description: 'Отзывов ещё не видно — отвечать рано.',
       params: PARAMS,
       data: {
         ...{ status: 'early', streamId: STREAM_A },

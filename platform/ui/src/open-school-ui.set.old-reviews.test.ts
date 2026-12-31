@@ -5,9 +5,9 @@ import {
   ListStreamReviewsUcDef,
   PeerReviewModuleDef,
   ReviewEvents,
-  ReviseReviewUcDef,
   RoundMarkEvents,
   SayOwnReviewWordUcDef,
+  WriteReviewUcDef,
 } from '@o-scl/domain/peer-review/contract';
 import {
   FinishAnswerUcDef,
@@ -33,7 +33,7 @@ const reachedFrom = (root: unknown): ReadonlySet<unknown> => {
 
 const NEW = [
   ...[ListPersonReviewsUcDef, ListStreamReviewsUcDef],
-  ...[ReviseReviewUcDef, SayOwnReviewWordUcDef],
+  ...[WriteReviewUcDef, SayOwnReviewWordUcDef],
 ];
 const OLD_OPERATIONS = PeerReviewModuleDef.useCases.filter(
   (def) => !NEW.some((it) => it.name === def.name),

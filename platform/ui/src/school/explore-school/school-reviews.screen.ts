@@ -4,17 +4,17 @@ import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
 import { F } from 'dmg-core';
 import { type AnyScreenDef, ScreenDef } from 'dmg-ui';
 import * as v from 'valibot';
-import { ReviewHistoryScreenDef } from '../../peer-review/read-review-history/review-history.screen';
 import { ReviewAnswerCard } from '../../peer-review/read-scope-reviews/review-answer-card';
 import {
+  ANSWERED_REVIEW,
   EARLIER_REVIEW_TO_MENTOR,
   REVIEW_TO_MENTOR,
-  REVISED_REVIEW,
 } from '../../peer-review/read-scope-reviews/review-answer-examples';
 import { REVIEW_CARD_ACTIONS } from '../../peer-review/read-scope-reviews/review-card-texts';
+import { WholeReviewScreenDef } from '../../peer-review/read-whole-review/whole-review.screen';
 import { ReviewOwnWordScreenDef } from '../../peer-review/say-own-review-word/review-own-word.screen';
 import { reviewCount } from '../../peer-review/shared/review-data';
-import { ReviewRoundScreenDef } from '../../peer-review/shared/review-round.screen';
+import { ReviewWordsScreenDef } from '../../peer-review/shared/review-words.screen';
 
 /**
  * Отзывы студентов о менторах школы из кругов polis, по одной карточке, новые
@@ -40,13 +40,13 @@ export const SchoolReviewsScreenDef = ScreenDef.define({
   actions: {
     prev: { label: '◀️ Пред.', description: 'Предыдущий отзыв.' },
     next: { label: 'След. ▶️', description: 'Следующий отзыв.' },
-    history: {
-      ...REVIEW_CARD_ACTIONS.history,
-      to: (): readonly AnyScreenDef[] => [ReviewHistoryScreenDef],
+    whole: {
+      ...REVIEW_CARD_ACTIONS.whole,
+      to: (): readonly AnyScreenDef[] => [WholeReviewScreenDef],
     },
     myReview: {
       ...REVIEW_CARD_ACTIONS.myReview,
-      to: (): readonly AnyScreenDef[] => [ReviewRoundScreenDef],
+      to: (): readonly AnyScreenDef[] => [ReviewWordsScreenDef],
     },
     ownWord: {
       ...REVIEW_CARD_ACTIONS.ownWord,
@@ -54,11 +54,11 @@ export const SchoolReviewsScreenDef = ScreenDef.define({
     },
   },
   examples: {
-    revised: {
-      label: 'Исправлен, своё слово рядом',
-      description: 'Открыл адресат: видны прежний текст и «Дописать своё».',
+    answered: {
+      label: 'Ответ рядом с отзывом',
+      description: 'Открыл адресат: видно «Ответить».',
       params: { page: 0 },
-      data: { review: REVISED_REVIEW, index: 0, total: 1 },
+      data: { review: ANSWERED_REVIEW, index: 0, total: 1 },
     },
     empty: {
       label: 'Отзывов нет',

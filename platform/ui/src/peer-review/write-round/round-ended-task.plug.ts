@@ -7,9 +7,9 @@ import { type AnyScreenDef, PlugDef } from 'dmg-ui';
 import * as v from 'valibot';
 import { NOT_RECEIVED } from '../../not-received';
 import { TaskKindSocketDef } from '../../tasks/shared/task-kind.socket';
-import { REVIEW_READERS, reviewCount } from '../shared/review-data';
-import { ReviewRoundScreenDef } from '../shared/review-round.screen';
 import { roundMoment } from '../shared/review-round-data';
+import { ReviewWordsScreenDef } from '../shared/review-words.screen';
+import { ReviewRoundsScreenDef } from '../write-round-reviews/review-rounds.screen';
 
 /** Ментору о студенте и студенту о себе — первая строка без окончания. */
 const MENTOR = '✍️ {name} — учёба в потоке «{streamTitle}» закончилась';
@@ -21,6 +21,9 @@ export const ROUND_TASK_CARD = {
   reads: [GetMyAnswerUcDef, GetStreamUcDef, GetUsersByIdsUcDef],
   data: v.object({
     askedId: F.uuid('строки спрошенного — адрес окна'),
+    firstId: v.optional(
+      F.uuid('того, о ком пишут первым; polis молчит — поля нет'),
+    ),
     streamTitle: v.pipe(
       v.string(),
       v.description('Название потока; не прочитано — слова об этом'),
@@ -49,7 +52,7 @@ export const ROUND_TASK_CARD = {
     whom: v.optional(
       v.pipe(
         v.picklist(['student', 'mentor', 'everyone']),
-        v.description('Кому писать; написано всем — поля нет'),
+        v.description('Кому писать; polis молчит — поля нет'),
       ),
     ),
     name: v.optional(
@@ -58,14 +61,6 @@ export const ROUND_TASK_CARD = {
         v.description('Имя студента — ментору; профиля нет — «Студент»'),
       ),
     ),
-    written: v.optional(
-      v.pipe(
-        v.boolean(),
-        v.description('Записан хоть один отзыв, а «Готово» не нажато'),
-      ),
-    ),
-    done: v.optional(reviewCount('Сколько отзывов записано')),
-    total: v.optional(reviewCount('О скольких спрашивают')),
     until: v.optional(roundMoment('Когда окно закроется')),
   }),
   texts: {
@@ -97,16 +92,8 @@ export const ROUND_TASK_CARD = {
             'Напиши ментору и тем, кто учился с тобой, что было полезно и что мешало. Можно написать не всем.',
         },
       },
-      {
-        when: 'written',
-        text: '📝 Отзыв записан, но ещё не отправлен. Когда закончишь — нажми «Готово».',
-        else: REVIEW_READERS.many,
-      },
     ],
-    facts: [
-      { when: 'until', text: '✍️ Написано: {done} из {total}' },
-      { when: 'until', text: '📅 Окно закроется: {until}' },
-    ],
+    facts: [{ when: 'until', text: '📅 Окно закроется: {until}' }],
     // Без точки: «Новая задача» ставит свою точку в конце строки.
     notice: {
       by: 'whom',
@@ -124,23 +111,26 @@ export const ROUND_TASK_CARD = {
     write: {
       label: '✍️ Написать отзыв',
       description:
-        'Открывает окно отзывов: кому написать, что записано и «Готово».',
-      hint: 'Выбрать, кому написать, и нажать «Готово»',
-      effect: 'откроется окно отзывов этого потока',
-      to: (): readonly AnyScreenDef[] => [ReviewRoundScreenDef],
+        'Открывает ввод отзыва: студенту — о менторе, ментору — о студенте; не прочитано, о ком, — «Мои отзывы».',
+      hint: 'Написать отзыв или пропустить',
+      effect: 'откроется ввод отзыва',
+      to: (): readonly AnyScreenDef[] => [
+        ReviewWordsScreenDef,
+        ReviewRoundsScreenDef,
+      ],
     },
   },
 } as const;
 
 /**
  * Окно отзывов в «На мне», когда студент закончил учёбу: дело ментора и
- * студента. Уходит с «Готово», по сроку и когда ответили все.
+ * студента. Уходит, когда ответ закончен, и по сроку.
  */
 export const RoundEndedTaskPlugDef = PlugDef.define({
   name: 'roundEndedTask',
   label: 'Отзывы: учёба закончена',
   description:
-    'Задача «На мне»: учёба студента закончилась, окно отзывов открыто — написать и нажать «Готово».',
+    'Задача «На мне»: учёба студента закончилась, окно отзывов открыто — написать или пропустить.',
   key: REVIEW_ROUND_TASK_KINDS.ended,
   ...ROUND_TASK_CARD,
 });

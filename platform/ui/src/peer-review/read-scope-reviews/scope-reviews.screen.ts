@@ -6,18 +6,18 @@ import { F } from 'dmg-core';
 import { type AnyScreenDef, ScreenDef } from 'dmg-ui';
 import * as v from 'valibot';
 import { StreamCardScreenDef } from '../../streams/view-stream/stream-card.screen';
-import { ReviewHistoryScreenDef } from '../read-review-history/review-history.screen';
+import { WholeReviewScreenDef } from '../read-whole-review/whole-review.screen';
 import { ReviewOwnWordScreenDef } from '../say-own-review-word/review-own-word.screen';
 import { reviewCount } from '../shared/review-data';
 import { STREAM_A, STREAM_TITLE } from '../shared/review-examples';
-import { ReviewRoundScreenDef } from '../shared/review-round.screen';
+import { ReviewWordsScreenDef } from '../shared/review-words.screen';
 import { ReviewAnswerCard } from './review-answer-card';
 import {
+  ANSWERED_REVIEW,
   EARLIER_REVIEW_TO_MENTOR,
   LONGEST_REVIEW,
+  OWN_REVIEW,
   REVIEW_TO_MENTOR,
-  REVISED_REVIEW,
-  TAKEN_BACK_REVIEW,
 } from './review-answer-examples';
 import { REVIEW_CARD_ACTIONS } from './review-card-texts';
 
@@ -35,7 +35,7 @@ export const ScopeReviewsScreenDef = ScreenDef.define({
   name: 'scopeReviews',
   label: '💬 Отзывы потока',
   description:
-    'Отзывы потока по одному, новые сверху: повод с потоком и сроком учёбы, дата, автор и адресат с ролью и статусом, сколько ответило, листание; изменён или снят, прежний текст и своё слово адресата. Видны отзывы только закрытых окон.',
+    'Отзывы потока по одному, новые сверху: повод с потоком и сроком учёбы, дата, автор и адресат с ролью и статусом, сколько ответило, листание, текст и ответ адресата. Видны отзывы только закрытых окон.',
   hint: 'Прочитай, что участники потока написали друг о друге',
   params: v.strictObject({
     streamId: F.uuid('потока'),
@@ -63,13 +63,13 @@ export const ScopeReviewsScreenDef = ScreenDef.define({
       description: 'Следующий отзыв.',
       hint: 'Показать более ранний отзыв',
     },
-    history: {
-      ...REVIEW_CARD_ACTIONS.history,
-      to: (): readonly AnyScreenDef[] => [ReviewHistoryScreenDef],
+    whole: {
+      ...REVIEW_CARD_ACTIONS.whole,
+      to: (): readonly AnyScreenDef[] => [WholeReviewScreenDef],
     },
     myReview: {
       ...REVIEW_CARD_ACTIONS.myReview,
-      to: (): readonly AnyScreenDef[] => [ReviewRoundScreenDef],
+      to: (): readonly AnyScreenDef[] => [ReviewWordsScreenDef],
     },
     ownWord: {
       ...REVIEW_CARD_ACTIONS.ownWord,
@@ -134,21 +134,21 @@ export const ScopeReviewsScreenDef = ScreenDef.define({
         total: 3,
       },
     },
-    revised: {
-      label: 'Исправлен, своё слово рядом',
-      description: 'Открыл адресат: видны прежний текст и «Дописать своё».',
+    answered: {
+      label: 'Ответ рядом с отзывом',
+      description: 'Открыл адресат: видно «Ответить».',
       params: at(0),
-      data: { review: REVISED_REVIEW, index: 0, total: 1 },
+      data: { review: ANSWERED_REVIEW, index: 0, total: 1 },
     },
-    takenBack: {
-      label: 'Снят',
-      description: 'Автор снял отзыв: вместо текста — день снятия.',
+    mine: {
+      label: 'Свой отзыв',
+      description: 'Открыл автор: видно «Редактировать».',
       params: at(0),
-      data: { review: TAKEN_BACK_REVIEW, index: 0, total: 1 },
+      data: { review: OWN_REVIEW, index: 0, total: 1 },
     },
     longestOwnWord: {
-      label: 'Отзыв и слово предельной длины',
-      description: 'Отзыв целиком, слово обрезано: дочитывают отдельно.',
+      label: 'Отзыв и ответ предельной длины',
+      description: 'Отзыв целиком, ответ обрезан: дочитывают отдельно.',
       params: at(0),
       data: { review: LONGEST_REVIEW, index: 0, total: 1 },
     },

@@ -17,14 +17,14 @@ const PAYLOAD = {
 } as const;
 
 /**
- * Автор исправил отправленный отзыв или написал впервые, когда круг уже закрыт:
+ * Автор отредактировал отзыв или написал впервые, когда круг уже закрыт:
  * пишем только тому, о ком этот отзыв.
  */
 export const ReviewRevisedNotificationDef = NotificationDef.define({
   name: 'reviewRevised',
-  label: 'Отзыв изменён',
+  label: 'Отзыв отредактирован',
   description:
-    'Адресату сообщают, что автор исправил отзыв о нём или написал новый после закрытия окна: поток, автор и кем он приходится. Прежний текст, если был, остаётся виден рядом.',
+    'Адресату сообщают, что автор отредактировал отзыв о нём или написал новый после закрытия окна: поток, автор и кем он приходится.',
   event: RoundMarkEvents.revised,
   recipients: { from: 'payload', fields: ['recipientId'] },
   reads: [GetStreamUcDef, GetUsersByIdsUcDef],
@@ -38,17 +38,14 @@ export const ReviewRevisedNotificationDef = NotificationDef.define({
       v.description('Кем автор приходится адресату'),
     ),
     isFirst: v.optional(
-      v.pipe(
-        v.boolean(),
-        v.description('Отзыв новый; нет — исправлен, прежний текст был'),
-      ),
+      v.pipe(v.boolean(), v.description('Отзыв новый; нет — отредактирован')),
     ),
   }),
   links: () => [{ screen: ScopeReviewsScreenDef, label: 'Читать отзывы' }],
   examples: {
     mentor: {
       label: 'От ментора',
-      description: 'Ментор исправил отзыв о студенте.',
+      description: 'Ментор отредактировал отзыв о студенте.',
       payload: PAYLOAD,
       data: {
         ...{ streamTitle: STREAM_TITLE, name: 'Анна Ли' },

@@ -2,15 +2,15 @@ import { type AnyStoryDef, StoryDef } from 'dmg-ui';
 import { ReadScopeReviewsStoryDef } from '../read-scope-reviews/read-scope-reviews.story';
 import { ReviewOwnWordScreenDef } from './review-own-word.screen';
 
-/** Своё слово адресата: вход — карточка отзыва о нём. */
+/** Ответ адресата: вход — карточка отзыва о нём. */
 export const SayOwnReviewWordStoryDef = StoryDef.define({
   name: 'sayOwnReviewWord',
-  label: 'Своё слово рядом с отзывами',
+  label: 'Ответ на отзывы',
   description:
-    'Тот, о ком написали отзывы, дописывает своё, исправляет или снимает его.',
-  hint: 'Добавь своё рядом с отзывами о тебе',
+    'Тот, о ком написали отзывы, отвечает на них или редактирует ответ.',
+  hint: 'Ответь на отзывы о тебе',
   callers: ['user'],
-  goal: 'чтобы рядом с отзывами было видно и моё слово',
+  goal: 'чтобы рядом с отзывами был виден и мой ответ',
   start: ReviewOwnWordScreenDef,
   screens: [ReviewOwnWordScreenDef],
   outcomes: {},

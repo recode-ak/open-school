@@ -18,62 +18,43 @@ const PAYLOAD = {
   roundId: '00000000-0000-4000-8000-0000000e0501',
   askedId: CAMPAIGN_A,
   personId: STUDENT,
-  progress: 'not_written',
   expiresAt: EXAMPLE_CLOSES_AT,
   streamId: STREAM_A,
   subjectId: STUDENT,
 } as const;
 
-/** До конца окна сутки, а «Готово» не нажато: зовут написать или отправить. */
+/** До конца окна сутки, а ответа ещё нет. */
 export const RoundLastDayNotificationDef = NotificationDef.define({
   name: 'reviewLastDay',
-  label: 'Остались сутки',
+  label: 'Остался один день',
   description:
-    'Тому, кто не нажал «Готово», за сутки до конца окна напоминают написать отзыв или отправить написанный.',
+    'Тому, кто ещё не написал и не пропустил отзыв, за сутки до конца окна напоминают о нём.',
   event: RoundMarkEvents.lastDay,
   recipients: { from: 'payload', fields: ['personId'] },
   reads: [GetStreamUcDef],
   data: v.object({
     streamTitle: v.optional(StreamTitle),
     until: roundMoment('Когда окно закроется'),
-    written: v.pipe(
-      v.boolean(),
-      v.description('Отзыв написан, но не отправлен'),
-    ),
   }),
   links: () => [{ screen: ReviewRoundScreenDef, label: '✍️ К отзывам' }],
   examples: {
-    notWritten: {
-      label: 'Не писал',
-      description: 'Отзыв ещё не написан.',
+    titled: {
+      label: 'Поток известен',
+      description: 'Поток и срок отдельной строкой.',
       payload: PAYLOAD,
-      data: {
-        streamTitle: STREAM_TITLE,
-        until: EXAMPLE_MOMENT,
-        written: false,
-      },
-    },
-    notSent: {
-      label: 'Не отправил',
-      description: 'Отзыв написан, «Готово» не нажато.',
-      payload: { ...PAYLOAD, progress: 'not_sent' },
-      data: { streamTitle: STREAM_TITLE, until: EXAMPLE_MOMENT, written: true },
+      data: { streamTitle: STREAM_TITLE, until: EXAMPLE_MOMENT },
     },
     noTitle: {
       label: 'Поток не прочитан',
       description: 'Сообщение без названия потока.',
       payload: PAYLOAD,
-      data: { until: EXAMPLE_MOMENT, written: false },
+      data: { until: EXAMPLE_MOMENT },
     },
     long: {
       label: 'Длинное название потока',
       description: 'Название предельной длины.',
       payload: PAYLOAD,
-      data: {
-        streamTitle: LONG_STREAM_TITLE,
-        until: EXAMPLE_MOMENT,
-        written: true,
-      },
+      data: { streamTitle: LONG_STREAM_TITLE, until: EXAMPLE_MOMENT },
     },
   },
 });
