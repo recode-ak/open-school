@@ -34,6 +34,17 @@ test('поток, автор и кем он приходится', async () => {
   );
 });
 
+test('написан впервые — так и сказано', async () => {
+  const reads = new ReadStub()
+    .answer(GetStreamUcDef, silence())
+    .answer(GetUsersByIdsUcDef, silence());
+  const payload = { ...PAYLOAD, isFirst: true };
+
+  expect(
+    await code.load(reads.notificationContext({ place: PLACE, payload })),
+  ).toEqual(ok({ relation: 'mentor', isFirst: true }));
+});
+
 test('школа молчит — сообщение всё равно уходит', async () => {
   const reads = new ReadStub()
     .answer(GetStreamUcDef, silence())

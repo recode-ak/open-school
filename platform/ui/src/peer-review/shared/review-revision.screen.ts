@@ -117,6 +117,7 @@ export const ReviewRevisionScreenDef = ScreenDef.define({
   catches: [
     AnswerErrors.NOT_ASKED,
     AnswerErrors.NOT_FINISHED,
+    AnswerErrors.TOO_LONG,
     CoreErrors.SERVICE_UNAVAILABLE,
   ],
   notes: {
@@ -128,6 +129,11 @@ export const ReviewRevisionScreenDef = ScreenDef.define({
       label:
         'Не знаем, записан ли отзыв: часть школы не отвечает. Сохрани текст и проверь через пару минут.',
       description: 'polis не ответил: текст остался у человека.',
+    },
+    full: {
+      label:
+        'Больше исправить нельзя: прежних текстов слишком много. Снять отзыв можно.',
+      description: 'Ответ с прежними текстами вырос до предела polis.',
     },
   },
   examples: {

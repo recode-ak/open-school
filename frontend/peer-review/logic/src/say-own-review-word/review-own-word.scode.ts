@@ -1,4 +1,5 @@
 import {
+  AnswerErrors,
   GetRoundUcDef,
   RoundErrors,
 } from '@o-scl/domain/questionnaires/contract';
@@ -35,15 +36,15 @@ export class ReviewOwnWordScreenCode extends ScreenCode<Screen, Identified> {
         note: ReviewOwnWordScreenDef.notes.said.with(),
       }),
       caught: ({ params }, error) => {
-        const { notSaid, refused } = ReviewOwnWordScreenDef.notes;
-        return {
-          to: ReviewOwnWordScreenDef.at(params),
-          note: (Silence.is(error) ? notSaid : refused).with(),
-        };
+        const { notSaid, full, refused } = ReviewOwnWordScreenDef.notes;
+        const to = ReviewOwnWordScreenDef.at(params);
+        if (Silence.is(error)) return { to, note: notSaid.with() };
+        const isFull = error.code === AnswerErrors.TOO_LONG.code;
+        return { to, note: (isFull ? full : refused).with() };
       },
     },
     erase: {
-      command: ({ params }) => ({ roundId: params.roundId }),
+      command: ({ params }) => ({ roundId: params.roundId, text: null }),
       done: ({ params }) => ({
         to: ReviewOwnWordScreenDef.at(params),
         note: ReviewOwnWordScreenDef.notes.erased.with(),

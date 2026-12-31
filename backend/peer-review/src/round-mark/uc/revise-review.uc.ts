@@ -4,6 +4,7 @@ import {
   REVIEW_QUESTION_CODE,
   REVIEW_ROUND_PARTS,
   ReviewRoundRefs,
+  ReviewSaid,
   ReviseReviewUcDef,
 } from '@o-scl/domain/peer-review';
 import {
@@ -31,13 +32,15 @@ type Fetched = {
   readonly roundId: string;
   /** Закрытый круг; нет — ещё идёт или отзыв снимают: сообщать не о чем. */
   readonly closed?: SequelRound;
+  /** Прежнего текста нет: до сих пор автор об этом человеке не писал. */
+  readonly isFirst?: boolean;
 };
 
 const PARTS = ['student', 'mentor', 'classmates'] as const satisfies Part[];
 
 /**
  * «Исправить», «Снять» и «Написать заново» после «Готово»: отзыв меняет polis, о
- * новом тексте школа сообщает тому, о ком он. О снятии молчит и о правке, которая
+ * новом тексте школа сообщает тому, о ком он; написал впервые — как о новом отзыве. О снятии молчит и о правке, которая
  * ждала утра, — тоже.
  *
  * @see ./revise-review.uc.test.ts
@@ -82,16 +85,18 @@ export class ReviseReviewUc extends UseCaseFromDef<
     const closed = await this.call(GetRoundUcDef, { roundId }, caller, trace);
     if (!closed.ok) return closed;
     const own = new OwnRounds(await this.resolve.roundsMovedAt());
+    const answer = closed.value.answers?.find((it) => it.askedId === askedId);
+    const said = answer && ReviewSaid.inRound(answer, recipientId);
     return ok({
-      ...{ part, roundId },
+      ...{ part, roundId, isFirst: said === undefined },
       closed: { round: closed.value, isOwn: own.has(closed.value) },
     });
   }
 
   protected async execute(
     { askedId, recipientId, text }: Input,
-    { part, roundId, closed }: Fetched,
-    uow: UnitOfWork,
+    { part, roundId, closed, isFirst }: Fetched,
+    _: UnitOfWork,
     caller: Caller<Identified>,
     trace: Trace,
   ) {
@@ -109,26 +114,20 @@ export class ReviseReviewUc extends UseCaseFromDef<
     const { changed } = res.value;
     if (!changed) return ok({ changed });
 
-    const sequels = new RoundSequels(this.resolve);
+    const sequels = new RoundSequels(this.resolve, trace);
     const authorId = this.subject(caller).uuid;
-    const when = { at: this.now(), uow };
-    if (text === null) {
-      const review = { recipientId, authorId };
-      const silenced = await sequels.silence(roundId, review, when);
-      return silenced.ok ? ok({ changed }) : silenced;
-    }
-    if (!closed) return ok({ changed });
-    const told = await sequels.tell(
-      closed,
-      [
+    const review = { kind: 'revised', recipientId, authorId } as const;
+    if (text === null) await sequels.silence(roundId, review);
+    else if (closed) {
+      await sequels.tell(closed, [
         {
-          ...{ kind: 'revised', recipientId, authorId },
+          ...review,
           relation: REVIEW_ROUND_PARTS[part].author,
           streamId: v.parse(ReviewRoundRefs, closed.round.refs).streamId,
+          ...(isFirst && { isFirst }),
         },
-      ],
-      when,
-    );
-    return told.ok ? ok({ changed }) : told;
+      ]);
+    }
+    return ok({ changed });
   }
 }

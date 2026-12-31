@@ -8,6 +8,7 @@ import { ok } from 'dmg-core';
 import { JobFromDef, type JobReport, type JobRun } from 'dmg-core/app';
 import type { PeerReviewDeps } from '../../peer-review.module';
 import { PolisWalk } from '../polis-walk';
+import { RoundMarkTurns } from '../round-mark-turns';
 import { RoundTelling } from '../round-telling';
 
 /**
@@ -33,11 +34,12 @@ export class TellNightRoundsJob extends JobFromDef<
   }
 
   protected async run(job: JobRun): Promise<JobReport> {
-    const { roundMarks, expiryHours, roundsMovedAt } = this.resolve;
+    const { roundMarks, expiryHours, roundsMovedAt, taskTurns } = this.resolve;
+    const turns = new RoundMarkTurns(taskTurns);
     const isDay = () => expiryHours.has(this.now());
     if (!isDay()) return { processed: 0, failed: 0 };
     const telling = new RoundTelling({
-      ...{ marks: roundMarks, hours: expiryHours },
+      ...{ marks: roundMarks, hours: expiryHours, turns },
       rounds: new OwnRounds(await roundsMovedAt()),
       now: () => this.now(),
       getRound: (input) =>
@@ -53,12 +55,15 @@ export class TellNightRoundsJob extends JobFromDef<
     // После «сказано»: о правке — не раньше, чем о самом отзыве
     const flushed = await job.forEach(
       isDay() ? await roundMarks.findWaiting() : [],
-      async (mark, uow) => {
-        const res = mark.flush(this.now());
-        if (!res.ok) return res;
-        uow.register(mark, roundMarks);
-        return ok();
-      },
+      ({ uuid }, uow) =>
+        turns.take(uow, async () => {
+          // Заново: пока шёл прогон, отзыв могли снять или исправить ещё раз
+          const mark = await roundMarks.findById(uuid);
+          const res = mark?.flush(this.now());
+          if (!mark || !res?.ok || res.value === 'unchanged') return ok();
+          uow.register(mark, roundMarks);
+          return ok();
+        }),
     );
     return {
       processed: told.processed + flushed.processed,

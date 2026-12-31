@@ -119,6 +119,16 @@ describe('ReviewSaid.inRound — тот же отзыв в круге', () => {
     expect(ReviewSaid.inRound(answer, other.personId)?.text).toBe('О другом');
   });
 
+  it('ответ на другой вопрос листа — не отзыв', () => {
+    const other = { ...place, question: 'grade' };
+    const answer = answerOf({
+      said: [{ ...other, said: { words: 'Отлично' } }],
+      previous: [],
+    });
+
+    expect(ReviewSaid.inRound(answer, PERSON)).toBeUndefined();
+  });
+
   it('стёрт с ответом — прежний помечен снятым', () => {
     const previous = [
       {

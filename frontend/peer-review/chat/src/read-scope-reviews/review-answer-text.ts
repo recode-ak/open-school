@@ -26,7 +26,8 @@ type Occasion = ReviewAnswerCard['occasion'];
  * модуля, вход `public.ts`). Шапка учёбы: повод словами круга, поток, ментор и
  * срок; ниже — когда написан, кто кому, сколько спрошенных ответило и сами
  * слова, а под ними своё слово адресата. Чего в записи нет, того нет и в тексте.
- * Отзыв стоит целиком; не влезает — режется своё слово. Даты — в зоне
+ * Не влезает — режется своё слово; мало и этого — отзыв, но своё слово не пропадает.
+ * Обрезанное видно по «…». Даты — в зоне
  * собеседника (D-90).
  *
  * @see ./review-answer-text.test.ts
@@ -40,7 +41,7 @@ export class ReviewAnswerText {
 
   /**
    * Дописывает карточку к тексту экрана, начиная с нового абзаца. Ответ — обрезано
-   * ли своё слово: тогда нужен ход к целому.
+   * ли отзыв или своё слово: тогда нужен ход к целому.
    */
   appendTo(text: TextBuilder, card: ReviewAnswerCard): boolean {
     text.paragraph();
@@ -59,20 +60,41 @@ export class ReviewAnswerText {
     if (card.asked > 1) {
       text
         .line()
-        .bold('📊 Ответили:')
+        .bold('📊 В срок ответили:')
         .text(` ${card.answered} из ${card.asked}`);
     }
-    text.paragraph().text(this.words(card));
-    return card.ownWord
-      ? this.ownWord(text, card.ownWord, card.recipient.name)
-      : false;
+    const { ownWord } = card;
+    const own = ownWord && this.ownWord(ownWord, card.recipient.name);
+    // Место под своё слово держим до отзыва: хотя бы «…» от него видно.
+    const isCut = this.review(text, card, own ? `\n\n${own}…»` : '');
+    if (own === undefined) return isCut;
+    text.paragraph().text(own);
+    if (ownWord?.text === undefined) return isCut;
+    return this.quote(text, ownWord.text) || isCut;
   }
 
-  private words({ text, takenBackAt }: ReviewAnswerCard): string {
-    if (text !== undefined) return `💬 «${text}»`;
+  /** Отзыв или отметка, что он снят; `below` — что ещё встанет под ним. */
+  private review(
+    text: TextBuilder,
+    { text: words, takenBackAt }: ReviewAnswerCard,
+    below: string,
+  ): boolean {
+    text.paragraph();
+    if (words !== undefined) return this.quote(text.text('💬 «'), words, below);
     const when =
       takenBackAt === undefined ? '' : ` ${this.zone.formatDate(takenBackAt)}`;
-    return `🚫 Отзыв снят${when}.`;
+    text.text(`🚫 Отзыв снят${when}.`);
+    return false;
+  }
+
+  /** Слова до закрывающей кавычки — в то место, что осталось; ответ — обрезаны ли. */
+  private quote(text: TextBuilder, words: string, below = ''): boolean {
+    const { max, unit } = this.limit;
+    const length = new TextLength(unit);
+    const rest = max - length.of(text.build()) - length.ofString(`»${below}`);
+    const shown = new TextTrimmer({ max: rest, unit }).trimString(words);
+    text.text(`${shown}»`);
+    return shown !== words;
   }
 
   private revised({ revisedAt }: ReviewAnswerCard): string {
@@ -81,25 +103,15 @@ export class ReviewAnswerText {
       : `, изменён ${this.zone.formatDate(revisedAt)}`;
   }
 
-  /** Своё слово — в то место, что осталось от отзыва. */
+  /** Чьё своё слово и когда; снятое — вся строка, у стоящего дальше сами слова. */
   private ownWord(
-    text: TextBuilder,
     { text: words, at, isRevised }: OwnWord,
     name: string = UNKNOWN_NAME,
-  ): boolean {
-    text.paragraph();
-    if (words === undefined) {
-      text.text(`✍️ ${name}: своё слово снято ${this.zone.formatDate(at)}.`);
-      return false;
-    }
-    const day = `${isRevised ? 'изменено ' : ''}${this.zone.formatDate(at)}`;
-    text.text(`✍️ ${name}, ${day}: «`);
-    const { max, unit } = this.limit;
-    const length = new TextLength(unit);
-    const rest = max - length.of(text.build()) - length.ofString('»');
-    const shown = new TextTrimmer({ max: rest, unit }).trimString(words);
-    text.text(`${shown}»`);
-    return shown !== words;
+  ): string {
+    const date = this.zone.formatDate(at);
+    return words === undefined
+      ? `✍️ ${name}: своё слово снято ${date}.`
+      : `✍️ ${name}, ${isRevised ? 'изменено ' : ''}${date}: «`;
   }
 
   private occasion(text: TextBuilder, occasion: Occasion): void {

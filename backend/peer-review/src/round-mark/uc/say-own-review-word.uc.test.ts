@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
 import { PeerReviewModuleDef } from '@o-scl/domain/peer-review';
 import {
+  EraseOwnWordUcDef,
   GetRoundUcDef,
   RoundErrors,
   SayOwnWordUcDef,
@@ -20,7 +21,13 @@ import {
   STREAM,
   SUBJECT,
 } from '../round-mark.fixture';
-import { as, MATE, SequelWorld, touched } from '../round-sequel.fixture';
+import {
+  as,
+  MATE,
+  SequelWorld,
+  sentRound,
+  touched,
+} from '../round-sequel.fixture';
 import { SayOwnReviewWordUc } from './say-own-review-word.uc';
 
 // «Дописать своё»: слово ставит polis, школа сообщает тем, кто о человеке сказал.
@@ -40,9 +47,9 @@ const answers = (changed: boolean) =>
       changed,
     }),
   );
-const say = () =>
+const say = (text: string | null = TEXT) =>
   new SayOwnReviewWordUc(world.deps(), PeerReviewModuleDef).handle(
-    { roundId: ROUND, text: TEXT },
+    { roundId: ROUND, text },
     as(SUBJECT),
     TEST_TRACE,
   );
@@ -123,6 +130,56 @@ describe('SayOwnReviewWordUc', () => {
     expectErr(await say(), RoundErrors.NOT_FOUND.code);
 
     expect(world.asked()).toEqual(['getRound']);
+  });
+
+  it('отметка не записалась — слово всё равно стоит: отказа нет', async () => {
+    world.told().broken();
+
+    expect(expectOk(await say())).toEqual({ changed: true });
+
+    expect(world.events()).toEqual([]);
+  });
+
+  describe('«Снять»', () => {
+    const withWord = () =>
+      world.polis
+        .answer(EraseOwnWordUcDef, () => ok(touched()))
+        .answer(GetRoundUcDef, () =>
+          ok(
+            sentRound({
+              ownWords: [{ personId: SUBJECT, text: TEXT, at: 3 }],
+            }),
+          ),
+        );
+
+    it('снято: авторам не пишем, миг переноса не нужен', async () => {
+      world.told();
+      withWord();
+      world.roundsMovedAt = () => Promise.reject(new Error('отметки нет'));
+
+      expect(expectOk(await say(null))).toEqual({ changed: true });
+
+      expect(world.asked()).toEqual(['getRound', 'eraseOwnWord']);
+      expect(world.events()).toEqual([]);
+    });
+
+    it('ночью сказал и снял — утра не ждёт ничего', async () => {
+      world.told().ctx = testAppContext({ at: NIGHT });
+      expectOk(await say());
+      withWord();
+
+      expectOk(await say(null));
+
+      expect(await world.mark()).not.toHaveProperty('waiting');
+    });
+
+    it('снимать нечего — отказ polis как есть', async () => {
+      world.polis.answer(EraseOwnWordUcDef, () =>
+        RoundErrors.NO_OWN_WORD.err(),
+      );
+
+      expectErr(await say(null), RoundErrors.NO_OWN_WORD.code);
+    });
   });
 
   it('о нём никто не сказал — отказ polis как есть', async () => {

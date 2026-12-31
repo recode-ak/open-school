@@ -1,3 +1,4 @@
+import { AnswerErrors } from '@o-scl/domain/questionnaires/contract';
 import { GetStreamUcDef } from '@o-scl/domain/stream/contract';
 import { People, Silence, Visible } from '@o-scl/fe-app';
 import {
@@ -36,8 +37,10 @@ export class ReviewRevisionScreenCode extends ScreenCode<Screen> {
       }),
       caught: ({ params }, error) => {
         const to = ReviewRevisionScreenDef.at(params);
-        return Silence.is(error)
-          ? { to, note: ReviewRevisionScreenDef.notes.notRevised.with() }
+        const { notRevised, full } = ReviewRevisionScreenDef.notes;
+        if (Silence.is(error)) return { to, note: notRevised.with() };
+        return error.code === AnswerErrors.TOO_LONG.code
+          ? { to, note: full.with() }
           : to;
       },
     },

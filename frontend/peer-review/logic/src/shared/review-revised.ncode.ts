@@ -21,7 +21,7 @@ type Note = typeof ReviewRevisedNotificationDef;
  */
 export class ReviewRevisedNotificationCode extends NotificationCode<Note> {
   override async load({ payload, read }: NotificationLoadContext<Note>) {
-    const { streamId, authorId, relation } = payload;
+    const { streamId, authorId, relation, isFirst } = payload;
     const [stream, people] = await Promise.all([
       read(GetStreamUcDef, { streamId }),
       People.readOrNone(read, [authorId]),
@@ -31,6 +31,7 @@ export class ReviewRevisedNotificationCode extends NotificationCode<Note> {
       ...(stream.ok && { streamTitle: stream.value.title }),
       ...(name !== undefined && { name }),
       relation,
+      ...(isFirst && { isFirst }),
     });
   }
 

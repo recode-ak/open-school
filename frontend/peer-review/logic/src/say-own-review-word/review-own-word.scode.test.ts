@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { SayOwnReviewWordUcDef } from '@o-scl/domain/peer-review/contract';
 import {
-  EraseOwnWordUcDef,
+  AnswerErrors,
   RoundErrors,
 } from '@o-scl/domain/questionnaires/contract';
 import { ReviewOwnWordScreenDef } from '@o-scl/ui';
@@ -19,6 +19,7 @@ import { CLOSES_AT, optionsOf, silent } from '../peer-review-rounds.test-kit';
 import {
   day,
   openRoundOf,
+  past,
   pastKit,
   ROUND,
   roundOf,
@@ -74,6 +75,13 @@ describe('дописать своё — данные', () => {
     expect(actionsOf(screen)).toEqual(['write', 'toReviews']);
   });
 
+  test('отзыв обо мне сняли — своё дописать всё равно можно', async () => {
+    const taken = { said: [], previous: [past('Молодец', day(1), true)] };
+    const screen = await open(pastKit(() => roundOf(taken)));
+
+    expect(actionsOf(screen)).toEqual(['write', 'toReviews']);
+  });
+
   test.each([
     ['посторонний', PEER_A],
     ['автор отзыва', MENTOR],
@@ -115,13 +123,15 @@ describe('дописать своё — действия', () => {
     const screen = await open(kit);
 
     const asked = await screen.act({ action: 'erase', revision: 1, trace });
-    expect(sentIn(kit, EraseOwnWordUcDef.name)).toEqual([]);
+    expect(sentIn(kit, SayOwnReviewWordUcDef.name)).toEqual([]);
     expect(asked).toMatchObject({ kind: 'confirm' });
 
     const res = await screen.act({
       ...{ action: 'erase', confirmed: true, revision: 1, trace },
     });
-    expect(sentIn(kit, EraseOwnWordUcDef.name)).toEqual([{ roundId: ROUND }]);
+    expect(sentIn(kit, SayOwnReviewWordUcDef.name)).toEqual([
+      { roundId: ROUND, text: null },
+    ]);
     expect(res).toMatchObject({ note: NOTES.erased.label });
   });
 
@@ -133,12 +143,23 @@ describe('дописать своё — действия', () => {
     expect(sentIn(kit, SayOwnReviewWordUcDef.name)).toEqual([]);
   });
 
-  test('часть школы молчит — говорим сохранить текст', async () => {
+  test('часть школы молчит — говорим, что не знаем, и сохранить текст', async () => {
     const kit = pastKit(roundOf);
     kit.ucs.answer(SayOwnReviewWordUcDef, silent);
 
     expect(await write(await open(kit))).toMatchObject({
       note: NOTES.notSaid.label,
+    });
+  });
+
+  test('прежних текстов слишком много — своя заметка: снять ещё можно', async () => {
+    const kit = pastKit(roundOf);
+    kit.ucs.answer(SayOwnReviewWordUcDef, () =>
+      refuse(AnswerErrors.TOO_LONG.make()),
+    );
+
+    expect(await write(await open(kit))).toMatchObject({
+      note: NOTES.full.label,
     });
   });
 

@@ -88,7 +88,10 @@ export { ScopeReviewsScreenDef } from './peer-review/read-scope-reviews/scope-re
 export { ReviewOwnWordScreenDef } from './peer-review/say-own-review-word/review-own-word.screen';
 export { SayOwnReviewWordStoryDef } from './peer-review/say-own-review-word/say-own-review-word.story';
 export { OwnReviewWordNotificationDef } from './peer-review/shared/own-review-word.notification';
-export { REVIEW_READERS } from './peer-review/shared/review-data';
+export {
+  REVIEW_READERS,
+  REVIEW_WHOLE_ON_CARD,
+} from './peer-review/shared/review-data';
 export { ReviewGuideScreenDef } from './peer-review/shared/review-guide.screen';
 export { ReviewRevisedNotificationDef } from './peer-review/shared/review-revised.notification';
 export { ReviewRevisionScreenDef } from './peer-review/shared/review-revision.screen';

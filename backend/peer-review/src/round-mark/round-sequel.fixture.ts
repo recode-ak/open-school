@@ -1,3 +1,4 @@
+import { TaskTurnsFake } from '@o-scl/domain/projects/testing';
 import {
   type GetMyAnswerUcDef,
   GetRoundUcDef,
@@ -54,6 +55,28 @@ export const mineSent = (round: Partial<Mine['round']> = {}): Mine => {
   };
 };
 
+type Closed = ReturnType<typeof closedRound>;
+
+/** Закрытый круг, где кроме ментора сказал и студент: о менторе и о соученике. */
+export const sentRound = (over: Partial<Closed> = {}): Closed => {
+  const round = closedRound(over);
+  const about = (part: string, personId: string) => ({
+    ...{ part, personId, question: 'text' },
+    said: { words: 'Прежний отзыв' },
+  });
+  return {
+    ...round,
+    answers: [
+      ...(round.answers ?? []),
+      {
+        ...{ askedId: ASKED, personId: SUBJECT, sheet: 'student' },
+        ...{ finishedAt: 2, answered: true },
+        said: [about('mentor', MENTOR), about('classmates', MATE)],
+      },
+    ],
+  };
+};
+
 /** О ком и кто — как называет polis: в ответе студента сказано о двоих. */
 export const touched = (over: Partial<Touched> = {}): Touched => ({
   ...{ roundId: ROUND, polisId: testUuid('полис') },
@@ -65,17 +88,18 @@ export const touched = (over: Partial<Touched> = {}): Touched => ({
 export class SequelWorld {
   readonly roundMarks = new RoundMarkRepoFake();
   readonly polis = new StubFacade(QuestionnairesModuleDef);
+  readonly taskTurns = new TaskTurnsFake();
   ctx = testAppContext({ at: NOON });
   /** Миг переноса; нет — перенесённых кругов не бывает. */
   roundsMovedAt = async (): Promise<number | undefined> => undefined;
 
   constructor() {
-    this.polis.answer(GetRoundUcDef, () => ok(closedRound()));
+    this.polis.answer(GetRoundUcDef, () => ok(sentRound()));
   }
 
   /** Круг из прежних окон: polis называет его перенесённым, школа о нём не говорила. */
   imported(): this {
-    this.polis.answer(GetRoundUcDef, () => ok(closedRound({ imported: true })));
+    this.polis.answer(GetRoundUcDef, () => ok(sentRound({ imported: true })));
     return this;
   }
 
@@ -92,12 +116,19 @@ export class SequelWorld {
       ...{ app: this.ctx.app, facades: [this.polis] },
       ...{
         roundMarks: this.roundMarks,
+        taskTurns: this.taskTurns,
         roundsMovedAt: () => this.roundsMovedAt(),
       },
     });
   }
 
   mark = async () => (await this.roundMarks.findById(ROUND))?.snapshot();
+  /** Диск отметок отказал: записать нельзя. */
+  broken(): this {
+    this.roundMarks.save = () => Promise.reject(new Error('диск полон'));
+    return this;
+  }
+
   events = () =>
     this.ctx.published.map(({ name, payload }) => ({ name, payload }));
   /** Что спросили и записали в polis, по порядку. */

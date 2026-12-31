@@ -45,7 +45,9 @@ export const SchoolReviewVo = v.object({
     v.description('Когда автор снял отзыв; нет — отзыв стоит'),
   ),
   asked: F.int('Скольких в этом круге спросили об адресате'),
-  answered: F.int('Сколько из них о нём написали; снявшие отзыв потом — тоже'),
+  answered: F.int(
+    'Сколько из них написали о нём в срок; снявшие отзыв потом — тоже, а написавшие позже сюда не входят',
+  ),
 });
 
 export type SchoolReview = v.InferOutput<typeof SchoolReviewVo>;

@@ -63,7 +63,7 @@ export const TAKEN_BACK_REVIEW = {
   ...{ takenBackAt: REVISED, hasPast: true, isMine: true },
 } as const satisfies ReviewAnswerCard;
 
-/** Отзыв и слово предельной длины: слово обрезано, целиком — отдельным ходом. */
+/** Отзыв и слово предельной длины: обрезанное целиком — отдельным ходом. */
 export const LONGEST_REVIEW = {
   ...REVISED_REVIEW,
   text: 'Слово '

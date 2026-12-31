@@ -160,6 +160,21 @@ describe('TellNightRoundsJob', () => {
     ]);
   });
 
+  it('21:00 настало, пока говорили о закрытом круге, — о дописанном скажет утро', async () => {
+    const at = NIGHT - 2.5 * HOUR_MS - 1;
+    ctx = testAppContext({ at });
+    roundMarks.seed(untold(OPEN), { ...untold(ROUND), toldAt: 2, waiting });
+    polis.answer(GetRoundUcDef, ({ roundId }) => {
+      ctx.setNow(at + 1);
+      return ok(closedRound({ roundId }));
+    });
+
+    expect(await run()).toEqual({ processed: 0, failed: 0 });
+
+    expect(ctx.published).toEqual([]);
+    expect(await roundMarks.findWaiting()).toHaveLength(1);
+  });
+
   it('ночь ещё идёт — ждёт', async () => {
     ctx = testAppContext({ at: NIGHT });
     roundMarks.seed({ ...untold(ROUND), toldAt: 2, waiting });

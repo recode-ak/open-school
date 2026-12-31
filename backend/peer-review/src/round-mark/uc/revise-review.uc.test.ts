@@ -15,6 +15,7 @@ import {
   testUuid,
 } from 'dmg-core/testing';
 import {
+  closedRound,
   MENTOR,
   NIGHT,
   ROUND,
@@ -87,6 +88,37 @@ describe('ReviseReviewUc', () => {
     expectErr(await revise(), CoreErrors.SERVICE_UNAVAILABLE.code);
 
     expect(world.asked()).toEqual(['getMyAnswer', 'getRound']);
+  });
+
+  it('до сих пор о нём не писал — сообщают о новом отзыве, а не об изменённом', async () => {
+    world.told().polis.answer(GetRoundUcDef, () => ok(closedRound()));
+
+    expectOk(await revise());
+
+    const { name, payload } = revised(MATE, 'classmate');
+    expect(world.events()).toEqual([
+      { name, payload: { ...payload, isFirst: true } },
+    ]);
+  });
+
+  it('отметка не записалась — отзыв всё равно стоит: отказа нет, в журнале строка', async () => {
+    world.told().broken();
+
+    expect(expectOk(await revise())).toEqual({ changed: true });
+
+    expect(world.events()).toEqual([]);
+    expect(world.ctx.logs).toContainEqual(
+      expect.objectContaining({ level: 'warn' }),
+    );
+  });
+
+  it('о двоих правят разом — сообщают обоим', async () => {
+    world.told();
+
+    const both = await Promise.all([revise(MATE), revise(MENTOR)]);
+
+    for (const each of both) expectOk(each);
+    expect(world.events()).toHaveLength(2);
   });
 
   it('тот же текст — сообщать не о чем', async () => {

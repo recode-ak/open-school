@@ -114,7 +114,9 @@ export const ReviewAnswerCard = v.object({
   ),
   isMine: v.pipe(v.boolean(), v.description('Смотрящий — автор отзыва')),
   asked: reviewCount('Скольких в этом круге спросили об адресате'),
-  answered: reviewCount('Сколько из них о нём ответило'),
+  answered: reviewCount(
+    'Сколько из них ответило о нём в срок; написавшие позже сюда не входят',
+  ),
 });
 
 export type ReviewPersonStatus = v.InferOutput<typeof ReviewPersonStatus>;

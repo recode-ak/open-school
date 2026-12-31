@@ -3,10 +3,7 @@ import {
   SayOwnReviewWordUcDef,
 } from '@o-scl/domain/peer-review/contract';
 import { SCHOOL_APP } from '@o-scl/domain/projects/contract';
-import {
-  EraseOwnWordUcDef,
-  GetRoundUcDef,
-} from '@o-scl/domain/questionnaires/contract';
+import { GetRoundUcDef } from '@o-scl/domain/questionnaires/contract';
 import { GetStreamUcDef } from '@o-scl/domain/stream/contract';
 import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
 import { usersFound } from '@o-scl/fe-app/testing';
@@ -36,7 +33,7 @@ export const ASKED = askedId(1);
 export const day = (n: number): number => CLOSES_AT + n * 86_400_000;
 
 const { completed: COMPLETED } = REVIEW_ROUND_OCCASIONS;
-const PLACE = { part: 'student', personId: SUBJECT, question: 'text' };
+export const PLACE = { part: 'student', personId: SUBJECT, question: 'text' };
 
 /** Прежний отзыв ментора: до какого дня и что с ним стало. */
 export const past = (words: string, until: number, erased?: true) => ({
@@ -88,10 +85,6 @@ export const pastKit = (round: () => Round): RuntimeKit => {
     .answer(GetRoundUcDef, () => ok(round()))
     .answer(GetStreamUcDef, ok(streamOf(STREAM_1, STREAM_TITLE)))
     .answer(SayOwnReviewWordUcDef, ok({ changed: true }))
-    .answer(
-      EraseOwnWordUcDef,
-      ok({ ...{ roundId: ROUND, polisId: ROUND }, about: [], authorIds: [] }),
-    )
     .answer(GetUsersByIdsUcDef, ({ input }) =>
       usersFound(
         ...(input as { userIds: string[] }).userIds.flatMap((id) => {

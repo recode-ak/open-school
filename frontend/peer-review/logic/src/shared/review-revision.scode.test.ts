@@ -1,6 +1,9 @@
 import { describe, expect, test } from 'bun:test';
 import { ReviseReviewUcDef } from '@o-scl/domain/peer-review/contract';
-import { GetRoundUcDef } from '@o-scl/domain/questionnaires/contract';
+import {
+  AnswerErrors,
+  GetRoundUcDef,
+} from '@o-scl/domain/questionnaires/contract';
 import { GetStreamUcDef } from '@o-scl/domain/stream/contract';
 import { movedTo } from '@o-scl/fe-app/testing';
 import { ReviewRevisionScreenDef } from '@o-scl/ui';
@@ -10,6 +13,7 @@ import {
   MENTOR,
   NAMES,
   PEER_A,
+  refuse,
   STREAM_TITLE,
   SUBJECT,
 } from '../peer-review-people.test-kit';
@@ -159,6 +163,19 @@ describe('правка отзыва — запись', () => {
     expect(await write(screen, 'Помогала каждый день')).toMatchObject({
       kind: 'stayed',
       note: ReviewRevisionScreenDef.notes.notRevised.label,
+    });
+  });
+
+  test('прежних текстов слишком много — своя заметка: снять ещё можно', async () => {
+    const { kit, id } = worldOf();
+    const screen = await open(kit, id);
+    kit.ucs.answer(ReviseReviewUcDef, () =>
+      refuse(AnswerErrors.TOO_LONG.make()),
+    );
+
+    expect(await write(screen, 'Помогала каждый день')).toMatchObject({
+      kind: 'stayed',
+      note: ReviewRevisionScreenDef.notes.full.label,
     });
   });
 });

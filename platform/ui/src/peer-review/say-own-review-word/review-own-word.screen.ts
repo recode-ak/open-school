@@ -4,7 +4,7 @@ import {
   SayOwnReviewWordUcDef,
 } from '@o-scl/domain/peer-review/contract';
 import {
-  EraseOwnWordUcDef,
+  AnswerErrors,
   GetRoundUcDef,
   RoundErrors,
 } from '@o-scl/domain/questionnaires/contract';
@@ -74,7 +74,7 @@ export const ReviewOwnWordScreenDef = ScreenDef.define({
       description:
         'Снимает своё слово после подтверждения; прежний текст остаётся виден, написать заново можно.',
       hint: 'Снять своё слово: прежний текст останется виден',
-      uc: EraseOwnWordUcDef,
+      uc: SayOwnReviewWordUcDef,
       confirm: {
         label:
           'Твоё слово будет отмечено как снятое. Прежний текст останется виден всем.',
@@ -94,6 +94,7 @@ export const ReviewOwnWordScreenDef = ScreenDef.define({
     RoundErrors.STILL_OPEN,
     RoundErrors.NOTHING_ABOUT_YOU,
     RoundErrors.NO_OWN_WORD,
+    AnswerErrors.TOO_LONG,
     CoreErrors.SERVICE_UNAVAILABLE,
   ],
   notes: {
@@ -107,8 +108,13 @@ export const ReviewOwnWordScreenDef = ScreenDef.define({
     },
     notSaid: {
       label:
-        'Не записано: часть школы не отвечает. Сохрани текст и отправь его ещё раз через пару минут.',
+        'Не знаем, записано ли: часть школы не отвечает. Сохрани текст и проверь через пару минут.',
       description: 'polis не ответил: текст остался только у человека.',
+    },
+    full: {
+      label:
+        'Больше исправить нельзя: прежних текстов слишком много. Снять своё слово можно.',
+      description: 'Своё слово с прежними текстами выросло до предела polis.',
     },
     refused: {
       label:

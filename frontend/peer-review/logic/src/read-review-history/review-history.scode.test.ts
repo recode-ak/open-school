@@ -4,7 +4,7 @@ import {
   RoundErrors,
 } from '@o-scl/domain/questionnaires/contract';
 import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
-import { ReviewHistoryScreenDef } from '@o-scl/ui';
+import { REVIEW_WHOLE_ON_CARD, ReviewHistoryScreenDef } from '@o-scl/ui';
 import type { DataOf } from 'dmg-ui';
 import type { RuntimeKit } from 'dmg-ui/testing/fixtures';
 import {
@@ -25,6 +25,7 @@ import {
   ASKED,
   day,
   openRoundOf,
+  PLACE,
   past,
   pastKit,
   ROUND,
@@ -87,6 +88,30 @@ describe('прежний текст', () => {
       { kind: 'ownWord', text: 'Не согласен', until: day(3) },
       { kind: 'review', text: 'Первый', until: day(1) },
     ]);
+  });
+
+  test('длинный отзыв карточка могла обрезать — целиком он первой страницей', async () => {
+    const entriesOf = async (length: number) => {
+      const words = 'с'.repeat(length);
+      const said = [{ ...PLACE, said: { words }, at: day(1) }];
+      const kit = pastKit(() =>
+        roundOf({ said }, { text: 'Спасибо', at: day(3) }),
+      );
+      const { data } = await open(kit);
+      return { total: data.total, first: data.entry };
+    };
+
+    expect(await entriesOf(REVIEW_WHOLE_ON_CARD + 1)).toEqual({
+      total: 2,
+      first: {
+        ...{ kind: 'review', at: day(1) },
+        text: 'с'.repeat(REVIEW_WHOLE_ON_CARD + 1),
+      },
+    });
+    expect(await entriesOf(REVIEW_WHOLE_ON_CARD)).toEqual({
+      total: 1,
+      first: { kind: 'ownWord', text: 'Спасибо', at: day(3) },
+    });
   });
 
   test('отзыв сняли по одному: polis отметки не ставит — «снят» у последнего, а у исправленного до него нет', async () => {

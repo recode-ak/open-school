@@ -728,7 +728,10 @@ const REVIEW_CASES: readonly [AnyScreenDef, readonly string[]][] = [
   ],
   [
     ReviewHistoryScreenDef,
-    ['revised', 'erased', 'ownWord', 'none', 'open', 'missing', 'longest'],
+    [
+      ...['revised', 'erased', 'ownWord', 'whole', 'none', 'open'],
+      ...['missing', 'longest'],
+    ],
   ],
   [
     ReviewOwnWordScreenDef,
@@ -758,7 +761,7 @@ const REVIEW_NOTICE_CASES: readonly [AnyNotificationDef, readonly string[]][] =
     [ReviewsToldNotificationDef, ['several', 'one', 'unread', 'long']],
     [RoundLastDayNotificationDef, ['notWritten', 'notSent', 'noTitle', 'long']],
     [RoundMissedNotificationDef, ['notWritten', 'notSent', 'unread', 'long']],
-    [ReviewRevisedNotificationDef, ['mentor', 'unread', 'long']],
+    [ReviewRevisedNotificationDef, ['mentor', 'first', 'unread', 'long']],
     [OwnReviewWordNotificationDef, ['student', 'unread', 'long']],
   ];
 

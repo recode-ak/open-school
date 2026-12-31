@@ -15,6 +15,7 @@ import {
 } from 'dmg-core';
 import type { UnitOfWork } from 'dmg-core/app';
 import type { RoundMarkRepo } from './round-mark.repo';
+import type { RoundMarkTurns } from './round-mark-turns';
 
 /** Чем пользуется тот, кто зовёт: его вызов polis, отметки, правила модуля. */
 type Port = {
@@ -22,6 +23,7 @@ type Port = {
     input: InputOf<typeof GetRoundUcDef>,
   ): Promise<Result<OutputOf<typeof GetRoundUcDef>, DomainError>>;
   readonly marks: RoundMarkRepo;
+  readonly turns: RoundMarkTurns;
   readonly rounds: OwnRounds;
   readonly hours: ExpiryHours;
   now(): Timestamp;
@@ -31,7 +33,8 @@ type Port = {
  * Сказать о закрытом круге тем, о ком в нём написали, и тем, кто не успел с
  * «Готово», — один раз и только днём.
  * Ночью ставит отметку без «сказано»: по ней утром скажет `tellNightRounds`.
- * Открытый и чужой круг пропускает. Не операция: зовут и реакция, и задание, а
+ * Открытый и чужой круг пропускает. Всё — в очереди отметок, и чтение круга тоже:
+ * написали в нём, пока мы читали, — о новом скажет тот, кто ждёт за нами. Не операция: зовут и реакция, и задание, а
  * операций своего модуля они не зовут (MAN-05).
  *
  * @see ./er/tell-round.er.test.ts
@@ -43,7 +46,14 @@ export class RoundTelling {
   constructor(private readonly port: Port) {}
 
   /** Сказано ли сейчас. */
-  async tell(
+  tell(
+    roundId: string,
+    uow: UnitOfWork,
+  ): Promise<Result<boolean, DomainError>> {
+    return this.port.turns.take(uow, () => this.tellNow(roundId, uow));
+  }
+
+  private async tellNow(
     roundId: string,
     uow: UnitOfWork,
   ): Promise<Result<boolean, DomainError>> {

@@ -1,5 +1,6 @@
 import {
   AnswerErrors,
+  EraseOwnWordUcDef,
   GetRoundUcDef,
   RoundErrors,
   SayOwnWordUcDef,
@@ -11,24 +12,28 @@ import { RoundMarkEvents } from '../round-mark.events';
 import { OwnWordTextSchema } from '../round-mark.fields';
 
 /**
- * «Дописать своё» рядом с отзывами о себе. Сказал ли о человеке кто-то другой,
- * проверяет polis, поэтому здесь `allowAll`. Своя операция нужна ради сообщения
- * авторам: событий о слове polis не шлёт.
+ * «Дописать своё» рядом с отзывами о себе и «Снять» его. Сказал ли о человеке
+ * кто-то другой, проверяет polis, поэтому здесь `allowAll`. Своя операция нужна
+ * ради сообщения авторам: событий о слове polis не шлёт, а снятое до утра слово
+ * сообщения не даёт.
  */
 export const SayOwnReviewWordUcDef = UseCaseDef.define({
   name: 'sayOwnReviewWord',
   label: 'Дописать своё к отзывам',
   description:
-    'Тот, о ком в закрытом круге написали, ставит рядом своё слово — одно на все отзывы круга; новое сменяет прежнее, а прежнее остаётся видно. Авторам отзывов сообщают, ночью — утром. Повтор безвреден: changed: false, и сообщения нет.',
+    'Тот, о ком в закрытом круге написали, ставит рядом своё слово — одно на все отзывы круга; новое сменяет прежнее, а прежнее остаётся видно. Слово можно снять. Авторам отзывов о новом слове сообщают, ночью — утром; о снятии не сообщают. Повтор безвреден: changed: false, и сообщения нет.',
   type: 'command',
   aggregate: RoundMarkArDef,
   callers: ['user'],
   visible: true,
   policy: allowAll,
-  calls: [GetRoundUcDef, SayOwnWordUcDef],
+  calls: [GetRoundUcDef, SayOwnWordUcDef, EraseOwnWordUcDef],
   input: v.object({
     roundId: F.uuid('круга в polis'),
-    text: v.pipe(F.sensitive(OwnWordTextSchema), v.description('Своё слово')),
+    text: v.pipe(
+      F.sensitive(v.nullable(OwnWordTextSchema)),
+      v.description('Своё слово; null — снять'),
+    ),
   }),
   output: v.object({
     changed: F.boolean('Изменилось ли слово; false — так и было'),
@@ -37,6 +42,7 @@ export const SayOwnReviewWordUcDef = UseCaseDef.define({
     RoundErrors.NOT_FOUND,
     RoundErrors.STILL_OPEN,
     RoundErrors.NOTHING_ABOUT_YOU,
+    RoundErrors.NO_OWN_WORD,
     AnswerErrors.TOO_LONG,
   ],
   emits: [RoundMarkEvents.ownWord],

@@ -13,6 +13,7 @@ import {
   type UnitOfWork,
 } from 'dmg-core/app';
 import type { PeerReviewDeps } from '../../peer-review.module';
+import { RoundMarkTurns } from '../round-mark-turns';
 import { RoundTelling } from '../round-telling';
 
 type Def = typeof TellRoundErDef;
@@ -40,9 +41,10 @@ export class TellRoundEr extends ReactionFromDef<Def, PeerReviewDeps> {
   ) {
     const { app, roundId } = payload;
     if (app !== SCHOOL_APP) return ok();
-    const { roundMarks, expiryHours, roundsMovedAt } = this.resolve;
+    const { roundMarks, expiryHours, roundsMovedAt, taskTurns } = this.resolve;
     const telling = new RoundTelling({
       ...{ marks: roundMarks, hours: expiryHours },
+      turns: new RoundMarkTurns(taskTurns),
       rounds: new OwnRounds(await roundsMovedAt()),
       now: () => this.now(),
       getRound: (input) => this.call(GetRoundUcDef, input, caller, trace),

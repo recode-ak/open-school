@@ -1,4 +1,5 @@
 import { ReviewSaid } from '@o-scl/domain/peer-review/contract';
+import { REVIEW_WHOLE_ON_CARD } from '@o-scl/ui';
 import type { WholeRound } from './review-answer.types';
 import type { PastEntry } from './review-past.types';
 import { ReviewRoundFacts } from './review-round-facts';
@@ -36,14 +37,20 @@ export class ReviewPast {
     );
   }
 
-  /** Своё слово, что стоит сейчас, и всё прежнее, новое выше. */
+  /**
+   * Своё слово, что стоит сейчас, и всё прежнее, новое выше. Стоящий отзыв — перед
+   * ними, только если карточке он мог не поместиться целиком.
+   */
   entries(answer: Answer, personId: string): readonly PastEntry[] {
     const own = this.ownWordOf(personId);
-    const now: PastEntry[] =
-      own?.text === undefined
-        ? []
-        : [{ kind: 'ownWord', text: own.text, at: own.at }];
     const said = ReviewSaid.inRound(answer, personId);
+    const now: PastEntry[] = [];
+    if (said?.text !== undefined && said.text.length > REVIEW_WHOLE_ON_CARD) {
+      now.push({ kind: 'review', text: said.text, at: said.writtenAt });
+    }
+    if (own?.text !== undefined) {
+      now.push({ kind: 'ownWord', text: own.text, at: own.at });
+    }
     const reviews = (said?.past ?? []).map(({ text, until, isTakenBack }) =>
       ReviewPast.gone('review', text, {
         until,
@@ -61,12 +68,10 @@ export class ReviewPast {
     return this.round.ownWords?.find((word) => word.personId === personId);
   }
 
-  /** Сказал ли о человеке кто-то другой; последнее слово — за polis. */
+  /** Сказано ли о человеке, пусть и снято потом; последнее слово — за polis. */
   isSaidAbout(personId: string): boolean {
-    return (this.round.answers ?? []).some(
-      ({ personId: authorId, said, previous = [] }) =>
-        authorId !== personId &&
-        [...said, ...previous].some((one) => one.personId === personId),
+    return (this.round.answers ?? []).some(({ said, previous = [] }) =>
+      [...said, ...previous].some((one) => one.personId === personId),
     );
   }
 

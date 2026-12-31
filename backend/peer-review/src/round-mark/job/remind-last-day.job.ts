@@ -16,6 +16,7 @@ import {
 } from 'dmg-core/app';
 import type { PeerReviewDeps } from '../../peer-review.module';
 import { PolisWalk } from '../polis-walk';
+import { RoundMarkTurns } from '../round-mark-turns';
 
 /** Круг и те, кто в нём не закончил. */
 type Unfinished = ConstructorParameters<typeof UnfinishedInRoundDqs>[0] & {
@@ -54,10 +55,11 @@ export class RemindLastDayJob extends JobFromDef<
       job.trace,
     );
     const own = new OwnRounds(await this.resolve.roundsMovedAt());
+    const turns = new RoundMarkTurns(this.resolve.taskTurns);
     const rounds = open.ok ? ok(this.ending(open.value.items, own, at)) : open;
     return this.walk.over(job, rounds, {
       keyOf: ({ roundId }) => roundId,
-      step: (round, uow) => this.remind(round, uow),
+      step: (round, uow) => turns.take(uow, () => this.remind(round, uow)),
     });
   }
 

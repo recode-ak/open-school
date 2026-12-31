@@ -10,6 +10,12 @@ import * as v from 'valibot';
 export const reviewCount = (description: string) =>
   v.pipe(v.number(), v.integer(), v.minValue(0), v.description(description));
 
+/**
+ * Отзыв до этой длины встаёт на карточку целиком при любых именах и названии
+ * потока; длиннее — может быть обрезан, и целый стоит среди прежних текстов.
+ */
+export const REVIEW_WHOLE_ON_CARD = 3000;
+
 /** Роль участника отзыва: ментор потока или студент. */
 export const ReviewSide = v.pipe(
   v.picklist(['mentor', 'student']),

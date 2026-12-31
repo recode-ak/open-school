@@ -158,6 +158,23 @@ describe('карточка отзыва из записи polis', () => {
     expect(seenBy()).toEqual({ isAboutMe: false, isMine: false });
   });
 
+  test('автор без учётки — отзыв не становится «моим» у гостя', () => {
+    const answer = answerAbout(MENTOR, { author: { name: 'Иван' } });
+
+    expect(new ReviewCardOfAnswer(answer).build(NAMES, TITLED).isMine).toBe(
+      false,
+    );
+  });
+
+  test('о себе самом — «мой», но не «обо мне»', () => {
+    const answer = answerAbout(MENTOR, { author: { personId: MENTOR } });
+    const card = new ReviewCardOfAnswer(answer, MENTOR);
+
+    expect(card.build(NAMES, TITLED)).toMatchObject({
+      ...{ isAboutMe: false, isMine: true },
+    });
+  });
+
   test('ментор об ушедшем студенте: исход — у адресата, повод — уход', () => {
     const card = new ReviewCardOfAnswer(
       answerAbout(SUBJECT, {}, 'dropped'),

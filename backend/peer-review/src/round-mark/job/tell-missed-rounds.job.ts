@@ -17,6 +17,7 @@ import {
 } from 'dmg-core/app';
 import type { PeerReviewDeps } from '../../peer-review.module';
 import { PolisWalk } from '../polis-walk';
+import { RoundMarkTurns } from '../round-mark-turns';
 import { RoundTelling } from '../round-telling';
 
 type Listed = OutputOf<typeof ListRoundsUcDef>['items'][number];
@@ -49,11 +50,12 @@ export class TellMissedRoundsJob extends JobFromDef<
   }
 
   protected async run(job: JobRun): Promise<JobReport> {
-    const { roundMarks, expiryHours, roundsMovedAt } = this.resolve;
+    const { roundMarks, expiryHours, roundsMovedAt, taskTurns } = this.resolve;
     const own = new OwnRounds(await roundsMovedAt());
     const closed = await this.closed(own, job.trace);
     const telling = new RoundTelling({
       ...{ marks: roundMarks, hours: expiryHours, rounds: own },
+      turns: new RoundMarkTurns(taskTurns),
       now: () => this.now(),
       getRound: (input) =>
         this.call(GetRoundUcDef, input, this.caller, job.trace),

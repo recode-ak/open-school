@@ -21,9 +21,9 @@ export const ReviewHistoryView = ScreenPresenter.of(ReviewHistoryScreenDef, {
       return kit.message('🕓 Прежнего текста нет: его не меняли.', kit.options);
     }
     const isNow = entry.until === undefined;
-    const text = new TextBuilder().bold(
-      isNow ? '💬 Слово рядом с отзывом' : '🕓 Прежний текст',
-    );
+    const stands =
+      entry.kind === 'review' ? '💬 Отзыв целиком' : '💬 Слово рядом с отзывом';
+    const text = new TextBuilder().bold(isNow ? stands : '🕓 Прежний текст');
     if (data.total > 1) text.text(` · ${data.index + 1}/${data.total}`);
     const { author = UNKNOWN_NAME, recipient = UNKNOWN_NAME } = data;
     text

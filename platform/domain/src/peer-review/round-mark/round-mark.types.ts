@@ -28,3 +28,12 @@ export type RoundReminder = Omit<
 
 /** Что случилось после закрытия: исправили отзыв или дописали рядом своё. */
 export type RoundSequel = NonNullable<RoundMarkState['waiting']>[number];
+
+/** Что сняли: отзыв — того автора о том адресате, своё слово — того человека. */
+export type RoundTakenBack =
+  | {
+      readonly kind: 'revised';
+      readonly recipientId: string;
+      readonly authorId: string;
+    }
+  | { readonly kind: 'own_word'; readonly personId: string };
