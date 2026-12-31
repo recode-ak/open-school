@@ -100,7 +100,6 @@ const MENTOR_REVIEW_HEAD =
   '✍️ Андрей — учёба в потоке «JS Core — Поток 2» закончилась: модуль пройден';
 const WRITE_REVIEW = '✍️ Написать отзыв';
 const WRITTEN = ReviewWordsScreenDef.notes.written.label;
-const SKIP = '⏭ Пропустить';
 
 const ANDREY_REVIEWS_CASE =
   '📋 Новая задача: учёба в потоке «JS Core — Поток 2» закончилась — напиши отзывы, окно закроется: 26 сентября, 09:00.';
@@ -308,7 +307,7 @@ describe('отзывы задачами после итога (мир бота)'
     expect(await statesOf(world, ended)).toEqual(['done', 'open']);
   });
 
-  test('Е-3. Андрею одна «Новая задача» об отзывах → карточка → сразу ввод о менторе → текст: дела Андрея нет, экран спрашивает о соученике → текст, «Пропустить» → окно «Написано»; дело ментора открыто', async () => {
+  test('Е-3. Андрею одна «Новая задача» об отзывах → карточка → сразу ввод о менторе → текст: дела Андрея нет, экран — окно → отзыв о соученике → окно «Написано» с обоими; дело ментора открыто', async () => {
     const line = await arrived(world, andrey(), ANDREY_REVIEWS_CASE);
     expect(linesWith(andrey(), NEW_CASE)).toHaveLength(1);
 
@@ -320,12 +319,15 @@ describe('отзывы задачами после итога (мир бота)'
     await andrey().say(REVIEW_TEXT);
 
     expect(andrey().last().text).toContain(WRITTEN);
-    expect(andrey().last().text).toContain('👤 Одногруппник');
+    expect(andrey().last().text).toContain('✍️ Написано: Алексей.');
     await world.settled();
     expect(await openTaskKinds(world.core.app, ANDREY_TG)).toEqual([]);
 
+    const [toPeer = ''] = andrey().labels();
+    expect(toPeer).toContain('✍️ Написать: ');
+    await andrey().press(toPeer);
+    expect(andrey().last().text).toContain('👤 Одногруппник');
     await andrey().say(REVIEW_TEXT);
-    await andrey().press(SKIP);
 
     expect(andrey().last().text).toContain('✍️ Написано: Алексей, ');
     expect(await openTaskKinds(world.core.app, MENTOR_TG)).toEqual([ended]);

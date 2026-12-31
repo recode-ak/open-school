@@ -22,9 +22,10 @@ type Screen = typeof ReviewWordsScreenDef;
 
 /**
  * Код ввода отзыва. Первый — о менторе, а у ментора о студенте: до него о соучениках
- * не пишут. Отзыв записан или пропущен — экран сам переходит к следующему, о ком ещё
- * не написано, а после последнего — к окну; правка возвращает в окно сразу. Окно
- * закрыли, пока человек писал, — экран перечитывается и говорит об этом.
+ * не пишут. Записан или пропущен — дальше всегда окно, где текста не ждут: сообщение,
+ * посланное следом, иначе легло бы отзывом о другом человеке. Ввод о человеке
+ * открывает только кнопка с его именем. Окно закрыли, пока человек писал, — экран
+ * перечитывается и говорит об этом.
  *
  * @see ./review-words.scode.test.ts
  */
@@ -35,27 +36,24 @@ export class ReviewWordsScreenCode extends ScreenCode<Screen> {
         ...{ askedId: campaignId, recipientId, text: input.text },
       }),
       done: (at) => ({
-        to: ReviewWordsScreenCode.isEdit(at.data)
-          ? ReviewWordsScreenCode.roundOf(at)
-          : ReviewWordsScreenCode.nextOf(at),
+        to: ReviewWordsScreenCode.roundOf(at),
         note: ReviewWordsScreenDef.notes.written.with(),
       }),
       caught: ({ params }) => ReviewWordsScreenDef.at(params),
     },
     finish: {
       command: ({ params }) => ({ askedId: params.campaignId }),
-      done: (at) => ReviewWordsScreenCode.nextOf(at),
+      done: (at) => ReviewWordsScreenCode.roundOf(at),
       caught: ReviewWordsScreenCode.again,
     },
     send: {
       command: ({ params }) => ({ askedId: params.campaignId }),
       done: (at) => ({
-        to: ReviewWordsScreenCode.nextOf(at),
+        to: ReviewWordsScreenCode.roundOf(at),
         note: ReviewWordsScreenDef.notes.written.with(),
       }),
       caught: ReviewWordsScreenCode.again,
     },
-    skip: { done: (at) => ReviewWordsScreenCode.nextOf(at) },
     guide: { done: () => ReviewGuideScreenDef.at({}) },
     toRound: { done: (at) => ReviewWordsScreenCode.roundOf(at) },
     hub: { done: () => ReviewRoundsScreenDef.at({ page: 0 }) },
@@ -68,13 +66,11 @@ export class ReviewWordsScreenCode extends ScreenCode<Screen> {
       Visible.when(status === 'open' && !!review && !review.currentText),
     send: ({ data: { status, review } }) =>
       Visible.when(status === 'open' && !!review?.currentText),
-    skip: ({ data: { status, review } }) =>
-      Visible.when(status === 'finished' && !!review && !review.currentText),
-    toRound: ({ data }) =>
+    toRound: ({ data: { status } }) =>
       Visible.when(
-        ReviewWordsScreenCode.isEdit(data) ||
-          data.status === 'mentorFirst' ||
-          data.status === 'noRecipient',
+        status === 'finished' ||
+          status === 'mentorFirst' ||
+          status === 'noRecipient',
       ),
   };
 
@@ -112,7 +108,6 @@ export class ReviewWordsScreenCode extends ScreenCode<Screen> {
     const name = people.value.nameOf(recipientId);
     const { role: recipientRole, text } = recipient;
     const { context, subjectOutcome } = answer.card;
-    const nextId = answer.nextAfter(recipientId)?.personId;
     return ok({
       ...{ status, closesAt },
       review: {
@@ -121,30 +116,15 @@ export class ReviewWordsScreenCode extends ScreenCode<Screen> {
         ...(name !== undefined && { name }),
         ...(text !== undefined && { currentText: text }),
       },
-      ...(nextId !== undefined && { nextId }),
     });
   }
 
-  /** Отзыв уже стоит: человек пришёл поправить именно его, дальше его не ведём. */
-  private static isEdit({ status, review }: DataOf<Screen>): boolean {
-    return status === 'finished' && !!review?.currentText;
-  }
-
-  private static nextOf({ params: { campaignId }, data: { nextId } }: WordsAt) {
-    return nextId === undefined
-      ? ReviewRoundScreenDef.at({ campaignId })
-      : ReviewWordsScreenDef.at({ campaignId, recipientId: nextId });
-  }
-
-  private static roundOf({ params: { campaignId } }: Pick<WordsAt, 'params'>) {
+  private static roundOf({ params: { campaignId } }: WordsAt) {
     return ReviewRoundScreenDef.at({ campaignId });
   }
 
   /** Тот же экран заново; polis не ответил — и слова об этом. */
-  private static again(
-    { params }: Pick<WordsAt, 'params'>,
-    error: DomainError,
-  ) {
+  private static again({ params }: WordsAt, error: DomainError) {
     const to = ReviewWordsScreenDef.at(params);
     const isDown =
       Silence.is(error) || error.code === CoreErrors.SERVER_INTERNAL.code;

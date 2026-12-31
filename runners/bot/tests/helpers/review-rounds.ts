@@ -7,6 +7,7 @@ import {
 } from '@o-scl/domain/peer-review/contract';
 import {
   FinishAnswerUcDef,
+  GetMyAnswerUcDef,
   GetRoundUcDef,
   OpenRoundUcDef,
   QuestionnairesModuleDef,
@@ -74,6 +75,21 @@ export class ReviewRounds {
     await this.run(
       SaveAnswerUcDef.command({ ...input, said: { words } }),
       ReviewRounds.person(authorId),
+    );
+  }
+
+  /** О ком автор уже написал: свои слова ему видны и в открытом круге. */
+  async saidBy(authorId: string, askedId: string): Promise<string[]> {
+    const mine = expectOk(
+      await this.app.apiApp.dispatch(
+        QuestionnairesModuleDef,
+        GetMyAnswerUcDef.command({ askedId }),
+        ReviewRounds.person(authorId),
+        testTrace(),
+      ),
+    );
+    return mine.answer.steps.flatMap(({ personId, said }) =>
+      personId && said ? [personId] : [],
     );
   }
 

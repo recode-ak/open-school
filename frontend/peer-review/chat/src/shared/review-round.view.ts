@@ -41,7 +41,7 @@ export const ReviewRoundView = ScreenPresenter.of(ReviewRoundScreenDef, {
     } else if (round.written.length > 0) {
       text.text(`✍️ Написано: ${round.written.map(RoundRow.name).join(', ')}.`);
     } else {
-      text.text('Отзывов пока нет. Написать можно и позже.');
+      text.text('Отзывов пока нет.');
     }
     return kit.message(
       text.build(),

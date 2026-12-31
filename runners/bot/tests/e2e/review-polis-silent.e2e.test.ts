@@ -111,7 +111,7 @@ describe('E2E: отзыв, polis замолчал', () => {
     expect(marina.last().text).toContain(WRITTEN);
   });
 
-  test('«Пропустить» не дошло — сказано об этом; после проверки нажатие ведёт к следующему', async () => {
+  test('«Пропустить» не дошло — сказано об этом; после проверки нажатие ведёт в окно', async () => {
     polis.silence();
     await marina.press(SKIP);
     refused();
@@ -120,7 +120,7 @@ describe('E2E: отзыв, polis замолчал', () => {
     await marina.press(SKIP);
     expect(marina.last().text).toContain(REFRESHED);
     await marina.press(SKIP);
-    expect(marina.last().text).toContain('👤 Одногруппник');
+    expect(marina.last().text).toContain('Отзывов пока нет.');
   });
 
   test('отзывы школы — «Сервис недоступен», а не «отзывов нет»', async () => {

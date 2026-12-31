@@ -60,8 +60,6 @@ test('сначала — о менторе; дальше — следующий,
   const answer = answerOf({ said: { [PEER_A]: 'Помог с проектом' } });
 
   expect(answer?.first?.personId).toBe(MENTOR);
-  expect(answer?.nextAfter(MENTOR)?.personId).toBe(PEER_B);
-  expect(answer?.nextAfter(PEER_B)).toBeUndefined();
   expect(answerOf({ role: 'mentor' })?.first?.personId).toBe(SUBJECT);
 });
 

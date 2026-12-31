@@ -17,7 +17,7 @@
 | Сторис | 5 |
 | Экран | 7 |
 | Уведомление | 5 |
-| Действие экрана | 26 |
+| Действие экрана | 25 |
 | Вклад | 2 |
 | Вариант вклада | 2 |
 
@@ -28,7 +28,7 @@
 | [Отзывы потока](readScopeReviews.md) `readScopeReviews` | Человек читает отзывы участников потока по одному — повод, кто кому и текст — и возвращается к потоку. | hint: Узнай, что участники потока пишут друг о друге; callers: user; goal: чтобы увидеть, как участники потока оценивают учёбу и друг друга; start: openSchoolUi/peer-review/scopeReviews |
 | [Отзыв целиком](readWholeReview.md) `readWholeReview` | Человек дочитывает отзыв или ответ на него, который не поместился на карточке. | hint: Дочитай то, что не поместилось; callers: user; goal: чтобы прочесть отзыв до конца; start: openSchoolUi/peer-review/wholeReview |
 | [Ответ на отзывы](sayOwnReviewWord.md) `sayOwnReviewWord` | Тот, о ком написали отзывы, отвечает на них или редактирует ответ. | hint: Ответь на отзывы о тебе; callers: user; goal: чтобы рядом с отзывами был виден и мой ответ; start: openSchoolUi/peer-review/reviewOwnWord |
-| [Отзывы после потока](writeFateReviews.md) `writeFateReviews` | Учёба студента в потоке кончилась: он пишет о менторе, ментор — о нём, затем студент — о соучениках, по одному. Написанное редактируют в любой день. | hint: Напиши отзыв, пока окно открыто; callers: user; goal: чтобы ментор, соученики и школа узнали, что было полезно и что мешало; start: openSchoolUi/peer-review/reviewInput |
+| [Отзывы после потока](writeFateReviews.md) `writeFateReviews` | Учёба студента в потоке кончилась: он пишет о менторе, ментор — о нём, затем студент, если хочет, — о соучениках, по одному. Написанное редактируют в любой день. | hint: Напиши отзыв, пока окно открыто; callers: user; goal: чтобы ментор, соученики и школа узнали, что было полезно и что мешало; start: openSchoolUi/peer-review/reviewInput |
 | [Отзывы](writeReviews.md) `writeReviews` | Человек выбирает своё открытое окно и пишет отзывы по одному. | hint: Расскажи о менторе и соучениках, пока открыто окно отзывов; callers: user; goal: чтобы поделиться отзывом и помочь школе стать лучше; start: openSchoolUi/peer-review/reviewHub |
 
 ## Экран
@@ -38,7 +38,7 @@
 | [Окно отзывов](reviewCampaign.md) `reviewCampaign` | О ком человек уже написал и о ком ещё может: написанное редактируют, пропущенное дописывают в любой день. | hint: Напиши отзыв или отредактируй написанный; examples: student, finished, skipped, left, leftStopped, mentor, mentorFinished, unnamed, closed, returned, missing |
 | [Как писать отзыв](reviewGuide.md) `reviewGuide` | Справка по отзыву: что и как писать. Действий нет. | hint: Короткие принципы честного и полезного отзыва; examples: default |
 | [💬 Мои отзывы](reviewHub.md) `reviewHub` | Открытые окна отзывов человека: о чьей учёбе, до какого часа и ответил ли. | hint: Выбери окно и напиши отзыв; examples: empty, student, mixed, paged |
-| [Отзыв](reviewInput.md) `reviewInput` | Отзыв одному человеку: написать, отредактировать или пропустить. Первым пишут о менторе (ментор — о студенте), о соучениках — после, по одному. | hint: Напиши отзыв или пропусти; primary: write; examples: toMentor, toMentorLeft, mentorToStudent, toPeer, unsent, edit, editLong, untitled, mentorFirst, closed, returned, missing, noRecipient |
+| [Отзыв](reviewInput.md) `reviewInput` | Отзыв одному человеку: написать или отредактировать. Первым пишут о менторе (ментор — о студенте), его можно пропустить; о соучениках — после, по желанию. | hint: Напиши отзыв или пропусти; primary: write; examples: toMentor, toMentorLeft, mentorToStudent, toPeer, unsent, edit, editLong, untitled, mentorFirst, closed, returned, missing, noRecipient |
 | [💬 Ответить](reviewOwnWord.md) `reviewOwnWord` | Тот, о ком написали отзывы, отвечает на них — одним текстом на все отзывы окна; его можно отредактировать. | hint: Ответь на отзывы о тебе; primary: write; examples: first, said, longest, early, nothing, missing |
 | [💬 Отзывы потока](scopeReviews.md) `scopeReviews` | Отзывы потока по одному, новые сверху: повод с потоком и сроком учёбы, дата, автор и адресат с ролью и статусом, сколько ответило, листание, текст и ответ адресата. Видны отзывы только закрытых окон. | hint: Прочитай, что участники потока написали друг о друге; examples: empty, toMentor, toClassmate, toLeftStudent, answered, mine, longestOwnWord, unknownNames, longest |
 | [🕓 Целиком](wholeReview.md) `wholeReview` | Отзыв и ответ на него целиком, по одному тексту на странице: чьи и когда написаны. Видно всем, когда окно отзывов закрыто. | hint: Дочитай то, что не поместилось; examples: review, ownWord, missing, longest |

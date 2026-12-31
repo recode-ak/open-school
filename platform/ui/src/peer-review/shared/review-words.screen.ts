@@ -24,7 +24,6 @@ import {
   CAMPAIGN_A,
   MENTOR,
   PEER_A,
-  PEER_B,
   STREAM_TITLE,
   STUDENT,
 } from './review-examples';
@@ -88,15 +87,16 @@ const params = (recipientId: string) => ({
 
 /**
  * Один отзыв: написать, дополнить, отредактировать. Первый — о менторе, а у ментора
- * о студенте: с ним или с «Пропустить» ответ закончен, и дальше экран сам
- * предлагает соучеников по одному. Каждый отзыв уходит сразу. Имя и ключи адреса
- * прежние — для кнопок старых сообщений.
+ * о студенте: с ним или с «Пропустить» ответ закончен, дальше пишут о соучениках.
+ * Каждый отзыв уходит сразу. После отзыва и пропуска — всегда окно, а ввод о
+ * человеке открывает только кнопка с его именем: сообщение, посланное следом, не
+ * станет отзывом о другом. Имя и ключи адреса прежние — для кнопок старых сообщений.
  */
 export const ReviewWordsScreenDef = ScreenDef.define({
   name: 'reviewInput',
   label: 'Отзыв',
   description:
-    'Отзыв одному человеку: написать, отредактировать или пропустить. Первым пишут о менторе (ментор — о студенте), о соучениках — после, по одному.',
+    'Отзыв одному человеку: написать или отредактировать. Первым пишут о менторе (ментор — о студенте), его можно пропустить; о соучениках — после, по желанию.',
   hint: 'Напиши отзыв или пропусти',
   params: v.strictObject({
     campaignId: F.uuid('строки спрошенного — чей это ответ в круге отзывов'),
@@ -112,15 +112,12 @@ export const ReviewWordsScreenDef = ScreenDef.define({
     ),
     closesAt: v.optional(ReviewRoundFields.closesAt),
     review: v.optional(review),
-    nextId: v.optional(
-      F.uuid('следующего, о ком ещё не написано; нет — этот последний'),
-    ),
   }),
   actions: {
     write: {
       label: '✍️ Написать',
       description:
-        'Записывает отзыв; повтор ставит новый текст вместо прежнего. Первый отзыв заканчивает ответ. Дальше — следующий человек, а после последнего — окно.',
+        'Записывает отзыв; повтор ставит новый текст вместо прежнего. Первый отзыв заканчивает ответ. Дальше — окно.',
       hint: 'Просто отправь текст отзыва сообщением',
       uc: WriteReviewUcDef,
       input: v.object({
@@ -131,21 +128,15 @@ export const ReviewWordsScreenDef = ScreenDef.define({
           ReviewTextSchema,
         ),
       }),
-      to: (): readonly AnyScreenDef[] => [
-        ReviewWordsScreenDef,
-        ReviewRoundScreenDef,
-      ],
+      to: (): readonly AnyScreenDef[] => [ReviewRoundScreenDef],
     },
     finish: {
       label: '⏭ Пропустить',
       description:
-        'Ответ закончен без отзыва о менторе, а у ментора — о студенте; написать можно и потом.',
+        'Ответ закончен без отзыва о менторе, а у ментора — о студенте; написать можно и потом. Дальше — окно.',
       hint: 'Не писать сейчас: написать можно и потом',
       uc: FinishAnswerUcDef,
-      to: (): readonly AnyScreenDef[] => [
-        ReviewWordsScreenDef,
-        ReviewRoundScreenDef,
-      ],
+      to: (): readonly AnyScreenDef[] => [ReviewRoundScreenDef],
     },
     send: {
       label: '✅ Отправить',
@@ -153,19 +144,7 @@ export const ReviewWordsScreenDef = ScreenDef.define({
         'Отзыв записался, а ответ закончить не вышло: заканчивает его с этим текстом.',
       hint: 'Отправить этот текст как есть',
       uc: FinishAnswerUcDef,
-      to: (): readonly AnyScreenDef[] => [
-        ReviewWordsScreenDef,
-        ReviewRoundScreenDef,
-      ],
-    },
-    skip: {
-      label: '⏭ Пропустить',
-      description: 'К следующему человеку, а после последнего — к окну.',
-      hint: 'Не писать о нём сейчас: написать можно и потом',
-      to: (): readonly AnyScreenDef[] => [
-        ReviewWordsScreenDef,
-        ReviewRoundScreenDef,
-      ],
+      to: (): readonly AnyScreenDef[] => [ReviewRoundScreenDef],
     },
     guide: {
       label: '❔ Как писать отзыв',
@@ -210,7 +189,7 @@ export const ReviewWordsScreenDef = ScreenDef.define({
       description: 'Студент закончил учёбу; первым пишет о менторе.',
       params: params(MENTOR),
       data: {
-        ...{ status: 'open', closesAt: EXAMPLE_CLOSES_AT, nextId: PEER_A },
+        ...{ status: 'open', closesAt: EXAMPLE_CLOSES_AT },
         review: TO_MENTOR,
       },
     },
@@ -236,10 +215,11 @@ export const ReviewWordsScreenDef = ScreenDef.define({
     },
     toPeer: {
       label: 'Соученику',
-      description: 'О менторе написано или пропущено, дальше — соученики.',
+      description:
+        'О менторе написано или пропущено; о соученике — по кнопке с его именем.',
       params: params(PEER_A),
       data: {
-        ...{ status: 'finished', closesAt: EXAMPLE_CLOSES_AT, nextId: PEER_B },
+        ...{ status: 'finished', closesAt: EXAMPLE_CLOSES_AT },
         review: BASE,
       },
     },
@@ -249,7 +229,7 @@ export const ReviewWordsScreenDef = ScreenDef.define({
         'polis замолчал между записью и окончанием ответа: текст цел, его отправляют или заменяют.',
       params: params(MENTOR),
       data: {
-        ...{ status: 'open', closesAt: EXAMPLE_CLOSES_AT, nextId: PEER_A },
+        ...{ status: 'open', closesAt: EXAMPLE_CLOSES_AT },
         review: { ...TO_MENTOR, currentText: CURRENT },
       },
     },

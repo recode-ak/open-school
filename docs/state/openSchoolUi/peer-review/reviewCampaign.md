@@ -11,7 +11,7 @@
 - → Перехватывает ошибку: `dmg-core/SERVER_INTERNAL`, `dmg-core/SERVICE_UNAVAILABLE`
 - → Читает UC: [Мой ответ в круге](../../open-school/questionnaires/getMyAnswer.md) (внешний модуль), [Поток](../../open-school/stream/getStream.md), [Люди по списку uuid](../../open-school/user/getUsersByIds.md) (внешний модуль)
 - ← Включает: [Отзывы после потока](writeFateReviews.md), [Отзывы](writeReviews.md)
-- ← Ведёт на экран: [Открыть окно](reviewHub.md#open), [⏭ Пропустить](reviewInput.md#finish), [✅ Отправить](reviewInput.md#send), [⏭ Пропустить](reviewInput.md#skip), [↩️ К окну отзывов](reviewInput.md#toRound), [✍️ Написать](reviewInput.md#write)
+- ← Ведёт на экран: [Открыть окно](reviewHub.md#open), [⏭ Пропустить](reviewInput.md#finish), [✅ Отправить](reviewInput.md#send), [↩️ К окну отзывов](reviewInput.md#toRound), [✍️ Написать](reviewInput.md#write)
 - ← Ведёт на экран: [Остался один день](reviewLastDay.md)
 
 ## Состав

@@ -73,12 +73,6 @@ export class ReviewAnswer {
     return this.recipients.find(({ part }) => part !== 'classmates');
   }
 
-  /** Следующий после этого человека, о ком ещё не написано. */
-  nextAfter(personId: string): Recipient | undefined {
-    const at = this.recipients.findIndex((one) => one.personId === personId);
-    return this.recipients.slice(at + 1).find(({ text }) => text === undefined);
-  }
-
   private textFor(part: string, personId: string): string | undefined {
     const said = this.mine.answer.steps.find(
       (step) => step.part === part && step.personId === personId,

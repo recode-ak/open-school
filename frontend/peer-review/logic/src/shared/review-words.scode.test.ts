@@ -31,7 +31,7 @@ import {
 } from '../peer-review-rounds.test-kit';
 import type { RoundSpec } from '../peer-review-rounds.test-kit.types';
 
-// Ввод отзыва: сначала о менторе, дальше экран сам ведёт по соученикам.
+// Ввод отзыва: сначала о менторе; записан или пропущен — снова окно.
 
 const trace = requestTrace('r-act');
 const TEXT = 'Терпеливо разбирала мои ошибки';
@@ -64,19 +64,17 @@ const worldOf = (spec: RoundSpec = {}) => {
   const world = new RoundsWorld();
   return { world, id: world.add(spec), kit: world.kit() };
 };
-/** Адреса, куда экран ведёт дальше. */
-const words = (campaignId: string, recipientId: string) =>
-  movedTo('reviewInput', { campaignId, recipientId });
+/** Адрес, куда экран ведёт дальше. */
 const round = (campaignId: string) => movedTo('reviewCampaign', { campaignId });
 
 describe('ввод отзыва — что на экране', () => {
-  test('о менторе: кому, по какому потоку, до какого часа и кто следующий', async () => {
+  test('о менторе: кому, по какому потоку, до какого часа', async () => {
     const { kit, id } = worldOf();
 
     const screen = await open(kit, id);
 
     expect(dataOf(screen)).toEqual({
-      ...{ status: 'open', closesAt: CLOSES_AT, nextId: PEER_A },
+      ...{ status: 'open', closesAt: CLOSES_AT },
       review: {
         ...{ title: STREAM_TITLE, context: 'stream_fate', myRole: 'subject' },
         ...{ recipientRole: 'mentor', name: NAMES[MENTOR] },
@@ -86,19 +84,19 @@ describe('ввод отзыва — что на экране', () => {
     expect(actionsOf(screen)).toEqual(['finish', 'guide', 'hub', 'write']);
   });
 
-  test('о соученике, когда ответ закончен: пишут или идут к следующему', async () => {
+  test('о соученике, когда ответ закончен: пишут или возвращаются в окно, пропускать нечего', async () => {
     const { kit, id } = worldOf({ finished: true });
 
     const screen = await open(kit, id, PEER_A);
 
     expect(dataOf(screen)).toMatchObject({
-      ...{ status: 'finished', nextId: PEER_B },
+      status: 'finished',
       review: { recipientRole: 'student', name: NAMES[PEER_A] },
     });
-    expect(actionsOf(screen)).toEqual(['guide', 'hub', 'skip', 'write']);
+    expect(actionsOf(screen)).toEqual(['guide', 'hub', 'toRound', 'write']);
   });
 
-  test('отзыв стоит — показан и редактируется, пропускать нечего', async () => {
+  test('отзыв стоит — показан и редактируется', async () => {
     const { kit, id } = worldOf({ finished: true, said: { [PEER_A]: TEXT } });
 
     const screen = await open(kit, id, PEER_A);
@@ -158,19 +156,13 @@ describe('ввод отзыва — что на экране', () => {
 });
 
 describe('ввод отзыва — запись', () => {
-  test('весь путь: ментор, соученик, соученик — и окно', async () => {
+  test('ментор, соученик, соученик — после каждой записи окно, а не ввод о следующем', async () => {
     const { world, kit, id } = worldOf();
-    const note = WRITTEN.label;
+    const toRound = { ...round(id), note: WRITTEN.label };
 
-    expect(await write(await open(kit, id), `  ${TEXT}\n`)).toEqual({
-      ...{ ...words(id, PEER_A), note },
-    });
-    expect(await write(await open(kit, id, PEER_A))).toEqual({
-      ...{ ...words(id, PEER_B), note },
-    });
-    expect(await write(await open(kit, id, PEER_B))).toEqual({
-      ...{ ...round(id), note },
-    });
+    expect(await write(await open(kit, id), `  ${TEXT}\n`)).toEqual(toRound);
+    expect(await write(await open(kit, id, PEER_A))).toEqual(toRound);
+    expect(await write(await open(kit, id, PEER_B))).toEqual(toRound);
     expect(world.saidIn(id)).toEqual({
       ...{ [MENTOR]: TEXT, [PEER_A]: TEXT, [PEER_B]: TEXT },
     });
@@ -179,30 +171,17 @@ describe('ввод отзыва — запись', () => {
     });
   });
 
-  test('«Пропустить» о менторе заканчивает ответ, о соученике — только ведёт дальше', async () => {
+  test('«Пропустить» заканчивает ответ без отзыва и ведёт в окно', async () => {
     const { world, kit, id } = worldOf();
 
-    expect(await press(await open(kit, id), 'finish')).toEqual(
-      words(id, PEER_A),
-    );
-    expect(await press(await open(kit, id, PEER_A), 'skip')).toEqual(
-      words(id, PEER_B),
-    );
-    expect(await press(await open(kit, id, PEER_B), 'skip')).toEqual(round(id));
+    expect(await press(await open(kit, id), 'finish')).toEqual(round(id));
     expect(sentIn(kit, FinishAnswerUcDef.name)).toEqual([{ askedId: id }]);
     expect(world.saidIn(id)).toEqual({});
   });
 
-  test('ментор пишет об одном — после отзыва сразу окно', async () => {
-    const { kit, id } = worldOf({ role: 'mentor' });
-
-    expect(await write(await open(kit, id, SUBJECT))).toMatchObject(round(id));
-  });
-
-  test('кому уже написано, того не предлагаем; правка ведёт в окно', async () => {
+  test('правка тоже ведёт в окно', async () => {
     const { kit, id } = worldOf({ finished: true, said: { [PEER_A]: TEXT } });
 
-    expect(await write(await open(kit, id))).toMatchObject(words(id, PEER_B));
     expect(
       await write(await open(kit, id, PEER_A), 'Дополнил мысль'),
     ).toMatchObject({ ...round(id), note: WRITTEN.label });
@@ -220,7 +199,7 @@ describe('ввод отзыва — запись', () => {
     const { kit, id } = worldOf({ said: { [MENTOR]: TEXT } });
 
     expect(await press(await open(kit, id), 'send')).toEqual({
-      ...{ ...words(id, PEER_A), note: WRITTEN.label },
+      ...{ ...round(id), note: WRITTEN.label },
     });
     expect(sentIn(kit, FinishAnswerUcDef.name)).toEqual([{ askedId: id }]);
   });
