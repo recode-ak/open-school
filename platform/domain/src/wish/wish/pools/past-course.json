@@ -1,0 +1,338 @@
+{
+  "29adc3be-873e-47ec-aa30-61f5e6e25d4e": {
+    "questions": [
+      {
+        "question": "Как ты нашел нас?",
+        "questionCode": "how_found",
+        "type": "choice",
+        "multiple": true,
+        "answers": [
+          {
+            "answer": "Через знакомых",
+            "answerCode": "friends"
+          },
+          {
+            "answer": "Инстаграм",
+            "answerCode": "instagram"
+          },
+          {
+            "answer": "Телеграм",
+            "answerCode": "telegram"
+          },
+          {
+            "answer": "Расклеяные баннеры",
+            "answerCode": "banners"
+          },
+          {
+            "answer": "Раздаваемые флаеры",
+            "answerCode": "flyers"
+          },
+          {
+            "answer": "Другое",
+            "answerCode": "other",
+            "withText": true
+          }
+        ]
+      },
+      {
+        "question": "Почему мы заинтересовали тебя?",
+        "questionCode": "interest_reason",
+        "type": "choice",
+        "multiple": true,
+        "answers": [
+          {
+            "answer": "Так бесплатно же!",
+            "answerCode": "free"
+          },
+          {
+            "answer": "Кажется вы профессионалы",
+            "answerCode": "professionals"
+          },
+          {
+            "answer": "Понравился контент рекламы и/или сайта",
+            "answerCode": "content"
+          },
+          {
+            "answer": "Вдохновили отзывы на сайте",
+            "answerCode": "reviews"
+          },
+          {
+            "answer": "Личный отзыв от друга",
+            "answerCode": "friend_review"
+          },
+          {
+            "answer": "Другое",
+            "answerCode": "other",
+            "withText": true
+          }
+        ]
+      },
+      {
+        "question": "Какой у тебя опыт программирования?",
+        "questionCode": "experience",
+        "type": "choice",
+        "multiple": false,
+        "answers": [
+          {
+            "answer": "Я новичок, хочу начать",
+            "answerCode": "beginner"
+          },
+          {
+            "answer": "Я пробовал научиться, но одному сложно",
+            "answerCode": "tried_alone"
+          },
+          {
+            "answer": "Я кое что знаю и умею, но нужен опытный друг",
+            "answerCode": "some_knowledge"
+          },
+          {
+            "answer": "Я все знаю, здесь потому что интересно посмотреть)",
+            "answerCode": "advanced"
+          }
+        ]
+      },
+      {
+        "question": "Какой язык программирования тебе интересен?",
+        "questionCode": "language",
+        "type": "choice",
+        "multiple": false,
+        "answers": [
+          {
+            "answer": "JS/TS — распространнённый язык, является стандартом в web-разработке. Выбери, если хочешь развиваться во frontend, backend или fullstack.",
+            "answerCode": "js_ts"
+          },
+          {
+            "answer": "Python — лёгкий, удобный язык, широко используется в data science, машинном обучении, backend-разработке и автоматизации.",
+            "answerCode": "python"
+          },
+          {
+            "answer": "Пока не знаю / мне всё равно",
+            "answerCode": "unsure"
+          }
+        ]
+      },
+      {
+        "question": "Какой формат обучения тебя интересует?",
+        "questionCode": "format",
+        "type": "choice",
+        "multiple": false,
+        "answers": [
+          {
+            "answer": "Офлайн: я живу в г. Уральск и хочу обучение по максимуму",
+            "answerCode": "offline"
+          },
+          {
+            "answer": "Онлайн: я живу в другом городе, а так бы выбрал офлайн",
+            "answerCode": "online_other_city"
+          },
+          {
+            "answer": "Онлайн: живу в г. Уральск, но не могу учиться офлайн",
+            "answerCode": "online_uralsk"
+          },
+          {
+            "answer": "Онлайн: люблю быть сам с собой",
+            "answerCode": "online_solo"
+          }
+        ]
+      },
+      {
+        "question": "Определи свой темп и цели",
+        "questionCode": "goals",
+        "type": "choice",
+        "multiple": false,
+        "answers": [
+          {
+            "answer": "6–9 месяцев (Low-code / No-code) — хочу быстро начать делать проекты без глубокого погружения в программирование, автоматизировать задачи, создавать простые приложения и сайты-визитки.",
+            "answerCode": "lowcode"
+          },
+          {
+            "answer": "12–18 месяцев (Full-разработчик) — готов погружаться глубоко, разбираться в архитектуре, алгоритмах, базах данных и стать востребованным программистом.",
+            "answerCode": "fullstack"
+          },
+          {
+            "answer": "Пока не определился — хочу начать, а дальше посмотрим по ощущениям.",
+            "answerCode": "undecided"
+          }
+        ]
+      },
+      {
+        "question": "Выбери подходящую интенсивность обучения",
+        "questionCode": "intensity",
+        "type": "choice",
+        "multiple": false,
+        "answers": [
+          {
+            "answer": "Базовый: Учу теорию дома + 2 раза в неделю по 2 часа занятий с ментором (гибкий график)",
+            "answerCode": "base"
+          },
+          {
+            "answer": "Интенсивный: Учусь активно 5 дней в неделю по 4-6 часов в день. Из них 2 часа разбора с ментором (полное погружение)",
+            "answerCode": "intensive"
+          }
+        ]
+      },
+      {
+        "question": "Какой день недели для тебя предпочтителен?",
+        "questionCode": "base_days",
+        "type": "choice",
+        "multiple": true,
+        "condition": {
+          "questionCode": "intensity",
+          "answerCodes": ["base"]
+        },
+        "answers": [
+          {
+            "answer": "Любой день",
+            "answerCode": "any"
+          },
+          {
+            "answer": "Понедельник",
+            "answerCode": "mon"
+          },
+          {
+            "answer": "Вторник",
+            "answerCode": "tue"
+          },
+          {
+            "answer": "Среда",
+            "answerCode": "wed"
+          },
+          {
+            "answer": "Четверг",
+            "answerCode": "thu"
+          },
+          {
+            "answer": "Пятница",
+            "answerCode": "fri"
+          },
+          {
+            "answer": "Суббота",
+            "answerCode": "sat"
+          }
+        ]
+      },
+      {
+        "question": "Какое время занятий для тебя предпочтительно?",
+        "questionCode": "base_time",
+        "type": "choice",
+        "multiple": true,
+        "condition": {
+          "questionCode": "intensity",
+          "answerCodes": ["base"]
+        },
+        "answers": [
+          {
+            "answer": "Любое время",
+            "answerCode": "any"
+          },
+          {
+            "answer": "До 9 утра",
+            "answerCode": "before_9"
+          },
+          {
+            "answer": "9-11 утра",
+            "answerCode": "9_11"
+          },
+          {
+            "answer": "11-13 дня",
+            "answerCode": "11_13"
+          },
+          {
+            "answer": "14-16 дня",
+            "answerCode": "14_16"
+          },
+          {
+            "answer": "16-18 дня",
+            "answerCode": "16_18"
+          },
+          {
+            "answer": "18-20 вечера",
+            "answerCode": "18_20"
+          },
+          {
+            "answer": "после 20 вечера",
+            "answerCode": "after_20"
+          }
+        ]
+      },
+      {
+        "question": "Какое время занятий для тебя предпочтительно?",
+        "questionCode": "intensive_time",
+        "type": "choice",
+        "multiple": false,
+        "condition": {
+          "questionCode": "intensity",
+          "answerCodes": ["intensive"]
+        },
+        "answers": [
+          {
+            "answer": "Любое время",
+            "answerCode": "any"
+          },
+          {
+            "answer": "До обеда (9 утра до 13 дня)",
+            "answerCode": "before_noon"
+          },
+          {
+            "answer": "После обеда (14 дня до 18 вечера)",
+            "answerCode": "after_noon"
+          },
+          {
+            "answer": "Вечером (после 18 вечера)",
+            "answerCode": "in_the_evening"
+          }
+        ]
+      },
+      {
+        "question": "Расскажи подробнее, чего ты хочешь достичь с помощью наших курсов? Какие у тебя ожидания и цели?",
+        "questionCode": "goal_text",
+        "type": "text"
+      }
+    ]
+  },
+  "dddddddd-dddd-4ddd-8ddd-dddddddddddd": {
+    "questions": [
+      {
+        "question": "Какой у тебя опыт?",
+        "questionCode": "experience_level",
+        "type": "choice",
+        "multiple": false,
+        "answers": [
+          {
+            "answer": "Новичок",
+            "answerCode": "novice"
+          },
+          {
+            "answer": "Средний",
+            "answerCode": "middle"
+          },
+          {
+            "answer": "Сеньор. Точно (100%)!",
+            "answerCode": "senior"
+          }
+        ]
+      },
+      {
+        "question": "Опиши свою цель. Что хочешь достичь?",
+        "questionCode": "goal_text",
+        "type": "text"
+      },
+      {
+        "question": "Как удобнее учиться?",
+        "questionCode": "study_format",
+        "type": "choice",
+        "multiple": true,
+        "answers": [
+          {
+            "answer": "Вечером",
+            "answerCode": "evening"
+          },
+          {
+            "answer": "Выходные",
+            "answerCode": "weekend"
+          }
+        ]
+      }
+    ]
+  }
+}

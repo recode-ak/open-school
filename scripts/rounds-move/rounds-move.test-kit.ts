@@ -1,5 +1,5 @@
 import { join } from 'node:path';
-import { findCoursePool } from '@o-scl/domain/wish/contract';
+import { pastCoursePools } from '@o-scl/domain/wish/testing';
 import { testUuid } from 'dmg-core/testing';
 import { OldRecordFiles } from './old-records';
 import type {
@@ -55,12 +55,12 @@ export const oldReview = (
 type Asks = OldQuestionnaire['questionPool']['questions'];
 type Answers = OldQuestionnaire['answers'];
 
-/** Вопросы курса, как их хранила прежняя анкета. */
-export const questionsOf = (courseId: string): Asks => {
-  const pool = findCoursePool(courseId);
-  if (!pool) throw new Error(`у курса нет анкеты: ${courseId}`);
-  return pool.questions;
-};
+/**
+ * Вопросы курса, как их хранила прежняя анкета: на день переноса, а не из пула —
+ * нынешние вопросы у курса другие, и перенос обязан взять их из записи.
+ */
+export const questionsOf = (courseId: keyof typeof pastCoursePools): Asks =>
+  pastCoursePools[courseId].questions as Asks;
 
 /** Ответы по порядку, через час: код вопроса — код варианта и слова. */
 export const answers = (

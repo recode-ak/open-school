@@ -1,4 +1,6 @@
 import { afterEach, describe, expect, it, setDefaultTimeout } from 'bun:test';
+import { cpSync } from 'node:fs';
+import { join } from 'node:path';
 import { RoundsMovedMark, TEST_SCHOOL } from '@o-scl/assembly';
 import { DerivedPolisIds, TestOpenSchoolApp } from '@o-scl/assembly/testing';
 import { openSchoolSubject } from '@o-scl/domain/member/testing';
@@ -18,6 +20,7 @@ import {
   SaveAnswerUcDef,
 } from '@o-scl/domain/questionnaires/contract';
 import {
+  CreateCourseWishUcDef,
   FinishCourseQuestionnaireUcDef,
   RemindCourseQuestionnairesJobDef,
   SyncCourseRoundsJobDef,
@@ -29,6 +32,7 @@ import { Trace } from 'dmg-core/app';
 import { expectOk, testTrace, testUuid, useTempDir } from 'dmg-core/testing';
 import { LIVE_POLIS_TIMEOUT_MS } from './rounds-move/live-polis.test-kit';
 import { MovedWorld } from './rounds-move/moved-world.test-kit';
+import { PolisRounds } from './rounds-move/polis-rounds';
 import {
   COURSE,
   day,
@@ -47,6 +51,7 @@ setDefaultTimeout(LIVE_POLIS_TIMEOUT_MS);
 
 const dir = useTempDir('rounds-move-school-');
 const DAY = 86_400_000;
+const COURSES = join(import.meta.dir, '../data/fixtures/courses');
 let world: MovedWorld;
 afterEach(async () => {
   await world.polis.stop();
@@ -81,6 +86,14 @@ const school = () => {
         expect(expectOk(res).failed).toBe(0);
       }
       await bus.delivered();
+    },
+    /** «Хочу» на курс: какую анкету дали. */
+    want: async (uuid: string) => {
+      const command = CreateCourseWishUcDef.command({ courseId: COURSE });
+      const by = new UserCaller(openSchoolSubject({ uuid }));
+      return expectOk(
+        await apiApp.dispatch(WishModuleDef, command, by, testTrace()),
+      );
     },
     finish: async (uuid: string, questionnaireId: string) => {
       const command = FinishCourseQuestionnaireUcDef.command({
@@ -118,6 +131,29 @@ describe('школа после переноса', () => {
     });
     await app.finish(personId, askedId);
     expect(await world.wishes(name)).toEqual(['confirmed']);
+  });
+
+  it('«Хочу» у начатой прежней анкеты ведёт в неё же: вопросы прежние, второго круга нет', async () => {
+    world = await MovedWorld.start(dir());
+    cpSync(COURSES, dir().file('courses'), { recursive: true });
+    const [asked] = MovedWorld.goingOn().asked;
+    if (!asked) throw new Error('в открытой анкете никого не спросили');
+    const { askedId, personId } = asked;
+    const polis = new PolisRounds(world.call);
+    const before = (await polis.all()).length;
+
+    const { questionnaireId } = await school().want(personId);
+
+    expect(questionnaireId).toBe(askedId);
+    expect(await polis.all()).toHaveLength(before);
+    expect(await world.wishes('сомневающаяся')).toEqual(['pending']);
+    const mine = await polis.mine(askedId, personId);
+    const left = mine?.answer.steps.filter(({ state }) => state === 'empty');
+    expect(left?.map(({ question }) => question)).toEqual([
+      'base_days',
+      'base_time',
+      'goal_text',
+    ]);
   });
 
   it('желание, чья анкета закончена до переноса: сверка закрепляет его, и ментор узнаёт', async () => {

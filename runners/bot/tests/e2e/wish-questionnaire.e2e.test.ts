@@ -11,8 +11,8 @@ import { Wisher } from '../helpers/wisher';
 // Желание на курс в беседе: мир `core-education` на сборке `OpenSchoolBot`,
 // polis — в памяти. «Хочу» открывает анкету, «Готово» закрепляет желание,
 // «Прервать» и «Я передумал» снимают его; уход, перезапуск и возврат — на том же
-// вопросе; настоящий пул «UX/UI» — ветки, «Другое» и ни одной обрезки.
-// Граница: polis молчит — `questionnaire-polis-silent.e2e.test.ts`; «Новая
+// вопросе. Граница: настоящие вопросы курса, ветки и уточнения —
+// `fullstack-questionnaire.e2e.test.ts`; polis молчит — `questionnaire-polis-silent.e2e.test.ts`; «Новая
 // задача» и сводка — `tasks.e2e.test.ts`; обрывы и сверка —
 // `open-school-app.wish-rounds.test.ts`; тексты — снимки.
 
@@ -22,8 +22,6 @@ const POOL_CARD = 'Тест. Курс';
 /** Курс без пула анкеты: желание фиксируется сразу. */
 const INSTANT_COURSE_ID = 'fafafafa-baba-4aba-8aba-babababababa';
 const INSTANT_CARD = 'Основы программирования';
-const UX_COURSE_ID = '29adc3be-873e-47ec-aa30-61f5e6e25d4e';
-const UX_CARD = 'UX/UI Дизайн с нуля';
 
 const WANT = '🎓 Хочу пройти курс';
 const MY_WISH = '🎯 Моё желание';
@@ -32,7 +30,6 @@ const RECONSIDER = '🙅 Я передумал';
 const RESUME = '▶️ Продолжить анкету';
 const PREV = '◀️ Пред.';
 const NEXT = 'След. ▶️';
-const SKIP = '⏭️ Пропустить';
 const DONE = '✅ Готово';
 const TO_COURSE = '🎓 К курсу';
 const ABANDON = '⏹ Прервать анкету';
@@ -41,15 +38,9 @@ const NOVICE = '1';
 const MIDDLE = '2';
 const EVENING = '1';
 const WEEKEND = '2';
-/** «Другое» — шестой вариант первых двух вопросов «UX/UI». */
-const OTHER = '6';
-/** «UX/UI», интенсивность: «Базовый» и «Интенсивный». */
-const BASE = '1';
-const INTENSIVE = '2';
 /** Команда беседы: в идущей анкете нажимает «⏹ Прервать анкету» — с вопросом (пометка `back`, D-UI-179). */
 const BACK = '/back';
 const FINISHED = '✅ Анкета завершена';
-const TRIM_WARNING = 'текст обрезан по лимиту мессенджера';
 
 describe('желание на анкетный курс (беседа)', () => {
   let world: SchoolWorld;
@@ -68,8 +59,8 @@ describe('желание на анкетный курс (беседа)', () => {
     new Wisher(world.core.app, guest, courseId);
 
   /** Открытая анкета: её строка в polis. */
-  const opened = async (courseId = POOL_COURSE_ID): Promise<string> => {
-    const askedId = await wisher(courseId).open();
+  const opened = async (): Promise<string> => {
+    const askedId = await wisher().open();
     if (askedId === undefined) throw new Error('открытой анкеты нет');
     return askedId;
   };
@@ -89,8 +80,8 @@ describe('желание на анкетный курс (беседа)', () => {
     guest.lines().some((line) => line.text.includes(words));
 
   /** «Хочу» с карточки курса: человек на «Приглашении». */
-  const want = async (card = POOL_CARD): Promise<void> => {
-    await openCard(card);
+  const want = async (): Promise<void> => {
+    await openCard(POOL_CARD);
     await guest.press(WANT);
     await world.settled();
   };
@@ -282,100 +273,6 @@ describe('желание на анкетный курс (беседа)', () => {
       expect(await wisher().open()).toBeUndefined();
       expect(guest.labels()).toContain(WANT);
       expect(guest.labels()).not.toContain(MY_WISH);
-    });
-  });
-
-  describe('пул «UX/UI» (беседа)', () => {
-    const ux = () => wisher(UX_COURSE_ID);
-
-    /** От «Начать» до «интенсивности»: «Другое» с уточнением и без него. */
-    const toIntensity = async (): Promise<void> => {
-      await want(UX_CARD);
-      await guest.press(BEGIN);
-      await guest.press('1');
-      await guest.press(OTHER);
-      await guest.press(NEXT);
-      expect(guest.place().text).toContain('«Другое»');
-      await guest.say('Сосед рассказал');
-      await guest.press(OTHER);
-      await guest.press(NEXT);
-      await guest.press(SKIP);
-      for (let step = 0; step < 4; step += 1) await guest.press('1');
-      expect(guest.place().text).toContain('интенсивность');
-    };
-
-    const saidNow = async () =>
-      (await ux().questionnaire(await opened(UX_COURSE_ID))).said;
-
-    test('«Базовый»: «Другое» с уточнением и без, «Готово» закрепляет; ни одна подпись не обрезана', async () => {
-      await toIntensity();
-      const askedId = await opened(UX_COURSE_ID);
-      await guest.press(BASE);
-      await guest.press('2');
-      await guest.press('4');
-      await guest.press(NEXT);
-      await guest.press('3');
-      await guest.press(NEXT);
-      await guest.say('Хочу освоить профессию');
-      await guest.press(DONE);
-      await world.settled();
-
-      expect(guest.place().text).toContain(FINISHED);
-      expect(await ux().statuses()).toEqual(['confirmed']);
-      const { said: answers } = await ux().questionnaire(askedId);
-      expect(answers).toMatchObject({
-        how_found: {
-          options: ['friends', 'other'],
-          clarify: { other: 'Сосед рассказал' },
-        },
-        interest_reason: { options: ['other'] },
-        intensity: { options: ['base'] },
-        base_days: { options: ['mon', 'wed'] },
-        base_time: { options: ['9_11'] },
-      });
-      expect(answers.interest_reason).not.toHaveProperty('clarify');
-      expect(JSON.stringify(world.core.logs)).not.toContain(TRIM_WARNING);
-    });
-
-    test('«Интенсивный»: своя ветка, «Готово» закрепляет', async () => {
-      await toIntensity();
-      const askedId = await opened(UX_COURSE_ID);
-      await guest.press(INTENSIVE);
-      await guest.press('4');
-      await guest.say('Хочу освоить профессию');
-      await guest.press(DONE);
-      await world.settled();
-
-      expect(await ux().statuses()).toEqual(['confirmed']);
-      const { said: answers } = await ux().questionnaire(askedId);
-      expect(answers).toMatchObject({
-        intensive_time: { options: ['in_the_evening'] },
-      });
-      expect(answers).not.toHaveProperty('base_days');
-    });
-
-    test('сменил ветку и вернулся — её ответов нет; третий вариант не стёр первых двух', async () => {
-      await toIntensity();
-      await guest.press(BASE);
-      await guest.press('2');
-      await guest.press('4');
-      await guest.press(NEXT);
-      await guest.press(PREV);
-      await guest.press('6');
-      await guest.press(NEXT);
-      expect(await saidNow()).toMatchObject({
-        base_days: { options: ['mon', 'wed', 'fri'] },
-      });
-
-      await guest.press(PREV);
-      await guest.press(PREV);
-      await guest.press(INTENSIVE);
-      await guest.press(PREV);
-      await guest.press(BASE);
-
-      expect(guest.place().text).toContain('Какой день недели');
-      expect(guest.labels().join()).not.toContain('✓');
-      expect(await saidNow()).not.toHaveProperty('base_days');
     });
   });
 });
