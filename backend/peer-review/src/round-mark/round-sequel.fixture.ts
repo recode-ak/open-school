@@ -1,3 +1,4 @@
+import { RoundMarkArDef } from '@o-scl/domain/peer-review';
 import { TaskTurnsFake } from '@o-scl/domain/projects/testing';
 import {
   type GetMyAnswerUcDef,
@@ -6,6 +7,7 @@ import {
   type ReviseAnswerUcDef,
 } from '@o-scl/domain/questionnaires/contract';
 import { type Identified, type OutputOf, ok, UserCaller } from 'dmg-core';
+import { VersionConflict } from 'dmg-core/app';
 import { StubFacade, testAppContext, testUuid } from 'dmg-core/testing';
 import { reviewDeps } from '../peer-review.fixture';
 import {
@@ -122,13 +124,25 @@ export class SequelWorld {
     });
   }
 
-  mark = async () => (await this.roundMarks.findById(ROUND))?.snapshot();
   /** Диск отметок отказал: записать нельзя. */
   broken(): this {
-    this.roundMarks.save = () => Promise.reject(new Error('диск полон'));
+    this.roundMarks.failOn(ROUND);
     return this;
   }
 
+  /** Отметку успел изменить кто-то ещё: запись не принята. */
+  conflicted(): this {
+    this.roundMarks.save = (mark) =>
+      Promise.reject(new VersionConflict(RoundMarkArDef, mark.uuid));
+    return this;
+  }
+
+  /** Предупреждения о пропавших сообщениях. */
+  lost = () =>
+    this.ctx.logs.filter(
+      ({ level, source }) => level === 'warn' && source === 'RoundSequels',
+    );
+  mark = async () => (await this.roundMarks.findById(ROUND))?.snapshot();
   events = () =>
     this.ctx.published.map(({ name, payload }) => ({ name, payload }));
   /** Что спросили и записали в polis, по порядку. */

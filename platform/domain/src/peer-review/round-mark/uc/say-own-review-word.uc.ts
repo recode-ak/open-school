@@ -45,5 +45,6 @@ export const SayOwnReviewWordUcDef = UseCaseDef.define({
     RoundErrors.NO_OWN_WORD,
     AnswerErrors.TOO_LONG,
   ],
-  emits: [RoundMarkEvents.ownWord],
+  // Утренний проход ещё не шёл — вместе с новым уходит и ждавшее с ночи
+  emits: [RoundMarkEvents.revised, RoundMarkEvents.ownWord],
 });

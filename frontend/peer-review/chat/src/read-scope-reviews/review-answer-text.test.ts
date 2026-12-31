@@ -121,6 +121,17 @@ describe('карточка отзыва из polis — текст', () => {
       expect(plain).toEndWith(', изменено 05.01.2027: «…»');
     });
 
+    test.each([
+      ['своего слова нет', undefined],
+      ['своё слово снято', { at: JAN_5, isRevised: true }],
+      ['своё слово влезло целиком', { text: 'Я', at: JAN_5, isRevised: false }],
+    ])('обрезан один отзыв, %s — ход к целому нужен', (_, ownWord) => {
+      const { ownWord: __, ...card } = longest(REVIEW_TEXT_MAX_LENGTH);
+      const long = { ...card, text: 'слово '.repeat(700) };
+
+      expect(textOf({ ...long, ...(ownWord && { ownWord }) }).isCut).toBe(true);
+    });
+
     test('отзыв, которого нет среди прежних текстов, стоит целиком', () => {
       const card = longest(REVIEW_WHOLE_ON_CARD);
 

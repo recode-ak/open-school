@@ -40,8 +40,8 @@ const PARTS = ['student', 'mentor', 'classmates'] as const satisfies Part[];
 
 /**
  * «Исправить», «Снять» и «Написать заново» после «Готово»: отзыв меняет polis, о
- * новом тексте школа сообщает тому, о ком он; написал впервые — как о новом отзыве. О снятии молчит и о правке, которая
- * ждала утра, — тоже.
+ * новом тексте школа сообщает тому, о ком он; написал впервые — как о новом отзыве.
+ * О снятии молчит и о правке, которая ждала утра, — тоже.
  *
  * @see ./revise-review.uc.test.ts
  */
@@ -114,7 +114,10 @@ export class ReviseReviewUc extends UseCaseFromDef<
     const { changed } = res.value;
     if (!changed) return ok({ changed });
 
-    const sequels = new RoundSequels(this.resolve, trace);
+    const sequels = new RoundSequels({
+      deps: this.resolve,
+      createUow: () => this.createUow(trace),
+    });
     const authorId = this.subject(caller).uuid;
     const review = { kind: 'revised', recipientId, authorId } as const;
     if (text === null) await sequels.silence(roundId, review);

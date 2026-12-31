@@ -140,6 +140,28 @@ describe('SayOwnReviewWordUc', () => {
     expect(world.events()).toEqual([]);
   });
 
+  it('с ночи ждёт правка отзыва, утренний проход ещё не шёл — говорит о том и другом', async () => {
+    const review = {
+      ...{ recipientId: SUBJECT, authorId: MENTOR, streamId: STREAM },
+      relation: 'mentor' as const,
+    };
+    world.roundMarks.seed({
+      ...{ uuid: ROUND, createdAt: 2, updatedAt: 2, version: 0, toldAt: 2 },
+      waiting: [{ kind: 'revised', ...review }],
+    });
+
+    expectOk(await say());
+
+    expect(world.events()).toEqual([
+      {
+        name: 'peer-review.round-mark.revised',
+        payload: { roundId: ROUND, ...review },
+      },
+      toAuthor(MENTOR),
+      toAuthor(MATE),
+    ]);
+  });
+
   describe('«Снять»', () => {
     const withWord = () =>
       world.polis
@@ -171,6 +193,19 @@ describe('SayOwnReviewWordUc', () => {
       expectOk(await say(null));
 
       expect(await world.mark()).not.toHaveProperty('waiting');
+    });
+
+    it('уже снято — polis молча согласен, менять было нечего', async () => {
+      withWord();
+      world.polis.answer(GetRoundUcDef, () =>
+        ok(
+          sentRound({
+            ownWords: [{ personId: SUBJECT, at: 3, erasedAt: 4 }],
+          }),
+        ),
+      );
+
+      expect(expectOk(await say(null))).toEqual({ changed: false });
     });
 
     it('снимать нечего — отказ polis как есть', async () => {

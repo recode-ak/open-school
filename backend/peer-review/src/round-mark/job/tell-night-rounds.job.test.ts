@@ -175,6 +175,20 @@ describe('TellNightRoundsJob', () => {
     expect(await roundMarks.findWaiting()).toHaveLength(1);
   });
 
+  it('слово сняли, пока до него дошла очередь, — о нём не говорит', async () => {
+    const mark = { ...untold(ROUND), toldAt: 2 };
+    roundMarks.seed({ ...mark, waiting });
+    const listed = await roundMarks.findWaiting();
+    roundMarks.findWaiting = async () => {
+      roundMarks.seed({ ...mark, version: 1 });
+      return listed;
+    };
+
+    expect(await run()).toMatchObject({ failed: 0 });
+
+    expect(ctx.published).toEqual([]);
+  });
+
   it('ночь ещё идёт — ждёт', async () => {
     ctx = testAppContext({ at: NIGHT });
     roundMarks.seed({ ...untold(ROUND), toldAt: 2, waiting });

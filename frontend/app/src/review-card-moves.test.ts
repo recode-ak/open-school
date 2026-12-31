@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import type { ReviewAnswerCard } from '@o-scl/ui';
+import { REVIEW_WHOLE_ON_CARD, type ReviewAnswerCard } from '@o-scl/ui';
 import { testUuid } from 'dmg-core/testing';
 import { ReviewCardMoves } from './review-card-moves';
 
@@ -34,6 +34,14 @@ test('к прежнему тексту — по адресу отзыва, к с
   expect(history.done(at).params).toEqual({ ...ADDRESS, page: 0 });
   expect(ownWord.done(at).params).toEqual({ roundId: ADDRESS.roundId });
   expect(myReview.done(at).params).toEqual({ campaignId: ADDRESS.askedId });
+});
+
+test('длинный отзыв карточка могла обрезать — ход к целому есть и без прежнего', () => {
+  const long = (length: number) =>
+    visibleOn({ ...CARD, text: 'с'.repeat(length) }).history;
+
+  expect(long(REVIEW_WHOLE_ON_CARD + 1)).toBe(YES);
+  expect(long(REVIEW_WHOLE_ON_CARD)).toBe(NO);
 });
 
 test('прежнее — когда оно есть или рядом своё слово; своё — только адресату, правка — только автору', () => {

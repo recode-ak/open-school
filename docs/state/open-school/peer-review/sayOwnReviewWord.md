@@ -11,7 +11,7 @@
 ## Связи
 
 - → Вызывает UC: [Стереть своё слово](../questionnaires/eraseOwnWord.md) (внешний модуль), [Круг целиком](../questionnaires/getRound.md) (внешний модуль), [Сказать своё слово](../questionnaires/sayOwnWord.md) (внешний модуль)
-- → Публикует: [Рядом с отзывом дописали своё](events.md#round-mark/ownWord)
+- → Публикует: [Рядом с отзывом дописали своё](events.md#round-mark/ownWord), [Отзыв изменён](events.md#round-mark/revised)
 - → Отказывает ошибкой: [Слишком много слов](../questionnaires/errors.md#answer/ANSWER_TOO_LONG) (внешний модуль), [О тебе здесь не говорили](../questionnaires/errors.md#round/ROUND_NOTHING_ABOUT_YOU) (внешний модуль), [Круга нет](../questionnaires/errors.md#round/ROUND_NOT_FOUND) (внешний модуль), [Своего слова нет](../questionnaires/errors.md#round/ROUND_NO_OWN_WORD) (внешний модуль), [Круг ещё идёт](../questionnaires/errors.md#round/ROUND_STILL_OPEN) (внешний модуль)
 - → Работает с агрегатом: [Отметка о круге отзывов](round-mark.md)
 - ← Вызывает UC: [🚫 Снять](../../openSchoolUi/peer-review/reviewOwnWord.md#erase), [✍️ Дописать](../../openSchoolUi/peer-review/reviewOwnWord.md#write)

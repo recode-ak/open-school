@@ -11,7 +11,7 @@
 ## Связи
 
 - → Вызывает UC: [Мой ответ в круге](../questionnaires/getMyAnswer.md) (внешний модуль), [Круг целиком](../questionnaires/getRound.md) (внешний модуль), [Поправить ответ](../questionnaires/reviseAnswer.md) (внешний модуль)
-- → Публикует: [Отзыв изменён](events.md#round-mark/revised)
+- → Публикует: [Рядом с отзывом дописали своё](events.md#round-mark/ownWord), [Отзыв изменён](events.md#round-mark/revised)
 - → Отказывает ошибкой: [Ответ не того вида](../questionnaires/errors.md#answer/ANSWER_DOES_NOT_FIT) (внешний модуль), [Ответ стёрт](../questionnaires/errors.md#answer/ANSWER_ERASED) (внешний модуль), [Об этом не спрашивали](../questionnaires/errors.md#answer/ANSWER_NOT_ASKED) (внешний модуль), [Ответ не закончен](../questionnaires/errors.md#answer/ANSWER_NOT_FINISHED) (внешний модуль), [Такого варианта нет](../questionnaires/errors.md#answer/ANSWER_NO_SUCH_OPTION) (внешний модуль), [Этого вопроса сейчас нет](../questionnaires/errors.md#answer/ANSWER_OFF_PATH) (внешний модуль), [Вопрос обязательный](../questionnaires/errors.md#answer/ANSWER_REQUIRED) (внешний модуль), [Слишком много слов](../questionnaires/errors.md#answer/ANSWER_TOO_LONG) (внешний модуль), [Круга нет](../questionnaires/errors.md#round/ROUND_NOT_FOUND) (внешний модуль)
 - → Работает с агрегатом: [Отметка о круге отзывов](round-mark.md)
 - ← Вызывает UC: [✍️ Отправить](../../openSchoolUi/peer-review/reviewRevision.md#write), [🚫 Снять](../../openSchoolUi/peer-review/reviewTakeBack.md#takeBack)

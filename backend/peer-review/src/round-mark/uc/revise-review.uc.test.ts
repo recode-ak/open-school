@@ -107,9 +107,35 @@ describe('ReviseReviewUc', () => {
     expect(expectOk(await revise())).toEqual({ changed: true });
 
     expect(world.events()).toEqual([]);
-    expect(world.ctx.logs).toContainEqual(
-      expect.objectContaining({ level: 'warn' }),
-    );
+    expect(world.lost()).toHaveLength(1);
+  });
+
+  it('отметку изменил кто-то ещё — тоже не отказ, а строка в журнале', async () => {
+    world.told().conflicted();
+
+    expect(expectOk(await revise())).toEqual({ changed: true });
+
+    expect(world.events()).toEqual([]);
+    expect(world.lost()).toHaveLength(1);
+  });
+
+  it('с ночи ждёт своё слово, утренний проход ещё не шёл — говорит о том и другом', async () => {
+    const word = { recipientId: SUBJECT, personId: MATE, streamId: STREAM };
+    world.roundMarks.seed({
+      ...{ uuid: ROUND, createdAt: 2, updatedAt: 2, version: 0, toldAt: 2 },
+      waiting: [{ kind: 'own_word', ...word }],
+    });
+
+    expectOk(await revise());
+
+    expect(world.events()).toEqual([
+      {
+        name: 'peer-review.round-mark.ownWord',
+        payload: { roundId: ROUND, ...word },
+      },
+      revised(MATE, 'classmate'),
+    ]);
+    expect(world.lost()).toEqual([]);
   });
 
   it('о двоих правят разом — сообщают обоим', async () => {

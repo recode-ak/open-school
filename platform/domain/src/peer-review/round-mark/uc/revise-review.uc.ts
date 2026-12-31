@@ -52,5 +52,6 @@ export const ReviseReviewUcDef = UseCaseDef.define({
     AnswerErrors.REQUIRED,
     RoundErrors.NOT_FOUND,
   ],
-  emits: [RoundMarkEvents.revised],
+  // Утренний проход ещё не шёл — вместе с новым уходит и ждавшее с ночи
+  emits: [RoundMarkEvents.revised, RoundMarkEvents.ownWord],
 });

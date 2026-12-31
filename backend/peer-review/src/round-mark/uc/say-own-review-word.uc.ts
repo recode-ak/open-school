@@ -80,7 +80,10 @@ export class SayOwnReviewWordUc extends UseCaseFromDef<
     trace: Trace,
   ) {
     const personId = this.subject(caller).uuid;
-    const sequels = new RoundSequels(this.resolve, trace);
+    const sequels = new RoundSequels({
+      deps: this.resolve,
+      createUow: () => this.createUow(trace),
+    });
     if (text === null) {
       const gone = await this.call(
         EraseOwnWordUcDef,

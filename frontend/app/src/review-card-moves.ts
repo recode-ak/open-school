@@ -1,4 +1,5 @@
 import {
+  REVIEW_WHOLE_ON_CARD,
   ReviewHistoryScreenDef,
   ReviewOwnWordScreenDef,
   ReviewRoundScreenDef,
@@ -37,10 +38,15 @@ export class ReviewCardMoves {
     },
   } as const;
 
-  /** Прежнего нет, но своё слово могло не влезть: лишний ход прячет вид. */
+  /** Прежнего нет, но отзыв или своё слово могли не влезть: лишний ход прячет вид. */
   static readonly availability = {
     history: ({ data: { review } }: ReviewCardData) =>
-      Visible.when(!!review && (review.hasPast || !!review.ownWord?.text)),
+      Visible.when(
+        !!review &&
+          (review.hasPast ||
+            !!review.ownWord?.text ||
+            (review.text ?? '').length > REVIEW_WHOLE_ON_CARD),
+      ),
     myReview: ({ data: { review } }: ReviewCardData) =>
       Visible.when(!!review?.isMine),
     ownWord: ({ data: { review } }: ReviewCardData) =>

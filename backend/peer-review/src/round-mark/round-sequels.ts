@@ -1,19 +1,22 @@
 import {
-  PeerReviewModuleDef,
   RoundMarkAr,
   type RoundSequel,
   type RoundTakenBack,
 } from '@o-scl/domain/peer-review';
 import { type DomainError, ok, type Result } from 'dmg-core';
-import { type Trace, UnitOfWork } from 'dmg-core/app';
+import type { UnitOfWork } from 'dmg-core/app';
 import type { PeerReviewDeps } from '../peer-review.module';
 import { RoundMarkTurns } from './round-mark-turns';
 import type { SequelRound } from './round-sequels.types';
 
-type Port = Pick<
-  PeerReviewDeps,
-  'app' | 'taskTurns' | 'roundMarks' | 'expiryHours'
->;
+type Port = {
+  readonly deps: Pick<
+    PeerReviewDeps,
+    'app' | 'taskTurns' | 'roundMarks' | 'expiryHours'
+  >;
+  /** Отдельная единица работы той же операции: со сверкой событий с её Def. */
+  readonly createUow: () => UnitOfWork;
+};
 
 /**
  * Сообщить о том, что случилось с кругом после закрытия: исправили отзыв или
@@ -28,16 +31,13 @@ type Port = Pick<
  * @see ./uc/say-own-review-word.uc.test.ts
  */
 export class RoundSequels {
-  constructor(
-    private readonly port: Port,
-    private readonly trace: Trace,
-  ) {}
+  constructor(private readonly port: Port) {}
 
   async tell(
     { round, isOwn }: SequelRound,
     sequels: readonly RoundSequel[],
   ): Promise<void> {
-    const { roundMarks, expiryHours, app } = this.port;
+    const { roundMarks, expiryHours, app } = this.port.deps;
     if (!round.closed) return;
     await this.write(round.roundId, async (uow) => {
       const at = app.clock();
@@ -56,7 +56,7 @@ export class RoundSequels {
 
   /** Отзыв или своё слово сняли: о том, что ждало утра, уже не говорим. */
   async silence(roundId: string, gone: RoundTakenBack): Promise<void> {
-    const { roundMarks, app } = this.port;
+    const { roundMarks, app } = this.port.deps;
     await this.write(roundId, async (uow) => {
       const mark = await roundMarks.findById(roundId);
       const dropped = mark?.unfollow(gone, app.clock());
@@ -70,13 +70,10 @@ export class RoundSequels {
     roundId: string,
     task: (uow: UnitOfWork) => Promise<Result<void, DomainError>>,
   ): Promise<void> {
-    const { app, taskTurns } = this.port;
-    const { outbox, clock, logger } = app;
-    const uow = new UnitOfWork({
-      ...{ outbox, clock, trace: this.trace, module: PeerReviewModuleDef },
-    });
+    const { app, taskTurns } = this.port.deps;
+    const uow = this.port.createUow();
     const lost = (reason: string) =>
-      logger.warn(
+      app.logger.warn(
         'RoundSequels',
         'в polis записано, а отметка о круге — нет: сообщение не уйдёт или уйдёт лишнее',
         { roundId, reason },
