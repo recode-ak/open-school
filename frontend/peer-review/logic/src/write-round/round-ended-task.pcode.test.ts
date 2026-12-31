@@ -21,7 +21,7 @@ import {
 } from '../peer-review-rounds.test-kit';
 import type { RoundSpec } from '../peer-review-rounds.test-kit.types';
 
-// Карточка окна отзывов в «На мне»: дело есть, пока «Готово» не нажато.
+// Карточка окна отзывов в «На мне»: дело есть, пока ответ не закончен.
 
 const trace = requestTrace('r-act');
 const { ended, left } = REVIEW_ROUND_TASK_KINDS;
@@ -49,7 +49,7 @@ const caseOf = async (kit: RuntimeKit, me = SUBJECT) =>
   TaskCaseHost.caseOf((await open(kit, me)).view());
 
 describe('окно отзывов в «На мне»', () => {
-  test('студент закончил: кому писать, счёт и срок в его зоне', async () => {
+  test('студент закончил: кому писать и срок в его зоне', async () => {
     const { kit } = worldOf({ moduleOutcome: 'advanced' });
 
     expect(await caseOf(kit)).toMatchObject({
@@ -57,7 +57,7 @@ describe('окно отзывов в «На мне»', () => {
       data: {
         ...{ askedId: askedId(1), streamTitle: STREAM_TITLE },
         ...{ heading: 'subject_advanced', whom: 'everyone' },
-        ...{ done: 0, total: 3, until: '2 января, 14:00' },
+        ...{ firstId: MENTOR, until: '2 января, 14:00' },
       },
     });
   });
@@ -81,19 +81,30 @@ describe('окно отзывов в «На мне»', () => {
     expect(plain?.data).toMatchObject({ heading: 'subject' });
   });
 
-  test('всё написано, а «Готово» нет — дело остаётся и зовёт отправить', async () => {
-    const { kit } = worldOf({
-      ...{ leftBy: 'self', said: { [MENTOR]: 'Терпеливо разбирала ошибки' } },
-    });
+  test('карточка ведёт сразу на ввод: студента — о менторе, ментора — о студенте', async () => {
+    const write = async ({ kit }: { kit: RuntimeKit }, me: string) =>
+      (await open(kit, me)).act({
+        ...{ action: 'roundEndedTask.write', input: {} },
+        ...{ revision: 1, trace },
+      });
+    const campaignId = askedId(1);
 
-    const data = (await caseOf(kit))?.data;
+    expect(await write(worldOf(), SUBJECT)).toEqual(
+      movedTo('reviewInput', { campaignId, recipientId: MENTOR }),
+    );
+    expect(await write(worldOf({ role: 'mentor' }), MENTOR)).toEqual(
+      movedTo('reviewInput', { campaignId, recipientId: SUBJECT }),
+    );
+  });
 
-    expect(data).toMatchObject({ written: true, done: 1, total: 1 });
-    expect(data).not.toHaveProperty('whom');
+  test('отзыв записан, а ответ не закончен — дело остаётся', async () => {
+    const { kit } = worldOf({ said: { [MENTOR]: 'Терпеливо разбирала' } });
+
+    expect((await caseOf(kit))?.data).toMatchObject({ whom: 'everyone' });
   });
 
   test.each([
-    ['отправлено', { finished: true }],
+    ['ответ закончен', { finished: true }],
     ['срок вышел', { closed: 'expired' }],
     ['студент вернулся', { closed: 'app' }],
   ] as const)('%s — дела нет', async (_, spec) => {
@@ -108,7 +119,7 @@ describe('окно отзывов в «На мне»', () => {
     expect(await caseOf(odd.kit)).toBeUndefined();
   });
 
-  test('polis молчит — дело на месте, сведений нет, в окно можно войти', async () => {
+  test('polis молчит — дело на месте, сведений нет, ведёт в «Мои отзывы»', async () => {
     const { kit } = worldOf();
     kit.ucs.answer(GetMyAnswerUcDef, silent);
     const screen = await open(kit);
@@ -120,9 +131,7 @@ describe('окно отзывов в «На мне»', () => {
       ...{ action: 'roundEndedTask.write', input: {} },
       ...{ revision: 1, trace },
     });
-    expect(outcome).toEqual(
-      movedTo('reviewCampaign', { campaignId: askedId(1) }),
-    );
+    expect(outcome).toEqual(movedTo('reviewHub', { page: 0 }));
   });
 
   test('потоки молчат — вместо названия слова об этом', async () => {

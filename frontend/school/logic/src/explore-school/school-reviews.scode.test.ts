@@ -103,7 +103,7 @@ describe('отзывы о школе из polis — чтения', () => {
           personIds: [MENTOR_1, MENTOR_2],
           polisIds: [streamPolisOf(STREAM_1), streamPolisOf(STREAM_2)],
           asCodes: ['mentor'],
-          ...{ offset: 0, limit: 1 },
+          ...{ offset: 0, limit: 50 },
         },
       },
       { uc: 'getUsersByIds', input: { userIds: [STUDENT, MENTOR_2] } },

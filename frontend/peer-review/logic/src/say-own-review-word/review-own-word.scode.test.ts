@@ -20,12 +20,12 @@ import {
   day,
   openRoundOf,
   past,
-  pastKit,
   ROUND,
+  reviewedKit,
   roundOf,
-} from '../shared/review-past.test-kit';
+} from '../shared/reviewed-round.test-kit';
 
-// «Дописать своё»: одно слово на все отзывы круга о человеке.
+// «Ответить»: один ответ на все отзывы круга о человеке.
 
 const trace = requestTrace('r-act');
 const { notes: NOTES } = ReviewOwnWordScreenDef;
@@ -49,9 +49,9 @@ const write = (screen: Opened, text = TEXT) =>
 const sentIn = (kit: RuntimeKit, name: string) =>
   kit.ucs.calls.filter(({ uc }) => uc === name).map(({ input }) => input);
 
-describe('дописать своё — данные', () => {
-  test('обо мне сказали, своего нет: пишут, снимать нечего', async () => {
-    const screen = await open(pastKit(roundOf));
+describe('ответ на отзывы — данные', () => {
+  test('обо мне сказали, ответа ещё нет — пишут', async () => {
+    const screen = await open(reviewedKit(roundOf));
 
     expect(dataOf(screen)).toEqual({
       ...{ status: 'ready', streamId: STREAM_1, title: STREAM_TITLE },
@@ -59,25 +59,25 @@ describe('дописать своё — данные', () => {
     expect(actionsOf(screen)).toEqual(['write', 'toReviews']);
   });
 
-  test('своё уже есть — показано, его можно снять', async () => {
+  test('ответ стоит — показан, его редактируют', async () => {
     const own = { text: 'Спасибо', at: day(1) };
-    const screen = await open(pastKit(() => roundOf({}, own)));
+    const screen = await open(reviewedKit(() => roundOf({}, own)));
 
     expect(dataOf(screen).currentText).toBe('Спасибо');
-    expect(actionsOf(screen)).toEqual(['write', 'erase', 'toReviews']);
+    expect(actionsOf(screen)).toEqual(['write', 'toReviews']);
   });
 
-  test('своё снято — можно написать заново, снимать нечего', async () => {
+  test('ответ стёрли в polis — для школы его нет, пишут заново', async () => {
     const own = { at: day(1), erasedAt: day(2) };
-    const screen = await open(pastKit(() => roundOf({}, own)));
+    const screen = await open(reviewedKit(() => roundOf({}, own)));
 
     expect(dataOf(screen)).not.toHaveProperty('currentText');
     expect(actionsOf(screen)).toEqual(['write', 'toReviews']);
   });
 
-  test('отзыв обо мне сняли — своё дописать всё равно можно', async () => {
-    const taken = { said: [], previous: [past('Молодец', day(1), true)] };
-    const screen = await open(pastKit(() => roundOf(taken)));
+  test('отзыв обо мне стёрли в polis — ответить всё равно можно', async () => {
+    const taken = { said: [], previous: [past('Молодец', day(1))] };
+    const screen = await open(reviewedKit(() => roundOf(taken)));
 
     expect(actionsOf(screen)).toEqual(['write', 'toReviews']);
   });
@@ -86,15 +86,17 @@ describe('дописать своё — данные', () => {
     ['посторонний', PEER_A],
     ['автор отзыва', MENTOR],
   ])('%s: о нём здесь не сказано — писать некуда', async (_, uuid) => {
-    const screen = await open(pastKit(roundOf), uuid);
+    const screen = await open(reviewedKit(roundOf), uuid);
 
     expect(dataOf(screen).status).toBe('nothing');
     expect(actionsOf(screen)).toEqual(['toReviews']);
   });
 
   test('круг открыт — позже; круг не про отзывы — кнопка прежняя', async () => {
-    const early = await open(pastKit(openRoundOf));
-    const wish = await open(pastKit(() => ({ ...roundOf(), app: 'polis' })));
+    const early = await open(reviewedKit(openRoundOf));
+    const wish = await open(
+      reviewedKit(() => ({ ...roundOf(), app: 'polis' })),
+    );
 
     expect(dataOf(early)).toEqual({
       ...{ status: 'early', streamId: STREAM_1, closesAt: CLOSES_AT },
@@ -105,9 +107,9 @@ describe('дописать своё — данные', () => {
   });
 });
 
-describe('дописать своё — действия', () => {
-  test('слово уходит в круг без пробелов по краям, экран говорит об этом', async () => {
-    const kit = pastKit(roundOf);
+describe('ответ на отзывы — действия', () => {
+  test('ответ уходит в круг без пробелов по краям, экран говорит об этом', async () => {
+    const kit = reviewedKit(roundOf);
 
     const res = await write(await open(kit), `  ${TEXT} `);
 
@@ -117,54 +119,27 @@ describe('дописать своё — действия', () => {
     expect(res).toMatchObject({ kind: 'stayed', note: NOTES.said.label });
   });
 
-  test('снять своё', async () => {
-    const own = { text: 'Спасибо', at: day(1) };
-    const kit = pastKit(() => roundOf({}, own));
-    const screen = await open(kit);
-
-    const asked = await screen.act({ action: 'erase', revision: 1, trace });
-    expect(sentIn(kit, SayOwnReviewWordUcDef.name)).toEqual([]);
-    expect(asked).toMatchObject({ kind: 'confirm' });
-
-    const res = await screen.act({
-      ...{ action: 'erase', confirmed: true, revision: 1, trace },
-    });
-    expect(sentIn(kit, SayOwnReviewWordUcDef.name)).toEqual([
-      { roundId: ROUND, text: null },
-    ]);
-    expect(res).toMatchObject({ note: NOTES.erased.label });
-  });
-
   test('пустое не уходит', async () => {
-    const kit = pastKit(roundOf);
+    const kit = reviewedKit(roundOf);
 
     await write(await open(kit), '   ');
 
     expect(sentIn(kit, SayOwnReviewWordUcDef.name)).toEqual([]);
   });
 
-  test('часть школы молчит — говорим, что не знаем, и сохранить текст', async () => {
-    const kit = pastKit(roundOf);
-    kit.ucs.answer(SayOwnReviewWordUcDef, silent);
+  test.each([
+    ['polis молчит', silent],
+    ['не хватило места', () => refuse(AnswerErrors.TOO_LONG.make())],
+  ])('%s — отказ на форме: текст цел', async (_, refusal) => {
+    const kit = reviewedKit(roundOf);
+    const screen = await open(kit);
+    kit.ucs.answer(SayOwnReviewWordUcDef, refusal);
 
-    expect(await write(await open(kit))).toMatchObject({
-      note: NOTES.notSaid.label,
-    });
-  });
-
-  test('прежних текстов слишком много — своя заметка: снять ещё можно', async () => {
-    const kit = pastKit(roundOf);
-    kit.ucs.answer(SayOwnReviewWordUcDef, () =>
-      refuse(AnswerErrors.TOO_LONG.make()),
-    );
-
-    expect(await write(await open(kit))).toMatchObject({
-      note: NOTES.full.label,
-    });
+    expect(await write(screen)).toMatchObject({ kind: 'refused' });
   });
 
   test('polis отказал: о человеке здесь не сказано — говорим, что не записано', async () => {
-    const kit = pastKit(roundOf);
+    const kit = reviewedKit(roundOf);
     kit.ucs.answer(SayOwnReviewWordUcDef, () =>
       refuse(RoundErrors.NOTHING_ABOUT_YOU.make()),
     );

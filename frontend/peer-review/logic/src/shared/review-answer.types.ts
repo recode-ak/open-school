@@ -14,7 +14,7 @@ import type { OutputOf } from 'dmg-core';
 /** Мой ответ в круге, как его отдаёт polis. */
 export type MyAnswer = OutputOf<typeof GetMyAnswerUcDef>;
 
-/** Круг целиком: чьи ответы и что в них стояло раньше. */
+/** Круг целиком: чьи ответы и что в них стоит. */
 export type WholeRound = OutputOf<typeof GetRoundUcDef>;
 
 /** Круг из списка или из своего ответа — общее у обоих. */
@@ -24,7 +24,7 @@ export type AnyRound = Pick<
 >;
 
 /** Окно по отношению к человеку. */
-export type RoundStatus = 'open' | 'sent' | 'opened' | 'closed' | 'returned';
+export type RoundStatus = 'open' | 'finished' | 'closed' | 'returned';
 
 /** О ком спрашивают: где в листе, кто он и что уже сказано. */
 export type Recipient = {
@@ -32,8 +32,6 @@ export type Recipient = {
   readonly part: string;
   readonly role: 'mentor' | 'student';
   readonly text?: string;
-  /** Когда я снял отзыв о нём; видно только в закрытом круге. */
-  readonly takenBackAt?: number;
 };
 
 /** Поля окна, одинаковые в карточке хаба и на экране. */

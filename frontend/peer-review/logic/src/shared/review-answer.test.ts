@@ -18,10 +18,9 @@ describe('ReviewAnswer.status — что человек видит в окне',
   test.each([
     ['open', {}],
     ['open', { said: { [MENTOR]: 'Спасибо за разборы' } }],
-    ['sent', { finished: true }],
-    ['opened', { finished: true, closed: 'all' }],
-    ['opened', { finished: true, closed: 'expired' }],
-    ['opened', { finished: true, closed: 'app' }],
+    ['finished', { finished: true }],
+    ['finished', { finished: true, closed: 'all' }],
+    ['finished', { finished: true, closed: 'app' }],
     ['closed', { closed: 'expired' }],
     ['returned', { closed: 'app' }],
   ] as const)('«%s» — %o', (status, spec) => {
@@ -41,7 +40,6 @@ describe('ReviewAnswer — кто и о ком', () => {
       },
       { personId: PEER_B, part: 'classmates', role: 'student' },
     ]);
-    expect([answer?.done, answer?.recipients.length]).toEqual([1, 3]);
     expect(answer?.card).toEqual({
       ...{ context: 'stream_fate', myRole: 'subject' },
       ...{ subjectOutcome: 'completed_passed', closesAt: CLOSES_AT },
@@ -56,6 +54,15 @@ describe('ReviewAnswer — кто и о ком', () => {
     ]);
     expect(answer?.card).toMatchObject({ myRole: 'mentor', leftBy: 'stopped' });
   });
+});
+
+test('сначала — о менторе; дальше — следующий, о ком ещё не написано', () => {
+  const answer = answerOf({ said: { [PEER_A]: 'Помог с проектом' } });
+
+  expect(answer?.first?.personId).toBe(MENTOR);
+  expect(answer?.nextAfter(MENTOR)?.personId).toBe(PEER_B);
+  expect(answer?.nextAfter(PEER_B)).toBeUndefined();
+  expect(answerOf({ role: 'mentor' })?.first?.personId).toBe(SUBJECT);
 });
 
 test.each([

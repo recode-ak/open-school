@@ -17,32 +17,16 @@ import { StreamFateProfile } from './stream-fate-profile';
 const NAME = 'Иван Студентов';
 const profile = new StreamFateProfile();
 
-/** Вводный текст окна строкой. */
-const introOf = (
-  myRole: CampaignAuthorRole,
-  outcome: StudentOutcome,
-  name: string | undefined,
-  leftBy: StudentLeftBy | undefined,
-): string =>
-  profile
-    .listIntro(new TextBuilder(), myRole, outcome, name, leftBy)
-    .build()
-    .map((fragment) => fragment.text)
-    .join('');
-
 /** Слово ухода записанного платформой и ушедшего сам — смысл текста, не дословно. */
 const STOPPED = 'перестал';
 const LEFT = 'покинул';
 
-/** Тексты хаба и окна одной пары «роль — исход» при снимке `leftBy`. */
-const textsOf = (
+/** Текст хаба и окна одной пары «роль — исход» при снимке `leftBy`. */
+const cardOf = (
   myRole: CampaignAuthorRole,
   outcome: StudentOutcome,
   leftBy: StudentLeftBy | undefined,
-): readonly string[] => [
-  profile.hubCardText(myRole, outcome, NAME, leftBy),
-  introOf(myRole, outcome, NAME, leftBy),
-];
+): string => profile.hubCardText(myRole, outcome, NAME, leftBy);
 
 describe('окно судьбы — «перестал учиться»', () => {
   test.each([
@@ -52,10 +36,10 @@ describe('окно судьбы — «перестал учиться»', () => 
   ])(
     'Э-2. $role, $outcome: записан платформой — в хабе и окне «перестал», без «покинул»',
     ({ role, outcome }) => {
-      for (const text of textsOf(role, outcome, 'stopped')) {
-        expect(text).toContain(STOPPED);
-        expect(text).not.toContain(LEFT);
-      }
+      const text = cardOf(role, outcome, 'stopped');
+
+      expect(text).toContain(STOPPED);
+      expect(text).not.toContain(LEFT);
     },
   );
 
@@ -66,46 +50,31 @@ describe('окно судьбы — «перестал учиться»', () => 
   ])(
     'Э-2. $role, $outcome: ушёл сам и окно без снимка — прежний текст с «покинул»',
     ({ role, outcome }) => {
-      const self = textsOf(role, outcome, 'self');
+      const self = cardOf(role, outcome, 'self');
 
-      expect(textsOf(role, outcome, undefined)).toEqual(self);
-      for (const text of self) {
-        expect(text).toContain(LEFT);
-        expect(text).not.toContain(STOPPED);
-      }
+      expect(cardOf(role, outcome, undefined)).toEqual(self);
+      expect(self).toContain(LEFT);
+      expect(self).not.toContain(STOPPED);
     },
   );
 
-  test('Э-2. ментору в окне: второй абзац — прежний, имя подопечного только в первом (без косвенного падежа)', () => {
-    const stopped = introOf('mentor', 'dropped', NAME, 'stopped');
-    const self = introOf('mentor', 'dropped', NAME, 'self');
-
-    expect(stopped.split(NAME)).toHaveLength(2);
-    expect(stopped.slice(stopped.lastIndexOf('Школе'))).toBe(
-      self.slice(self.lastIndexOf('Школе')),
-    );
-  });
-
   test('У-2. студент не начал — уход словом карточки задачи: сам — «покинул», записан платформой — «перестал»', () => {
-    for (const text of textsOf('subject', 'never_started', 'self')) {
-      expect(text).toContain(LEFT);
-      expect(text).not.toContain(STOPPED);
-    }
-    for (const text of textsOf('subject', 'never_started', 'stopped')) {
-      expect(text).toContain(STOPPED);
-      expect(text).not.toContain(LEFT);
-    }
+    const self = cardOf('subject', 'never_started', 'self');
+    const stopped = cardOf('subject', 'never_started', 'stopped');
+
+    expect(self).toContain(LEFT);
+    expect(self).not.toContain(STOPPED);
+    expect(stopped).toContain(STOPPED);
+    expect(stopped).not.toContain(LEFT);
   });
 
   test('Э-2. завершил — снимок ухода не влияет: тексты с именем, без слов ухода', () => {
-    const stopped = textsOf('mentor', 'completed_passed', 'stopped');
+    const stopped = cardOf('mentor', 'completed_passed', 'stopped');
 
-    expect(stopped).toEqual(textsOf('mentor', 'completed_passed', undefined));
-    for (const text of stopped) {
-      expect(text).toContain(NAME);
-      expect(text).not.toContain(STOPPED);
-      expect(text).not.toContain(LEFT);
-    }
+    expect(stopped).toEqual(cardOf('mentor', 'completed_passed', undefined));
+    expect(stopped).toContain(NAME);
+    expect(stopped).not.toContain(STOPPED);
+    expect(stopped).not.toContain(LEFT);
   });
 });
 
@@ -142,7 +111,7 @@ const LEFT_BY: readonly (StudentLeftBy | undefined)[] = [
 const allTexts = (): readonly string[] =>
   (['mentor', 'subject'] as const).flatMap((role) =>
     OUTCOMES.flatMap((outcome) => [
-      ...LEFT_BY.flatMap((leftBy) => textsOf(role, outcome, leftBy)),
+      ...LEFT_BY.map((leftBy) => cardOf(role, outcome, leftBy)),
       ...(role === 'mentor'
         ? [promptOf(role, 'student', outcome)]
         : [

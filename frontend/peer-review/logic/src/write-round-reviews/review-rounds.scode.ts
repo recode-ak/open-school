@@ -96,7 +96,10 @@ export class ReviewRoundsScreenCode extends ScreenCode<Screen, Subject> {
     );
 
     const cards: DataOf<Screen>['cards'] = [];
-    for (const [index, { askedId, sent, facts, myRole }] of rows.entries()) {
+    for (const [
+      index,
+      { askedId, finished, facts, myRole },
+    ] of rows.entries()) {
       const { streamId, subjectId } = facts.refs;
       const title = titles.get(streamId);
       if (title === undefined) return StreamErrors.NOT_FOUND.err({ streamId });
@@ -107,7 +110,7 @@ export class ReviewRoundsScreenCode extends ScreenCode<Screen, Subject> {
         ...{ campaignId: askedId, no, label: `${no}. ${title}`, title },
         ...facts.cardFor(myRole),
         ...(subjectName !== undefined && { subjectName }),
-        sent,
+        finished,
       });
     }
     return ok({ page, pages, cards });
@@ -146,7 +149,7 @@ export class ReviewRoundsScreenCode extends ScreenCode<Screen, Subject> {
     const myRole = facts.refs.mentorId === me ? 'mentor' : 'subject';
     return (round.mine ?? []).map(({ askedId, finishedAt }) => ({
       ...{ askedId, facts, myRole },
-      sent: finishedAt !== undefined,
+      finished: finishedAt !== undefined,
     }));
   }
 }

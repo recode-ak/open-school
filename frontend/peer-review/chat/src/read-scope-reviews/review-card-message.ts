@@ -7,8 +7,7 @@ import { ReviewAnswerText } from './review-answer-text';
 /**
  * Сообщение с карточкой отзыва — общее у экранов чтения (кирпич модуля, вход
  * `public.ts`): карточка под заголовком экрана, листание одним рядом и ходы с
- * карточки. Своё слово обрезано — ход к целому назван прямо; читать дальше нечего —
- * хода нет.
+ * карточки. Всё влезло — хода «Целиком» нет.
  *
  * @see ./review-card-message.test.ts
  */
@@ -34,18 +33,13 @@ export class ReviewCardMessage {
 
   private static optionOf(
     option: ViewOption,
-    { hasPast, ownWord }: ReviewAnswerCard,
+    { ownWord }: ReviewAnswerCard,
     isCut: boolean,
   ): readonly ViewOption[] {
     if (option.kind !== 'action') return [option];
-    if (option.name === 'history') {
-      if (!hasPast && !isCut) return [];
-      if (!isCut) return [option];
-      const label = hasPast ? '🕓 Целиком и прежний текст' : '🕓 Целиком';
-      return [{ ...option, label }];
-    }
-    return option.name === 'ownWord' && ownWord?.text !== undefined
-      ? [{ ...option, label: '✍️ Исправить своё' }]
+    if (option.name === 'whole') return isCut ? [option] : [];
+    return option.name === 'ownWord' && ownWord !== undefined
+      ? [{ ...option, label: '✏️ Редактировать ответ' }]
       : [option];
   }
 }

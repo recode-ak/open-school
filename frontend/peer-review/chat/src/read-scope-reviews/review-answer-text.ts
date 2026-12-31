@@ -18,15 +18,14 @@ const STATUS_LABELS: Readonly<Record<ReviewPersonStatus, string>> = {
   studying: 'учится',
 };
 
-type OwnWord = NonNullable<ReviewAnswerCard['ownWord']>;
 type Occasion = ReviewAnswerCard['occasion'];
 
 /**
  * Карточка отзыва из polis в чате — общая у экранов чтения отзывов (кирпич
  * модуля, вход `public.ts`). Шапка учёбы: повод словами круга, поток, ментор и
  * срок; ниже — когда написан, кто кому, сколько спрошенных ответило и сами
- * слова, а под ними своё слово адресата. Чего в записи нет, того нет и в тексте.
- * Не влезает — режется своё слово; мало и этого — отзыв, но своё слово не пропадает.
+ * слова, а под ними ответ адресата. Чего в записи нет, того нет и в тексте.
+ * Не влезает — режется ответ; мало и этого — отзыв, но ответ не пропадает.
  * Обрезанное видно по «…». Даты — в зоне
  * собеседника (D-90).
  *
@@ -40,8 +39,8 @@ export class ReviewAnswerText {
   ) {}
 
   /**
-   * Дописывает карточку к тексту экрана, начиная с нового абзаца. Ответ — обрезано
-   * ли отзыв или своё слово: тогда нужен ход к целому.
+   * Дописывает карточку к тексту экрана, начиная с нового абзаца. Возвращает,
+   * обрезан ли отзыв или ответ на него: тогда нужен ход к целому.
    */
   appendTo(text: TextBuilder, card: ReviewAnswerCard): boolean {
     text.paragraph();
@@ -49,7 +48,7 @@ export class ReviewAnswerText {
     text
       .paragraph()
       .bold('📅 Отзыв написан:')
-      .text(` ${this.zone.formatDate(card.writtenAt)}${this.revised(card)}`)
+      .text(` ${this.zone.formatDate(card.writtenAt)}`)
       .line()
       .bold('✍️ От:')
       .text(` ${ReviewAnswerText.person(card.author)}`)
@@ -64,30 +63,17 @@ export class ReviewAnswerText {
         .text(` ${card.answered} из ${card.asked}`);
     }
     const { ownWord } = card;
-    const own = ownWord && this.ownWord(ownWord, card.recipient.name);
-    // Место под своё слово держим до отзыва: хотя бы «…» от него видно.
-    const isCut = this.review(text, card, own ? `\n\n${own}…»` : '');
-    if (own === undefined) return isCut;
+    text.paragraph().text('💬 «');
+    if (ownWord === undefined) return this.quote(text, card.text);
+    const { name = UNKNOWN_NAME } = card.recipient;
+    const own = `✍️ ${name}, ${this.zone.formatDate(ownWord.at)}: «`;
+    // Место под ответ держим до отзыва: хотя бы «…» от него видно.
+    const isCut = this.quote(text, card.text, `\n\n${own}…»`);
     text.paragraph().text(own);
-    if (ownWord?.text === undefined) return isCut;
     return this.quote(text, ownWord.text) || isCut;
   }
 
-  /** Отзыв или отметка, что он снят; `below` — что ещё встанет под ним. */
-  private review(
-    text: TextBuilder,
-    { text: words, takenBackAt }: ReviewAnswerCard,
-    below: string,
-  ): boolean {
-    text.paragraph();
-    if (words !== undefined) return this.quote(text.text('💬 «'), words, below);
-    const when =
-      takenBackAt === undefined ? '' : ` ${this.zone.formatDate(takenBackAt)}`;
-    text.text(`🚫 Отзыв снят${when}.`);
-    return false;
-  }
-
-  /** Слова до закрывающей кавычки — в то место, что осталось; ответ — обрезаны ли. */
+  /** Слова до закрывающей кавычки — в то место, что осталось. Возвращает, обрезаны ли. */
   private quote(text: TextBuilder, words: string, below = ''): boolean {
     const { max, unit } = this.limit;
     const length = new TextLength(unit);
@@ -95,23 +81,6 @@ export class ReviewAnswerText {
     const shown = new TextTrimmer({ max: rest, unit }).trimString(words);
     text.text(`${shown}»`);
     return shown !== words;
-  }
-
-  private revised({ revisedAt }: ReviewAnswerCard): string {
-    return revisedAt === undefined
-      ? ''
-      : `, изменён ${this.zone.formatDate(revisedAt)}`;
-  }
-
-  /** Чьё своё слово и когда; снятое — вся строка, у стоящего дальше сами слова. */
-  private ownWord(
-    { text: words, at, isRevised }: OwnWord,
-    name: string = UNKNOWN_NAME,
-  ): string {
-    const date = this.zone.formatDate(at);
-    return words === undefined
-      ? `✍️ ${name}: своё слово снято ${date}.`
-      : `✍️ ${name}, ${isRevised ? 'изменено ' : ''}${date}: «`;
   }
 
   private occasion(text: TextBuilder, occasion: Occasion): void {

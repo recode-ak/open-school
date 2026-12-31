@@ -1,12 +1,14 @@
 import { LocalZone } from '@o-scl/kernel';
 import { ReviewOwnWordScreenDef } from '@o-scl/ui';
-import { ScreenPresenter, TextBuilder, TextTrimmer } from 'dmg-ui/chat-ui';
+import { ScreenPresenter, TextBuilder } from 'dmg-ui/chat-ui';
 import { ReviewOptions } from '../shared/review-options';
-import { QUOTE_MAX } from '../shared/review-texts';
+import { ReviewQuote } from '../shared/review-quote';
+import { EDIT_HINT, INPUT_REFUSALS } from '../shared/review-texts';
 import { aboutStream, OLD_BUTTON_TEXT } from '../shared/round-texts';
 
-/** Своё слово в беседе: текст шлют сразу, поэтому кнопки «Дописать» нет. */
+/** Ответ на отзывы в беседе: текст шлют сразу, поэтому кнопки «Ответить» нет. */
 export const ReviewOwnWordView = ScreenPresenter.of(ReviewOwnWordScreenDef, {
+  caught: INPUT_REFUSALS,
   render: ({ data, context }, kit) => {
     if (data === undefined) return kit.message(ReviewOwnWordScreenDef.label);
     const { status, title, closesAt = 0, currentText } = data;
@@ -18,41 +20,21 @@ export const ReviewOwnWordView = ScreenPresenter.of(ReviewOwnWordScreenDef, {
     if (status === 'early') {
       const when = LocalZone.of(context.timeZone).formatDayTime(closesAt);
       return kit.message(
-        `⏳ Дописать своё можно, когда закроется окно отзывов: ${when}.`,
+        `⏳ Ответить можно, когда закроется окно отзывов: ${when}.`,
         options,
       );
     }
     const text = new TextBuilder()
-      .bold('✍️ Своё слово рядом с отзывами о тебе')
-      .text(aboutStream(title))
-      .paragraph()
-      .text(
-        'Оно одно на все отзывы этого окна. Его увидит любой, не только в школе, — с твоим именем. Авторам отзывов придёт сообщение.',
-      )
+      .bold('💬 Ответ на отзывы о тебе')
+      .text(`${aboutStream(title)}. Его прочтут все, авторам придёт сообщение.`)
       .paragraph();
-    if (currentText === undefined) {
-      return kit.message(
-        text
-          .text(
-            'Отправь текст сообщением. Потом его можно исправить или снять, но прежний останется виден.',
-          )
-          .build(),
-        options,
-      );
-    }
-    const quote = new TextTrimmer({
-      max: QUOTE_MAX,
-      unit: kit.capabilities.textWithOptions.unit,
-    }).trimString(currentText);
-    return kit.message(
+    if (currentText === undefined) text.text('Отправь текст сообщением.');
+    else {
       text
-        .text('Сейчас стоит:')
+        .text(ReviewQuote.of(currentText, kit.capabilities.textWithOptions))
         .paragraph()
-        .text(`«${quote}»`)
-        .paragraph()
-        .text('Чтобы исправить, отправь новый текст: прежний останется виден.')
-        .build(),
-      options,
-    );
+        .text(EDIT_HINT);
+    }
+    return kit.message(text.build(), options);
   },
 });

@@ -98,7 +98,7 @@ describe('отзывы потока из polis — чтения', () => {
           personIds: [MENTOR, SUBJECT, PEER],
           polisIds: [streamPolisOf(STREAM)],
           asCodes: ['mentor', 'student', 'classmate'],
-          ...{ offset: 0, limit: 1 },
+          ...{ offset: 0, limit: 50 },
         },
       },
       { uc: 'getUsersByIds', input: { userIds: [MENTOR, SUBJECT] } },
@@ -208,28 +208,23 @@ describe('отзывы потока из polis — отказы и перехо�
     expect(kit.ucs.names()).toEqual(['getStreamMembers']);
   });
 
-  test('снятый отзыв — с днём снятия и ходом к прежнему; «Дописать своё» — адресату', async () => {
+  test('«Ответить» — адресату, «Редактировать» — автору, остальным — ничего', async () => {
     const kit = kitOf(
       new ReviewWorldPolis().with({
         ...{ streamId: STREAM, mentorId: MENTOR, subjectId: SUBJECT },
-        ...{ closedAt: CLOSED, takenBack: { [SUBJECT]: [MENTOR] } },
+        closedAt: CLOSED,
         said: { [SUBJECT]: { [MENTOR]: 'о менторе' } },
       }),
     );
-    const openAs = async (uuid: string) => {
+    const namesAs = async (uuid: string) => {
       const at = ScopeReviewsScreenDef.at({ streamId: STREAM, page: 0 });
-      return (await kit.runtime.open(at, optionsOf(uuid))).view();
+      const { actions } = (await kit.runtime.open(at, optionsOf(uuid))).view();
+      return actions.map(({ name }) => name);
     };
 
-    const [mine, others] = [await openAs(MENTOR), await openAs(PEER)];
-
-    const { review } = mine.data as Data;
-    expect(review).not.toHaveProperty('text');
-    expect(review?.takenBackAt).toBe(CLOSED + 60_000);
-    const namesOf = ({ actions }: typeof mine) =>
-      actions.map(({ name }) => name);
-    expect(namesOf(mine)).toEqual(['history', 'ownWord', 'toStream']);
-    expect(namesOf(others)).toEqual(['history', 'toStream']);
+    expect(await namesAs(MENTOR)).toEqual(['ownWord', 'toStream']);
+    expect(await namesAs(SUBJECT)).toEqual(['myReview', 'toStream']);
+    expect(await namesAs(PEER)).toEqual(['toStream']);
   });
 
   test('«След.» — свой адрес от показанного номера, «К потоку» — его карточка', async () => {

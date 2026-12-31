@@ -13,45 +13,46 @@ const CARD: ReviewAnswerCard = {
   occasion: { label: 'Учёба закончена' },
   ...{ author: { role: 'student' }, recipient: { role: 'mentor' } },
   ...{ writtenAt: 1, text: 'Объясняет понятно.', asked: 1, answered: 1 },
-  ...{ address: ADDRESS, hasPast: false, isAboutMe: false, isMine: false },
+  ...{ address: ADDRESS, isAboutMe: false, isMine: false },
 };
 
 const visibleOn = (review?: ReviewAnswerCard) => {
-  const { history, ownWord, myReview } = ReviewCardMoves.availability;
+  const { whole, ownWord, myReview } = ReviewCardMoves.availability;
   const at = { data: { review } };
   return {
-    history: history(at).kind,
+    whole: whole(at).kind,
     ownWord: ownWord(at).kind,
     myReview: myReview(at).kind,
   };
 };
 const [YES, NO] = ['available', 'hidden'] as const;
 
-test('к прежнему тексту — по адресу отзыва, к своему слову — по кругу, к окну — по своему ответу', () => {
-  const { history, ownWord, myReview } = ReviewCardMoves.actions;
+test('к целому отзыву — по его адресу, к своему слову — по кругу, к вводу — по своему ответу и адресату', () => {
+  const { whole, ownWord, myReview } = ReviewCardMoves.actions;
   const at = { data: { review: CARD } };
 
-  expect(history.done(at).params).toEqual({ ...ADDRESS, page: 0 });
+  expect(whole.done(at).params).toEqual({ ...ADDRESS, page: 0 });
   expect(ownWord.done(at).params).toEqual({ roundId: ADDRESS.roundId });
-  expect(myReview.done(at).params).toEqual({ campaignId: ADDRESS.askedId });
+  expect(myReview.done(at).params).toEqual({
+    ...{ campaignId: ADDRESS.askedId, recipientId: ADDRESS.personId },
+  });
 });
 
-test('длинный отзыв карточка могла обрезать — ход к целому есть и без прежнего', () => {
+test('длинный отзыв карточка могла обрезать — ход к целому есть', () => {
   const long = (length: number) =>
-    visibleOn({ ...CARD, text: 'с'.repeat(length) }).history;
+    visibleOn({ ...CARD, text: 'с'.repeat(length) }).whole;
 
   expect(long(REVIEW_WHOLE_ON_CARD + 1)).toBe(YES);
   expect(long(REVIEW_WHOLE_ON_CARD)).toBe(NO);
 });
 
-test('прежнее — когда оно есть или рядом своё слово; своё — только адресату, правка — только автору', () => {
-  const word = { text: 'Спасибо', at: 2, isRevised: false };
+test('целиком — и когда рядом своё слово; ответить — только адресату, правка — только автору', () => {
+  const word = { text: 'Спасибо', at: 2 };
 
-  const none = { history: NO, ownWord: NO, myReview: NO };
+  const none = { whole: NO, ownWord: NO, myReview: NO };
 
   expect(visibleOn(CARD)).toEqual(none);
-  expect(visibleOn({ ...CARD, hasPast: true }).history).toBe(YES);
-  expect(visibleOn({ ...CARD, ownWord: word }).history).toBe(YES);
+  expect(visibleOn({ ...CARD, ownWord: word }).whole).toBe(YES);
   expect(visibleOn({ ...CARD, isAboutMe: true }).ownWord).toBe(YES);
   expect(visibleOn({ ...CARD, isMine: true }).myReview).toBe(YES);
   expect(visibleOn()).toEqual(none);

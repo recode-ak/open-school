@@ -6,5 +6,5 @@ export type MyRound = {
   readonly askedId: string;
   readonly facts: ReviewRoundFacts;
   readonly myRole: CampaignAuthorRole;
-  readonly sent: boolean;
+  readonly finished: boolean;
 };

@@ -21,7 +21,8 @@ import {
 import { askedId, CLOSES_AT } from '../peer-review-rounds.test-kit';
 import { PeerReviewTestSet } from '../peer-review-test-set.test-kit';
 
-// Мир «Прежнего текста» и «Дописать своё»: один круг polis, где ментор сказал о студенте. Имена и тексты вымышленные.
+// Мир «Целиком» и «Ответить»: один круг polis, где ментор сказал о студенте.
+// Имена и тексты вымышленные.
 
 type Round = OutputOf<typeof GetRoundUcDef>;
 type Answer = NonNullable<Round['answers']>[number];
@@ -33,15 +34,14 @@ export const ASKED = askedId(1);
 export const day = (n: number): number => CLOSES_AT + n * 86_400_000;
 
 const { completed: COMPLETED } = REVIEW_ROUND_OCCASIONS;
-export const PLACE = { part: 'student', personId: SUBJECT, question: 'text' };
+const PLACE = { part: 'student', personId: SUBJECT, question: 'text' };
 
-/** Прежний отзыв ментора: до какого дня и что с ним стало. */
-export const past = (words: string, until: number, erased?: true) => ({
+/** Отзыв ментора, каким он был до этого дня. */
+export const past = (words: string, until: number) => ({
   ...{ ...PLACE, said: { words }, until },
-  ...(erased && { erased }),
 });
 
-/** Круг с ответом ментора; своё слово студента — по желанию. */
+/** Круг с ответом ментора; ответ студента — по желанию. */
 export const roundOf = (
   answer: Partial<Answer> = {},
   ownWord?: Omit<OwnWord, 'personId'>,
@@ -79,7 +79,7 @@ export const openRoundOf = (): Round => {
 };
 
 /** Набор отзывов; круг отдаёт `round`. */
-export const pastKit = (round: () => Round): RuntimeKit => {
+export const reviewedKit = (round: () => Round): RuntimeKit => {
   const kit = new RuntimeKit(PeerReviewTestSet.codes());
   kit.ucs
     .answer(GetRoundUcDef, () => ok(round()))

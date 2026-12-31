@@ -7,9 +7,10 @@ import { ReadStub } from 'dmg-ui/testing';
 import { ReviewCardFeed } from './review-card-feed';
 import { ReviewWorldPolis } from './review-card-world.test-kit';
 
-// Лента отзывов по одному: отбор всегда со школьными полисами потоков, одна
-// карточка — одно чтение, номер за концом — ещё одно. Молчание polis — отказ у
-// карточки и признак у числа, но никогда не «отзывов нет».
+// Лента отзывов по одному: отбор всегда со школьными полисами потоков, карточка и
+// число — обычно одно чтение. Снятого мимо школы отзыва в ленте нет, и пустого
+// экрана на его месте тоже. Молчание polis — отказ у карточки и признак у числа,
+// но никогда не «отзывов нет».
 
 const STREAM = testUuid('поток');
 const OTHER = testUuid('другой поток');
@@ -55,7 +56,7 @@ describe('карточка по номеру', () => {
     expect(polis.calls).toEqual([
       {
         uc: 'listPersonAnswers',
-        input: { ...aboutMentor, offset: 0, limit: 1 },
+        input: { ...aboutMentor, offset: 0, limit: 50 },
       },
     ]);
   });
@@ -71,16 +72,17 @@ describe('карточка по номеру', () => {
     expect(seen).toEqual(
       Array.from({ length: 51 }, (_, n) => `о менторе ${50 - n}`),
     );
-    expect(polis.calls).toHaveLength(51);
+    // Страница polis — 50: второй раз читают только ради последнего.
+    expect(polis.calls).toHaveLength(52);
   });
 
-  test('номер за концом — последний отзыв, вторым чтением', async () => {
+  test('номер за концом — последний отзыв, тем же чтением', async () => {
     const polis = streamOf(3);
     const shown = await new ReviewCardFeed(polis.read, aboutMentor).at(40);
 
     expect(wordsOf(shown)).toBe('о менторе 0');
     expect(shown).toMatchObject({ value: { index: 2, total: 3 } });
-    expect(polis.calls).toHaveLength(2);
+    expect(polis.calls).toHaveLength(1);
   });
 
   test('отзывов нет — пусто одним чтением', async () => {
@@ -115,6 +117,58 @@ describe('карточка по номеру', () => {
   });
 });
 
+describe('отзыв, снятый мимо школы', () => {
+  /** Три отзыва о менторе; сняты те, чьи номера названы. */
+  const withTakenBack = (...taken: readonly number[]) => {
+    const polis = new ReviewWorldPolis();
+    for (let n = 0; n < 3; n++) {
+      const subjectId = testUuid(`студент ${n}`);
+      polis.with({
+        ...{ streamId: STREAM, mentorId: MENTOR, subjectId },
+        closedAt: START + n * DAY,
+        said: { [subjectId]: { [MENTOR]: `о менторе ${n}` } },
+        ...(taken.includes(n) && { takenBack: { [subjectId]: [MENTOR] } }),
+      });
+    }
+    return new ReviewCardFeed(polis.read, aboutMentor);
+  };
+
+  test('не показан и не посчитан, где бы ни стоял', async () => {
+    const left: Record<number, readonly string[]> = {
+      0: ['о менторе 2', 'о менторе 1'],
+      1: ['о менторе 2', 'о менторе 0'],
+      2: ['о менторе 1', 'о менторе 0'],
+    };
+    for (const taken of [0, 1, 2]) {
+      const feed = withTakenBack(taken);
+      expect(await feed.count()).toEqual({ reviews: 2 });
+      const shown = [await feed.at(0), await feed.at(1)];
+      expect(shown.map(wordsOf)).toEqual([...(left[taken] ?? [])]);
+      expect(shown).toMatchObject([
+        { value: { index: 0, total: 2 } },
+        { value: { index: 1, total: 2 } },
+      ]);
+    }
+  });
+
+  test('«дальше» с последнего стоящего остаётся на нём, а не на пустом', async () => {
+    const shown = await withTakenBack(0).at(2);
+
+    expect(wordsOf(shown)).toBe('о менторе 1');
+    expect(shown).toMatchObject({ value: { index: 1, total: 2 } });
+  });
+
+  test('сняты все — отзывов нет', async () => {
+    const feed = withTakenBack(0, 1, 2);
+
+    expect(await feed.at(0)).toEqual({
+      ok: true,
+      value: { index: 0, total: 0 },
+    });
+    expect(await feed.count()).toEqual({ reviews: 0 });
+  });
+});
+
 describe('число отзывов', () => {
   test('только о той роли и в тех потоках, о которых спросили', async () => {
     // Ментор этого потока учился в другом: там о нём писали как о студенте.
@@ -139,29 +193,13 @@ describe('число отзывов', () => {
     expect(polis.calls).toHaveLength(3);
   });
 
-  test('снятый отзыв не написан: в числе его нет, а в ленте он остаётся', async () => {
-    const subjectId = testUuid('студент, снявший отзыв');
-    const polis = streamOf(2).with({
-      ...{ streamId: STREAM, mentorId: MENTOR, subjectId },
-      closedAt: START + 9 * DAY,
-      said: { [subjectId]: { [MENTOR]: 'снятый' } },
-      takenBack: { [subjectId]: [MENTOR] },
-    });
-    const feed = new ReviewCardFeed(polis.read, aboutMentor);
-
-    expect(await feed.count()).toEqual({ reviews: 2 });
-    const shown = await feed.at(0);
-    expect(shown).toMatchObject({ value: { index: 0, total: 3 } });
-    expect(wordsOf(shown)).toBeUndefined();
-  });
-
-  test('отзывов больше страницы polis — считает до последней', async () => {
+  test('отзывов больше страницы polis — всё равно одно чтение', async () => {
     const polis = streamOf(120);
 
     expect(await new ReviewCardFeed(polis.read, aboutMentor).count()).toEqual({
       reviews: 120,
     });
-    expect(polis.calls).toHaveLength(3);
+    expect(polis.calls).toHaveLength(1);
   });
 
   test('polis молчит — признак, что число не получено', async () => {

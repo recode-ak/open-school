@@ -36,7 +36,7 @@ const callsOf = (kit: RuntimeKit, uc: string) =>
   kit.ucs.calls.filter((call) => call.uc === uc).map(({ input }) => input);
 
 describe('мои отзывы', () => {
-  test('карточка студента: поток, срок, не отправлено', async () => {
+  test('карточка студента: поток, срок, ответ не закончен', async () => {
     const world = new RoundsWorld();
     const id = world.add();
 
@@ -47,12 +47,12 @@ describe('мои отзывы', () => {
         ...{ campaignId: id, no: 1, label: `1. ${STREAM_TITLE}` },
         ...{ title: STREAM_TITLE, context: 'stream_fate', myRole: 'subject' },
         subjectOutcome: 'completed_passed',
-        ...{ closesAt: CLOSES_AT, sent: false },
+        ...{ closesAt: CLOSES_AT, finished: false },
       },
     ]);
   });
 
-  test('ментору — о ком окно; отправленное остаётся в списке', async () => {
+  test('ментору — о ком окно; законченное остаётся в списке', async () => {
     const world = new RoundsWorld();
     world.add({ role: 'mentor', finished: true });
     world.add({
@@ -64,8 +64,8 @@ describe('мои отзывы', () => {
     const { cards } = dataOf(await open(kit, 0, MENTOR));
 
     expect(cards).toMatchObject([
-      { myRole: 'mentor', subjectName: NAMES[SUBJECT], sent: true },
-      { subjectName: NAMES[SUBJECT_2], leftBy: 'stopped', sent: false },
+      { myRole: 'mentor', subjectName: NAMES[SUBJECT], finished: true },
+      { subjectName: NAMES[SUBJECT_2], leftBy: 'stopped', finished: false },
     ]);
     expect(callsOf(kit, 'listStreams')).toEqual([{}]);
   });

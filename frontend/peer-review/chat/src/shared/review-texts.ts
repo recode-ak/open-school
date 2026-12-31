@@ -2,6 +2,8 @@ import {
   REVIEW_WINDOW_DAYS,
   type StudentOutcome,
 } from '@o-scl/domain/peer-review/contract';
+import { AnswerErrors } from '@o-scl/domain/questionnaires/contract';
+import { NOT_NOW_TEXTS } from '@o-scl/ui';
 
 /**
  * Подписи исходов студента в карточке отзыва — факт, а не приговор (решение
@@ -50,5 +52,15 @@ export const NO_WINDOWS_TEXT = `⌛ Открытых окон отзывов н�
 /** Шапка «Моих отзывов». */
 export const HUB_ABOUT = 'Окна отзывов после учёбы в твоих потоках.';
 
-/** Приглашение к строкам адресатов. */
-export const ASK_WHO = 'О ком расскажешь?';
+/** Перед первым отзывом, один раз: кто прочтёт и о чём писать. */
+export const INVITATION =
+  'Отзыв прочтут все, с твоим именем: мы открыты и отвечаем за свои слова. Напиши, что было хорошо и где стоит вырасти, — по-доброму.';
+
+/** Под записанным текстом: как его сменить. */
+export const EDIT_HINT = 'Чтобы отредактировать, отправь новый текст.';
+
+/** Отказы ввода, при которых набранное осталось у человека. */
+export const INPUT_REFUSALS: Readonly<Record<string, string>> = {
+  ...NOT_NOW_TEXTS,
+  [AnswerErrors.TOO_LONG.code]: 'Не записано: не хватило места. Напиши короче.',
+};

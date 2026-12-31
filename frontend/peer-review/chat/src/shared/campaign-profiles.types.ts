@@ -46,17 +46,6 @@ export interface CampaignProfile {
     subjectName: string | undefined,
     leftBy?: StudentLeftBy,
   ): string;
-  /**
-   * Вводный текст кампании по паре «роль — исход»: кому и зачем полезен
-   * отзыв; `leftBy` — как у хаба.
-   */
-  listIntro(
-    text: TextBuilder,
-    myRole: CampaignAuthorRole,
-    subjectOutcome: StudentOutcome,
-    subjectName: string | undefined,
-    leftBy?: StudentLeftBy,
-  ): TextBuilder;
   /** Подсказка ввода по направлению «кто о ком» и исходу. */
   askPrompt(text: TextBuilder, input: AskPromptInput): TextBuilder;
 }

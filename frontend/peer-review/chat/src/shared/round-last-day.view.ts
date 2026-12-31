@@ -1,14 +1,13 @@
 import { RoundLastDayNotificationDef } from '@o-scl/ui';
 import { NotificationPresenter } from 'dmg-ui/chat-ui';
-import { aboutStream } from './round-texts';
 
-/** «Остались сутки»: написать или нажать «Готово». */
+/** «Остался один день»: поток и срок — строкой ниже. */
 export const RoundLastDayView = NotificationPresenter.for(
   RoundLastDayNotificationDef,
-  ({ streamTitle, until, written }) =>
-    `⏳ Остались сутки: окно отзывов${aboutStream(streamTitle)} закроется: ${until}. ${
-      written
-        ? 'Отзыв написан, но не отправлен: нажми «Готово».'
-        : 'Отзыв ещё не написан.'
+  ({ streamTitle, until }) =>
+    `⏳ Остался один день до закрытия окна отзывов.\n${
+      streamTitle === undefined
+        ? `📅 До ${until}.`
+        : `📚 Поток «${streamTitle}», до ${until}.`
     }`,
 );

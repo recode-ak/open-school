@@ -1,33 +1,35 @@
 import {
   REVIEW_WHOLE_ON_CARD,
-  ReviewHistoryScreenDef,
   ReviewOwnWordScreenDef,
-  ReviewRoundScreenDef,
+  ReviewWordsScreenDef,
+  WholeReviewScreenDef,
 } from '@o-scl/ui';
 import type { ReviewCardData } from './review-card-moves.types';
 import { Visible } from './visible';
 
 /**
- * Ходы с карточки отзыва — одни у всех экранов чтения: к прежнему тексту, к своему
- * слову и к окну, где отзыв исправляют. Своё слово дописывает только тот, о ком
- * отзыв, исправляет — только автор: закрытого окна в «Моих отзывах» уже нет, и
+ * Ходы с карточки отзыва — одни у всех экранов чтения: к отзыву целиком, к своему
+ * слову и к вводу, где отзыв редактируют. Своё слово пишет только тот, о ком
+ * отзыв, редактирует — только автор: закрытого окна в «Моих отзывах» уже нет, и
  * другой двери к нему у автора не остаётся.
  *
  * @see ./review-card-moves.test.ts
  */
 export class ReviewCardMoves {
   static readonly actions = {
-    history: {
+    whole: {
       done: ({ data }: ReviewCardData) =>
-        ReviewHistoryScreenDef.at({
+        WholeReviewScreenDef.at({
           ...ReviewCardMoves.addressOf(data),
           page: 0,
         }),
     },
     myReview: {
       done: ({ data }: ReviewCardData) => {
-        const { askedId: campaignId } = ReviewCardMoves.addressOf(data);
-        return ReviewRoundScreenDef.at({ campaignId });
+        const { askedId, personId } = ReviewCardMoves.addressOf(data);
+        return ReviewWordsScreenDef.at({
+          ...{ campaignId: askedId, recipientId: personId },
+        });
       },
     },
     ownWord: {
@@ -38,14 +40,12 @@ export class ReviewCardMoves {
     },
   } as const;
 
-  /** Прежнего нет, но отзыв или своё слово могли не влезть: лишний ход прячет вид. */
+  /** Отзыв или своё слово могли не влезть на карточку: лишний ход прячет вид. */
   static readonly availability = {
-    history: ({ data: { review } }: ReviewCardData) =>
+    whole: ({ data: { review } }: ReviewCardData) =>
       Visible.when(
         !!review &&
-          (review.hasPast ||
-            !!review.ownWord?.text ||
-            (review.text ?? '').length > REVIEW_WHOLE_ON_CARD),
+          (!!review.ownWord || review.text.length > REVIEW_WHOLE_ON_CARD),
       ),
     myReview: ({ data: { review } }: ReviewCardData) =>
       Visible.when(!!review?.isMine),

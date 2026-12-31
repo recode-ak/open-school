@@ -92,7 +92,7 @@ describe('отзывы о человеке из polis — чтения', () => {
           personIds: [OWNER],
           polisIds: [streamPolisOf(STREAM)],
           asCodes: ['mentor'],
-          ...{ offset: 0, limit: 1 },
+          ...{ offset: 0, limit: 50 },
         },
       },
       { uc: 'getUsersByIds', input: { userIds: [AUTHOR, OWNER] } },

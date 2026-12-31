@@ -1,8 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import {
-  FinishAnswerUcDef,
-  GetMyAnswerUcDef,
-} from '@o-scl/domain/questionnaires/contract';
+import { GetMyAnswerUcDef } from '@o-scl/domain/questionnaires/contract';
 import { movedTo } from '@o-scl/fe-app/testing';
 import { ReviewRoundScreenDef } from '@o-scl/ui';
 import type { DataOf } from 'dmg-ui';
@@ -11,6 +8,7 @@ import {
   MENTOR,
   NAMES,
   PEER_A,
+  PEER_B,
   STREAM_TITLE,
   SUBJECT,
 } from '../peer-review-people.test-kit';
@@ -20,14 +18,12 @@ import {
   optionsOf,
   RoundsWorld,
   silent,
-  TAKEN_BACK_AT,
 } from '../peer-review-rounds.test-kit';
 import type { RoundSpec } from '../peer-review-rounds.test-kit.types';
 
-// Окно отзывов: состояния по своему ответу в polis, «Готово» и прежние кнопки.
+// Окно отзывов: о ком написано, о ком ещё можно, и прежние кнопки.
 
 const trace = requestTrace('r-act');
-const MENTOR_NAME = NAMES[MENTOR] as string;
 const TEXT = 'Терпеливо разбирала мои ошибки';
 
 const open = (kit: RuntimeKit, id: string, me = SUBJECT) =>
@@ -43,8 +39,6 @@ const actionsOf = (screen: Opened) =>
     .view()
     .actions.map(({ name }) => name)
     .sort();
-const finish = (screen: Opened) =>
-  screen.act({ action: 'finish', input: {}, revision: 1, trace });
 const callsOf = (kit: RuntimeKit, uc: string) =>
   kit.ucs.calls.filter((call) => call.uc === uc);
 
@@ -53,9 +47,14 @@ const worldOf = (spec: RoundSpec = {}) => {
   return { world, id: world.add(spec), kit: world.kit() };
 };
 
+const rowOf = (userId: string, role: 'mentor' | 'student') => {
+  const name = NAMES[userId] as string;
+  return { ...{ userId, role, label: name }, name };
+};
+
 describe('окно отзывов — данные', () => {
-  test('ничего не написано: адресаты есть, «Готово» нет', async () => {
-    const { kit, id } = worldOf();
+  test('ответ не закончен: пишут только о менторе, пусть черновик и есть', async () => {
+    const { kit, id } = worldOf({ said: { [MENTOR]: TEXT } });
 
     const screen = await open(kit, id);
 
@@ -63,34 +62,48 @@ describe('окно отзывов — данные', () => {
       status: 'open',
       campaign: {
         ...{ title: STREAM_TITLE, myRole: 'subject', closesAt: CLOSES_AT },
-        ...{ done: 0, total: 3 },
+        ...{ written: [], unwritten: [rowOf(MENTOR, 'mentor')] },
       },
     });
-    expect(dataOf(screen).campaign?.recipients[0]).toEqual({
-      ...{ userId: MENTOR, label: MENTOR_NAME, name: MENTOR_NAME },
-      ...{ role: 'mentor', hasMyReview: false },
-    });
     expect(actionsOf(screen)).toEqual(['hub', 'open']);
-  });
-
-  test('записан хоть один — можно «Готово»; сам текст в окно не попадает', async () => {
-    const { kit, id } = worldOf({ said: { [PEER_A]: TEXT } });
-
-    const screen = await open(kit, id);
-
-    expect(dataOf(screen).campaign?.done).toBe(1);
-    expect(actionsOf(screen)).toEqual(['finish', 'hub', 'open']);
     expect(JSON.stringify(screen.view())).not.toContain(TEXT);
   });
 
-  test('ментору названо, о чьей учёбе окно', async () => {
+  test('ответ закончен: итог — о ком написал и кого пропустил', async () => {
+    const { kit, id } = worldOf({ finished: true, said: { [PEER_A]: TEXT } });
+
+    const screen = await open(kit, id);
+
+    expect(dataOf(screen)).toMatchObject({
+      status: 'finished',
+      campaign: {
+        written: [rowOf(PEER_A, 'student')],
+        unwritten: [rowOf(MENTOR, 'mentor'), rowOf(PEER_B, 'student')],
+      },
+    });
+    expect(actionsOf(screen)).toEqual(['hub', 'open', 'revise']);
+  });
+
+  test('всем написал и круг закрыт — остаётся только правка', async () => {
+    const { kit, id } = worldOf({
+      ...{ leftBy: 'self', finished: true, closed: 'all' },
+      said: { [MENTOR]: TEXT },
+    });
+
+    const screen = await open(kit, id);
+
+    expect(dataOf(screen).status).toBe('finished');
+    expect(actionsOf(screen)).toEqual(['hub', 'revise']);
+  });
+
+  test('ментору — о студенте', async () => {
     const { kit, id } = worldOf({ role: 'mentor', leftBy: 'self' });
 
     const { campaign } = dataOf(await open(kit, id, MENTOR));
 
     expect(campaign).toMatchObject({
       ...{ myRole: 'mentor', subjectName: NAMES[SUBJECT], leftBy: 'self' },
-      total: 1,
+      unwritten: [rowOf(SUBJECT, 'student')],
     });
   });
 
@@ -100,8 +113,8 @@ describe('окно отзывов — данные', () => {
 
     const { campaign } = dataOf(await open(kit, id));
 
-    expect(campaign?.recipients).toEqual([
-      { userId: MENTOR, label: 'Адресат', role: 'mentor', hasMyReview: false },
+    expect(campaign?.unwritten).toEqual([
+      { userId: MENTOR, label: 'Адресат', role: 'mentor' },
     ]);
   });
 
@@ -109,7 +122,7 @@ describe('окно отзывов — данные', () => {
     ['closed', { closed: 'expired' }],
     ['returned', { closed: 'app' }],
   ] as const)(
-    'не отправил и опоздал — %s, без данных окна',
+    'не ответил и опоздал — %s, без данных окна',
     async (status, spec) => {
       const { kit, id } = worldOf(spec);
 
@@ -119,6 +132,18 @@ describe('окно отзывов — данные', () => {
       expect(actionsOf(screen)).toEqual(['hub']);
     },
   );
+
+  test.each([
+    ['open', PEER_B],
+    ['revise', PEER_A],
+  ])('«%s» ведёт на ввод об этом человеке', async (action, userId) => {
+    const { kit, id } = worldOf({ finished: true, said: { [PEER_A]: TEXT } });
+    const screen = await open(kit, id);
+
+    expect(
+      await screen.act({ action, input: { userId }, revision: 1, trace }),
+    ).toEqual(movedTo('reviewInput', { campaignId: id, recipientId: userId }));
+  });
 });
 
 describe('окно отзывов — прежняя кнопка и чужое окно', () => {
@@ -145,100 +170,5 @@ describe('окно отзывов — прежняя кнопка и чужое 
     kit.ucs.answer(GetMyAnswerUcDef, silent);
 
     expect((await open(kit, id)).view().status).toBe('refused');
-  });
-});
-
-describe('«Готово»', () => {
-  test('отправляет и показывает то же окно отправленным', async () => {
-    const { kit, id } = worldOf({ said: { [MENTOR]: TEXT } });
-
-    const screen = await open(kit, id);
-
-    const outcome = await finish(screen);
-
-    expect(outcome).toEqual({ kind: 'stayed', revision: 2 });
-    expect(callsOf(kit, 'finishAnswer').map(({ input }) => input)).toEqual([
-      { askedId: id },
-    ]);
-    expect(dataOf(screen).status).toBe('sent');
-    expect(actionsOf(screen)).toEqual([
-      ...['hub', 'revise', 'rewrite', 'takeBack'],
-    ]);
-  });
-
-  test('ответили оба — отзывы открыты', async () => {
-    const { kit, id } = worldOf({ finished: true, closed: 'all' });
-
-    expect(dataOf(await open(kit, id)).status).toBe('opened');
-  });
-
-  test('окно закрылось под рукой — перечитано без заметки', async () => {
-    const { world, kit, id } = worldOf({ said: { [MENTOR]: TEXT } });
-    const screen = await open(kit, id);
-    world.close(id, 'expired');
-
-    expect(await finish(screen)).toEqual({ kind: 'stayed', revision: 2 });
-    expect(dataOf(screen).status).toBe('closed');
-  });
-
-  test('polis молчит — заметка, окно то же', async () => {
-    const { kit, id } = worldOf({ said: { [MENTOR]: TEXT } });
-    const screen = await open(kit, id);
-    kit.ucs.answer(FinishAnswerUcDef, silent);
-
-    expect(await finish(screen)).toMatchObject({
-      kind: 'stayed',
-      note: ReviewRoundScreenDef.notes.notFinished.label,
-    });
-  });
-});
-
-describe('после «Готово»', () => {
-  const act = (screen: Opened, action: string, userId: string) =>
-    screen.act({ action, input: { userId }, revision: 1, trace });
-
-  test('кого исправить и снять, кому написать — разными списками', async () => {
-    const { kit, id } = worldOf({ finished: true, said: { [MENTOR]: TEXT } });
-
-    const { campaign } = dataOf(await open(kit, id));
-
-    expect(campaign?.sent?.written).toEqual([
-      { userId: MENTOR, label: MENTOR_NAME },
-    ]);
-    expect(campaign?.sent?.unwritten).toHaveLength(2);
-  });
-
-  test('до «Готово» этих ходов нет', async () => {
-    const { kit, id } = worldOf({ said: { [MENTOR]: TEXT } });
-
-    expect(dataOf(await open(kit, id)).campaign).not.toHaveProperty('sent');
-  });
-
-  test('снятый — с днём и среди тех, кому пишут заново', async () => {
-    const { kit, id } = worldOf({
-      ...{ finished: true, closed: 'all', takenBack: { [MENTOR]: TEXT } },
-    });
-
-    const screen = await open(kit, id);
-    const { campaign } = dataOf(screen);
-
-    expect(campaign?.recipients[0]).toMatchObject({
-      ...{ userId: MENTOR, hasMyReview: false, takenBackAt: TAKEN_BACK_AT },
-    });
-    expect(campaign?.sent?.written).toEqual([]);
-    expect(actionsOf(screen)).toEqual(['hub', 'rewrite']);
-    expect(JSON.stringify(screen.view())).not.toContain(TEXT);
-  });
-
-  test.each([
-    ['revise', 'reviewRevision', MENTOR],
-    ['takeBack', 'reviewTakeBack', MENTOR],
-    ['rewrite', 'reviewRevision', PEER_A],
-  ])('%s ведёт в %s о том же человеке', async (action, to, userId) => {
-    const { kit, id } = worldOf({ finished: true, said: { [MENTOR]: TEXT } });
-
-    expect(await act(await open(kit, id), action, userId)).toEqual(
-      movedTo(to, { campaignId: id, recipientId: userId }),
-    );
   });
 });

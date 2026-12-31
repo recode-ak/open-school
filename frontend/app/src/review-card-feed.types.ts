@@ -1,4 +1,5 @@
 import type { ListPersonAnswersUcDef } from '@o-scl/domain/questionnaires/contract';
+import type { DomainError, Result } from 'dmg-core';
 import type { ReadPort } from 'dmg-ui';
 import type { PersonAnswer } from './review-card-answer.types';
 
@@ -21,6 +22,19 @@ export type ShownAnswer = {
   readonly index: number;
   readonly total: number;
 };
+
+/** Прочитанная страница polis: что стоит и сколько снято мимо школы. */
+export type ReviewsPage = Result<
+  {
+    readonly standing: readonly PersonAnswer[];
+    readonly gone: number;
+    /** Сколько записей у polis, со снятыми. */
+    readonly total: number;
+    /** Откуда читать дальше; нет — это конец. */
+    readonly next: number | undefined;
+  },
+  DomainError
+>;
 
 /** Число отзывов, что стоят, в данных экрана; `reviewsSilent` — получить его не удалось. */
 export type ReviewsCount = {

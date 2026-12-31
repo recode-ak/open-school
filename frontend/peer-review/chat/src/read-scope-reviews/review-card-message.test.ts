@@ -10,19 +10,19 @@ import {
 import { MemoryMessenger } from 'dmg-ui/chat-ui/testing';
 import { ReviewCardMessage } from './review-card-message';
 
-// Кнопки под карточкой отзыва: ход к прежнему тексту — по делу и своими словами.
+// Кнопки под карточкой отзыва: ход к целому тексту — только когда он нужен.
 
 const CARD: ReviewAnswerCard = {
   occasion: { label: 'Учёба закончена' },
   ...{ author: { role: 'student' }, recipient: { role: 'mentor' } },
   ...{ writtenAt: 1, text: 'Объясняет понятно.', asked: 1, answered: 1 },
-  ...{ hasPast: false, isAboutMe: true, isMine: false },
+  ...{ isAboutMe: true, isMine: false },
   address: { roundId: 'r', askedId: 'a', personId: 'p' },
 };
-const OWN = { text: 'Спасибо', at: 2, isRevised: false };
-const LONG = { ...OWN, text: 'слово '.repeat(1000) };
-const HISTORY = '🕓 Прежний текст';
-const OWN_WORD = '✍️ Дописать своё';
+const OWN = { text: 'Спасибо', at: 2 };
+const WHOLE = '🕓 Целиком';
+const OWN_WORD = '💬 Ответить';
+const OWN_EDIT = '✏️ Редактировать ответ';
 const option = (name: string, label: string): ViewOption => ({
   ...{ kind: 'action', name, label },
 });
@@ -30,7 +30,7 @@ const option = (name: string, label: string): ViewOption => ({
 /** Набор показа: оба хода доступны, пределы — у подставного мессенджера. */
 const KIT = {
   capabilities: MemoryMessenger.editing().capabilities,
-  options: [option('history', HISTORY), option('ownWord', OWN_WORD)],
+  options: [option('whole', WHOLE), option('ownWord', OWN_WORD)],
   message: (
     text: string | FormattedText,
     options: readonly ViewOption[] = [],
@@ -47,28 +47,17 @@ const labelsOf = (card: ReviewAnswerCard) =>
     .options.map(({ label }) => label);
 
 describe('карточка отзыва — кнопки', () => {
-  test('прежнего нет, всё влезло — хода к нему нет', () => {
+  test('всё влезло — «Целиком» нет; ответа нет — «Ответить»', () => {
     expect(labelsOf(CARD)).toEqual([OWN_WORD]);
-    expect(labelsOf({ ...CARD, ownWord: OWN })).toEqual(['✍️ Исправить своё']);
   });
 
-  test('прежнее есть — ход к нему', () => {
-    expect(labelsOf({ ...CARD, hasPast: true })).toEqual([HISTORY, OWN_WORD]);
+  test('ответ стоит — его редактируют', () => {
+    expect(labelsOf({ ...CARD, ownWord: OWN })).toEqual([OWN_EDIT]);
   });
 
-  test('своё слово обрезано — ход к целому назван прямо', () => {
-    const [cut] = labelsOf({ ...CARD, ownWord: LONG });
-    const [both] = labelsOf({ ...CARD, ownWord: LONG, hasPast: true });
+  test('ответ обрезан — ход к целому', () => {
+    const ownWord = { ...OWN, text: 'слово '.repeat(1000) };
 
-    expect(cut).toBe('🕓 Целиком');
-    expect(both).toBe('🕓 Целиком и прежний текст');
-  });
-
-  test('своё слово сняли — снова «Дописать»', () => {
-    const ownWord = { at: 2, isRevised: true };
-
-    expect(labelsOf({ ...CARD, ownWord, hasPast: true })).toEqual([
-      ...[HISTORY, OWN_WORD],
-    ]);
+    expect(labelsOf({ ...CARD, ownWord })).toEqual([WHOLE, OWN_EDIT]);
   });
 });

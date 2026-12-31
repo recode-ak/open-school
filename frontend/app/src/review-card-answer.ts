@@ -67,9 +67,9 @@ export class ReviewCardOfAnswer {
   ): ReviewAnswerCard {
     const { answer } = this;
     const { author, personId, as, asked, answered, roundId, askedId } = answer;
-    const { text, firstWrittenAt, writtenAt, takenBackAt, past } =
-      ReviewSaid.of(answer);
-    const isRevised = text !== undefined && past.length > 0;
+    const review = ReviewSaid.of(answer);
+    // Снятый мимо школы отсеяла лента: карточки у него нет.
+    if (!review) throw new Error('карточка отзыва, который не стоит');
     const ownWord = this.ownWord();
     const byMentor = as?.code === AS.student;
     const known =
@@ -78,9 +78,7 @@ export class ReviewCardOfAnswer {
         : people.nameOf(author.personId);
     return {
       occasion: this.occasion(people, stream),
-      writtenAt: firstWrittenAt,
-      ...(isRevised && { revisedAt: writtenAt }),
-      ...(takenBackAt !== undefined && { takenBackAt }),
+      writtenAt: review.firstWrittenAt,
       author: ReviewCardOfAnswer.person(
         known ?? author.name,
         byMentor ? 'mentor' : 'student',
@@ -93,26 +91,20 @@ export class ReviewCardOfAnswer {
           ? ReviewCardOfAnswer.statusIn(members, personId)
           : this.outcomeOf(personId),
       ),
-      ...(text !== undefined && { text }),
+      text: review.text,
       ...(ownWord && { ownWord }),
       address: { roundId, askedId, personId },
-      hasPast: past.length > 0 || !!answer.ownWord?.previous?.length,
       isAboutMe: this.viewerId === personId && author.personId !== personId,
       isMine: this.viewerId !== undefined && this.viewerId === author.personId,
       ...{ asked, answered },
     };
   }
 
-  /** Своё слово адресата; у снятого день — снятия. */
+  /** Своё слово адресата; снято мимо школы — его нет. */
   private ownWord(): ReviewAnswerCard['ownWord'] {
     const { ownWord } = this.answer;
-    if (!ownWord) return undefined;
-    const { text, at, erasedAt, previous = [] } = ownWord;
-    return {
-      ...(text !== undefined && { text }),
-      at: text === undefined ? (erasedAt ?? at) : at,
-      isRevised: previous.length > 0,
-    };
+    if (ownWord?.text === undefined) return undefined;
+    return { text: ownWord.text, at: ownWord.at };
   }
 
   /** Срок учёбы: старт потока, если он не позже её последнего дня. */

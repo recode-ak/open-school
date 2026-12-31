@@ -76,69 +76,6 @@ export class StreamFateProfile implements CampaignProfile {
     }
   }
 
-  listIntro(
-    text: TextBuilder,
-    myRole: CampaignAuthorRole,
-    subjectOutcome: StudentOutcome,
-    subjectName: string | undefined,
-    leftBy?: StudentLeftBy,
-  ): TextBuilder {
-    if (myRole === 'mentor') {
-      const ended = StreamFateProfile.mentorEnded(
-        subjectOutcome,
-        subjectName,
-        leftBy,
-      );
-      if (StreamFateProfile.completed(subjectOutcome)) {
-        text
-          .text(
-            `${ended} Напиши подопечному, что получалось в учёбе и над чем стоит поработать.`,
-          )
-          .paragraph()
-          .text(
-            'Отзыв останется в профиле подопечного: следующим менторам он подскажет, с чем тот справляется.',
-          );
-      } else {
-        text
-          .text(
-            `${ended} Поделись наблюдениями: что удавалось, что можно было сделать иначе.`,
-          )
-          .paragraph()
-          .text(
-            'Школе это поможет лучше поддерживать студентов, а подопечному — вернуться, когда будет готов.',
-          );
-      }
-      return text;
-    }
-    const left = StreamFateProfile.subjectLeft(leftBy);
-    switch (subjectOutcome) {
-      case 'dropped':
-        text.text(
-          `${left} в этом потоке. Ментору и школе будет полезно понять, что помогало, а что мешало. Честный отзыв — лучший вклад в школу: тем, кто только выбирает учёбу, он подскажет, чего ждать.`,
-        );
-        break;
-      case 'never_started':
-        text.text(
-          `${left} в этом потоке, ${StreamFateProfile.notStarted(leftBy)}. Расскажи, что тебя остановило: школа это учтёт и уберёт барьеры, а тем, кто раздумывает начинать, твой отзыв поможет решить с открытыми глазами.`,
-        );
-        break;
-      default:
-        text
-          .text(
-            'Учёба в этом потоке закончилась. Расскажи о совместной учёбе: что запомнилось, что было полезно, что можно улучшить. Пиши кому хочешь и сколько хочешь.',
-          )
-          .paragraph()
-          .text(
-            'Отзыв одногруппникам поможет увидеть, что у них хорошо получается, а что стоит подтянуть. Если кто-то помог, с кем-то было приятно сотрудничать — или наоборот, опыт был неприятным, — всё это полезно и им, и тем, кто будет с ними работать.',
-          )
-          .paragraph()
-          .text(
-            'Отзыв ментору поможет понять, что у него получается, а что нет. А тем, кто выбирает ментора, — понять, подходит ли он им.',
-          );
-    }
-    return text;
-  }
-
   askPrompt(text: TextBuilder, input: AskPromptInput): TextBuilder {
     const { myRole, recipientRole, name, subjectOutcome } = input;
     text.text('Предлагаем разделить отзыв на две части.').paragraph();

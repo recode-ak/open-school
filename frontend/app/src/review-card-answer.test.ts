@@ -68,7 +68,7 @@ describe('карточка отзыва из записи polis', () => {
       recipient: { name: 'Алексей Ментор', role: 'mentor' },
       text: 'Объясняет понятно.',
       ...{ asked: 1, answered: 1 },
-      ...{ hasPast: false, isAboutMe: false, isMine: false },
+      ...{ isAboutMe: false, isMine: false },
       address: {
         roundId: testUuid('круг 0'),
         askedId: testUuid('круг 0, студент'),
@@ -88,26 +88,7 @@ describe('карточка отзыва из записи polis', () => {
     expect(dayOf(answer)).toBe(answer.finishedAt);
   });
 
-  test('снят — без текста, с днём снятия; день написания прежний', () => {
-    const answer = answerAbout(MENTOR);
-    const said = answer.said.map(({ words: _, ...one }) => ({
-      ...one,
-      previous: [{ words: 'Объясняет понятно.', until: CLOSED }],
-    }));
-
-    const card = new ReviewCardOfAnswer({ ...answer, said }).build(
-      NAMES,
-      TITLED,
-    );
-    expect(card).not.toHaveProperty('text');
-    expect(card).not.toHaveProperty('revisedAt');
-    expect(card).toMatchObject({
-      ...{ writtenAt: answer.finishedAt, takenBackAt: CLOSED, hasPast: true },
-      author: { name: 'Иван Студент' },
-    });
-  });
-
-  test('исправлен — день первого текста и день нынешнего', () => {
+  test('исправлен — нынешний текст и день первого, о правке ни слова', () => {
     const answer = answerAbout(MENTOR);
     const at = CLOSED + 86_400_000;
     const said = answer.said.map((one) => ({
@@ -115,35 +96,24 @@ describe('карточка отзыва из записи polis', () => {
       previous: [{ words: 'Было иначе.', until: at }],
     }));
 
-    const card = new ReviewCardOfAnswer({ ...answer, said }).build(
-      NAMES,
-      TITLED,
-    );
-    expect(card).toMatchObject({
-      ...{ writtenAt: answer.finishedAt, revisedAt: at, hasPast: true },
-      text: 'Объясняет понятно.',
-    });
-    expect(card).not.toHaveProperty('takenBackAt');
+    const cardOf = (one: PersonAnswer) =>
+      new ReviewCardOfAnswer(one).build(NAMES, TITLED);
+    expect(cardOf({ ...answer, said })).toEqual(cardOf(answer));
   });
 
-  test('своё слово адресата: стоит, исправлено, снято', () => {
-    const wordOf = (ownWord: NonNullable<PersonAnswer['ownWord']>) => {
-      const card = new ReviewCardOfAnswer(answerAbout(MENTOR, { ownWord }));
-      const { ownWord: shown, hasPast } = card.build(NAMES, TITLED);
-      return { ...shown, hasPast };
-    };
+  test('своё слово адресата — то, что стоит; снятого нет', () => {
+    const wordOf = (ownWord: NonNullable<PersonAnswer['ownWord']>) =>
+      new ReviewCardOfAnswer(answerAbout(MENTOR, { ownWord })).build(
+        NAMES,
+        TITLED,
+      ).ownWord;
     const at = CLOSED + 1;
     const previous = [{ text: 'Было', at: CLOSED, until: at }];
 
-    expect(wordOf({ text: 'Спасибо', at })).toEqual({
-      ...{ text: 'Спасибо', at, isRevised: false, hasPast: false },
-    });
     expect(wordOf({ text: 'Спасибо', at, previous })).toEqual({
-      ...{ text: 'Спасибо', at, isRevised: true, hasPast: true },
+      ...{ text: 'Спасибо', at },
     });
-    expect(wordOf({ at: CLOSED, erasedAt: at, previous })).toEqual({
-      ...{ at, isRevised: true, hasPast: true },
-    });
+    expect(wordOf({ at: CLOSED, erasedAt: at, previous })).toBeUndefined();
   });
 
   test('обо мне — только адресату, мой — только автору', () => {

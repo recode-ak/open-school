@@ -2,20 +2,18 @@ import {
   OwnReviewWordNotificationDef,
   PeerReviewUiModuleDef,
   ReviewGuideScreenDef,
-  ReviewHistoryScreenDef,
   ReviewOwnWordScreenDef,
   ReviewRevisedNotificationDef,
-  ReviewRevisionScreenDef,
   ReviewRoundScreenDef,
   ReviewRoundsScreenDef,
   ReviewsToldNotificationDef,
-  ReviewTakeBackScreenDef,
   ReviewWordsScreenDef,
   RoundEndedTaskPlugDef,
   RoundLastDayNotificationDef,
   RoundLeftTaskPlugDef,
   RoundMissedNotificationDef,
   ScopeReviewsScreenDef,
+  WholeReviewScreenDef,
 } from '@o-scl/ui';
 import { CodeLoader, CodeLoaders } from 'dmg-ui';
 // gen:imports
@@ -94,11 +92,11 @@ export const peerReviewCodes = (): CodeLoaders =>
         ).ScopeReviewsScreenCode(),
     ),
     CodeLoader.screen(
-      ReviewHistoryScreenDef,
+      WholeReviewScreenDef,
       async () =>
         new (
-          await import('./read-review-history/review-history.scode')
-        ).ReviewHistoryScreenCode(),
+          await import('./read-whole-review/whole-review.scode')
+        ).WholeReviewScreenCode(),
     ),
     CodeLoader.screen(
       ReviewOwnWordScreenDef,
@@ -120,20 +118,6 @@ export const peerReviewCodes = (): CodeLoaders =>
         new (
           await import('./shared/own-review-word.ncode')
         ).OwnReviewWordNotificationCode(),
-    ),
-    CodeLoader.screen(
-      ReviewRevisionScreenDef,
-      async () =>
-        new (
-          await import('./shared/review-revision.scode')
-        ).ReviewRevisionScreenCode(),
-    ),
-    CodeLoader.screen(
-      ReviewTakeBackScreenDef,
-      async () =>
-        new (
-          await import('./shared/review-take-back.scode')
-        ).ReviewTakeBackScreenCode(),
     ),
     // gen:codes
   ]);

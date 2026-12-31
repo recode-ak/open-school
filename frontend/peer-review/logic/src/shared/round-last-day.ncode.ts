@@ -15,18 +15,17 @@ import {
 type Note = typeof RoundLastDayNotificationDef;
 
 /**
- * Код «Остались сутки»: докуда человек дошёл — в событии, срок — в его зоне.
+ * Код «Остался один день»: поток и срок в зоне человека.
  *
  * @see ./round-last-day.ncode.test.ts
  */
 export class RoundLastDayNotificationCode extends NotificationCode<Note> {
   override async load({ payload, read, place }: NotificationLoadContext<Note>) {
-    const { streamId, progress, expiresAt } = payload;
+    const { streamId, expiresAt } = payload;
     const stream = await read(GetStreamUcDef, { streamId });
     return ok({
       ...(stream.ok && { streamTitle: stream.value.title }),
       until: LocalZone.of(place.timeZone).formatDayTime(expiresAt),
-      written: progress === 'not_sent',
     });
   }
 

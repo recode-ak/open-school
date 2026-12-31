@@ -1,16 +1,14 @@
 import {
   REVIEW_ROUND_OCCASIONS,
-  ReviseReviewUcDef,
+  WriteReviewUcDef,
 } from '@o-scl/domain/peer-review/contract';
 import { SCHOOL_APP } from '@o-scl/domain/projects/contract';
 import {
   AnswerErrors,
   FinishAnswerUcDef,
   GetMyAnswerUcDef,
-  GetRoundUcDef,
   ListRoundsUcDef,
   RoundErrors,
-  SaveAnswerUcDef,
 } from '@o-scl/domain/questionnaires/contract';
 import {
   GetStreamUcDef,
@@ -19,13 +17,7 @@ import {
 } from '@o-scl/domain/stream/contract';
 import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
 import { usersFound } from '@o-scl/fe-app/testing';
-import {
-  CoreErrors,
-  type DomainError,
-  type InputOf,
-  type OutputOf,
-  ok,
-} from 'dmg-core';
+import { CoreErrors, type DomainError, type InputOf, ok } from 'dmg-core';
 import { RuntimeKit } from 'dmg-ui/testing/fixtures';
 import {
   MENTOR,
@@ -49,8 +41,6 @@ import type { MyAnswer } from './shared/review-answer.types';
 
 /** 2 января 2027, 14:00 в Уральске. */
 export const CLOSES_AT = Date.UTC(2027, 0, 2, 9);
-/** 5 января 2027: день правки и снятия. */
-export const TAKEN_BACK_AT = CLOSES_AT + 3 * 86_400_000;
 export const PLACE = { locale: 'ru-RU', timeZone: 'Asia/Oral' } as const;
 
 /** Условия открытия экрана человеком. */
@@ -84,8 +74,6 @@ type Round = RoundSpec & {
   readonly id: string;
   readonly role: 'mentor' | 'subject';
   readonly said: Record<string, string>;
-  /** Прежние тексты: человек → слова. */
-  readonly before: Record<string, string>;
   finished: boolean;
   closed?: 'all' | 'expired' | 'app';
 };
@@ -101,7 +89,7 @@ export class RoundsWorld {
     const id = askedId(this.rounds.length + 1);
     this.rounds.push({
       ...{ role: 'subject', finished: false, ...spec },
-      ...{ id, said: { ...spec.said }, before: { ...spec.takenBack } },
+      ...{ id, said: { ...spec.said } },
     });
     return id;
   }
@@ -127,42 +115,30 @@ export class RoundsWorld {
           ok(this.mine(round.id)),
         ),
       )
-      .answer(SaveAnswerUcDef, ({ input }) => {
-        const said = input as InputOf<typeof SaveAnswerUcDef>;
-        return this.guarded(said, (round) => {
-          const refusal = this.refusalOf(round);
-          if (refusal) return refusal;
-          if (said.personId && said.said && 'words' in said.said) {
-            round.said[said.personId] = said.said.words;
-          }
-          return ok(this.mine(round.id).answer);
-        });
-      })
       .answer(FinishAnswerUcDef, ({ input }) =>
         this.guarded(input as InputOf<typeof FinishAnswerUcDef>, (round) => {
           if (round.closed && !round.finished) return this.closedOf(round);
           round.finished = true;
-          return ok({ roundClosed: !!round.closed, answered: true });
+          const answered = Object.keys(round.said).length > 0;
+          return ok({ roundClosed: !!round.closed, answered });
         }),
       )
-      .answer(ReviseReviewUcDef, ({ input }) => {
+      .answer(WriteReviewUcDef, ({ input }) => {
         const { recipientId, text, ...at } = input as InputOf<
-          typeof ReviseReviewUcDef
+          typeof WriteReviewUcDef
         >;
         return this.guarded(at, (round) => {
-          if (!round.finished) return refuse(AnswerErrors.NOT_FINISHED.make());
+          const isOpening =
+            !round.finished && recipientId !== PEER_A && recipientId !== PEER_B;
+          if (!round.finished && !isOpening) {
+            return refuse(AnswerErrors.NOT_FINISHED.make());
+          }
+          if (isOpening && round.closed) return this.closedOf(round);
           const now = round.said[recipientId];
-          if (now !== undefined) round.before[recipientId] = now;
-          if (text === null) delete round.said[recipientId];
-          else round.said[recipientId] = text;
-          return ok({ changed: now !== (text ?? undefined) });
+          round.said[recipientId] = text;
+          round.finished = true;
+          return ok({ changed: isOpening || now !== text });
         });
-      })
-      .answer(GetRoundUcDef, ({ input }) => {
-        const { roundId } = input as InputOf<typeof GetRoundUcDef>;
-        return this.guarded({ askedId: roundId.replace('0b', '0a') }, (round) =>
-          ok(this.whole(round)),
-        );
       })
       .answer(ListRoundsUcDef, ({ input }) => {
         const { offset = 0, limit = 20 } = input as InputOf<
@@ -242,27 +218,6 @@ export class RoundsWorld {
     };
   }
 
-  /** Ответ `getRound`: сказанное видно, только когда круг закрыт. */
-  private whole(round: Round): OutputOf<typeof GetRoundUcDef> {
-    const place = { part: 'student', question: 'text' };
-    const wordsOf = (all: Readonly<Record<string, string>>) =>
-      Object.entries(all).map(([personId, words]) => ({
-        ...{ ...place, personId, said: { words } },
-      }));
-    const view = this.roundView(round);
-    const whole = { ...view, sheets: [], asked: 2, answered: 1 };
-    if (!round.closed) return whole;
-    const answer = {
-      ...{ askedId: round.id, personId: SUBJECT, sheet: 'student' },
-      ...{ finishedAt: CLOSES_AT - 1, answered: true, people: {} },
-      said: wordsOf(round.said),
-      previous: wordsOf(round.before).map((one) => ({
-        ...{ ...one, until: TAKEN_BACK_AT },
-      })),
-    };
-    return { ...whole, answers: [answer] };
-  }
-
   private roundView(round: Round): MyAnswer['round'] {
     const { completed, left } = REVIEW_ROUND_OCCASIONS;
     const { kind, label } = round.leftBy ? left : completed;
@@ -304,11 +259,6 @@ export class RoundsWorld {
       mentor,
       classmates: [PEER_A, PEER_B].map((personId) => ({ personId, as })),
     };
-  }
-
-  private refusalOf(round: Round) {
-    if (round.closed) return this.closedOf(round);
-    return round.finished ? refuse(AnswerErrors.FINISHED.make()) : undefined;
   }
 
   private closedOf(round: Round) {

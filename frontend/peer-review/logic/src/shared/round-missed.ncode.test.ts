@@ -1,10 +1,8 @@
 import { expect, test } from 'bun:test';
-import { GetMyAnswerUcDef } from '@o-scl/domain/questionnaires/contract';
 import { GetStreamUcDef } from '@o-scl/domain/stream/contract';
 import { ok } from 'dmg-core';
 import { ReadStub } from 'dmg-ui/testing';
 import {
-  MENTOR,
   STREAM_1,
   STREAM_TITLE,
   SUBJECT,
@@ -14,7 +12,6 @@ import {
   askedId,
   CLOSES_AT,
   PLACE,
-  RoundsWorld,
   silence,
 } from '../peer-review-rounds.test-kit';
 import { RoundMissedNotificationCode } from './round-missed.ncode';
@@ -28,36 +25,13 @@ const load = (reads: ReadStub) =>
     reads.notificationContext({ place: PLACE, payload: PAYLOAD }),
   );
 
-test.each([
-  ['не писал', {}, false],
-  ['написал, но не отправил', { [MENTOR]: 'Терпеливо разбирала ошибки' }, true],
-])('%s', async (_, said, written) => {
-  const world = new RoundsWorld();
-  const id = world.add({ said, closed: 'expired' });
-  const reads = new ReadStub()
-    .answer(GetMyAnswerUcDef, ok(world.mine(id)))
-    .answer(GetStreamUcDef, ok(streamOf(STREAM_1, STREAM_TITLE)));
+test('по какому потоку вышло время; потоки молчат — без названия', async () => {
+  const found = ok(streamOf(STREAM_1, STREAM_TITLE));
 
-  expect(await load(reads)).toEqual(
-    ok({ streamTitle: STREAM_TITLE, closedOn: '2 января, 14:00', written }),
+  expect(await load(new ReadStub().answer(GetStreamUcDef, found))).toEqual(
+    ok({ streamTitle: STREAM_TITLE }),
   );
-});
-
-test('сохранял, но слов не осталось — отзыв не написан, а не «остался неотправленным»', async () => {
-  const world = new RoundsWorld();
-  const mine = world.mine(world.add({ closed: 'expired' }));
-  const answer = { ...mine.answer, state: 'started' as const };
-  const reads = new ReadStub()
-    .answer(GetMyAnswerUcDef, ok({ ...mine, answer }))
-    .answer(GetStreamUcDef, ok(streamOf(STREAM_1, STREAM_TITLE)));
-
-  expect(await load(reads)).toMatchObject({ value: { written: false } });
-});
-
-test('polis молчит — не говорим, что отзыв не написан', async () => {
-  const reads = new ReadStub()
-    .answer(GetMyAnswerUcDef, silence())
-    .answer(GetStreamUcDef, silence());
-
-  expect(await load(reads)).toEqual(ok({ closedOn: '2 января, 14:00' }));
+  expect(await load(new ReadStub().answer(GetStreamUcDef, silence()))).toEqual(
+    ok({}),
+  );
 });

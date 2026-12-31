@@ -4,7 +4,8 @@ import { People, Silence } from '@o-scl/fe-app';
 import { LocalZone } from '@o-scl/kernel';
 import {
   NOT_RECEIVED,
-  ReviewRoundScreenDef,
+  ReviewRoundsScreenDef,
+  ReviewWordsScreenDef,
   type RoundEndedTaskPlugDef,
   type RoundLeftTaskPlugDef,
 } from '@o-scl/ui';
@@ -35,14 +36,18 @@ const NO_NAME = 'Студент';
 
 /**
  * Код окна отзывов в «На мне» — один на оба вида дела и на обоих, кто пишет.
- * Отправлено, закрыто или окно чужое — дела нет. Молчит polis или потоки —
- * дело остаётся, а вместо сведений сказано, что их нет: в окно можно войти.
+ * Ведёт сразу на ввод отзыва о том, о ком пишут первым. Ответ закончен, окно
+ * закрыто или чужое — дела нет. Молчит polis или потоки — дело остаётся, а вместо
+ * сведений сказано, что их нет: без polis ведёт в «Мои отзывы».
  *
  * @see ./round-ended-task.pcode.test.ts
  */
 export class RoundEndedTaskPlugCode extends PlugCode<Plug> {
   override readonly go: PlugGoes<Plug> = {
-    write: ({ data }) => ReviewRoundScreenDef.at({ campaignId: data.askedId }),
+    write: ({ data: { askedId: campaignId, firstId: recipientId } }) =>
+      recipientId === undefined
+        ? ReviewRoundsScreenDef.at({ page: 0 })
+        : ReviewWordsScreenDef.at({ campaignId, recipientId }),
   };
 
   override async load(asked: PlugLoadContext<Plug>): Promise<PlugAnswer<Plug>> {
@@ -68,8 +73,7 @@ export class RoundEndedTaskPlugCode extends PlugCode<Plug> {
 
     const { timeZone } =
       (asked.host === 'screen' ? asked.context : asked.place) ?? {};
-    const { done, recipients, facts, myRole } = answer;
-    const total = recipients.length;
+    const { first, facts, myRole } = answer;
     const ending = FateEnding.of(facts.refs).kind();
     const name =
       myRole === 'mentor'
@@ -77,11 +81,10 @@ export class RoundEndedTaskPlugCode extends PlugCode<Plug> {
         : undefined;
     return {
       data: {
-        ...{ askedId, streamTitle, done, total },
+        ...{ askedId, streamTitle, whom: this.whomOf(answer) },
+        ...(first && { firstId: first.personId }),
         heading: ending ? (`${myRole}_${ending}` as const) : myRole,
-        ...(done < total && { whom: this.whomOf(answer) }),
         ...(name !== undefined && { name }),
-        ...(done > 0 && { written: true }),
         ...(timeZone && {
           until: LocalZone.of(timeZone).formatDayTime(facts.closesAt),
         }),
